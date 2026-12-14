@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Directory tables, explained</title>
+<meta name="description" content="A from-scratch explanation of Snowflake directory tables: enabling them on a stage, querying file metadata, refreshing, file URLs, streams on stages, privileges, limits and a self-check quiz.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/directory-tables/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Knowledge base</a>
+<h1>Directory tables, explained</h1>
+<p class="lede">A from-scratch walk through Snowflake directory tables for the SnowPro Core exam. Read it top to bottom once, then use the self-check at the end. Facts checked against docs.snowflake.com on Dec 13, 2026.</p>
+<a class="back" href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#idea">The idea</a><a href="#enable">Enabling</a><a href="#query">Querying</a><a href="#refresh">Refreshing</a><a href="#urls">File URLs</a><a href="#streams">Streams and pipelines</a><a href="#pick">Which tool</a><a href="#limits">Limits</a><a href="#quiz">Self-check</a>
+</div></nav>
+
+<section class="band" id="idea"><div class="wrap">
+<h2>1 · The idea in one minute</h2>
+<p class="big">A directory table is a list of the files on a stage that you can query with SQL. One row per file, with its path, size, timestamp and a URL.</p>
+<pre><code><span class="c">-- 1. Turn it on for a stage</span>
+CREATE STAGE docs_stage
+  DIRECTORY  = (ENABLE = TRUE)
+  ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE');   <span class="c">-- needed to open files by URL</span>
+
+<span class="c">-- 2. Sync the list with what is on the stage</span>
+ALTER STAGE docs_stage REFRESH;
+
+<span class="c">-- 3. Query it like a table</span>
+SELECT relative_path, size, last_modified, file_url
+FROM DIRECTORY(@docs_stage)
+WHERE relative_path LIKE '%.pdf';</code></pre>
+<div class="grid">
+<div>
+<h3>What it is</h3>
+<ul>
+<li>An <b>implicit object layered on a stage</b>. It isn't a separate database object, so there is no CREATE DIRECTORY TABLE and nothing to drop on its own.</li>
+<li>A <b>file-level metadata catalog</b>. It knows about files, never about the rows inside them.</li>
+<li>Works on <b>internal and external</b> named stages.</li>
+<li>It has <b>no grantable privileges of its own</b>. Access is decided by privileges on the stage.</li>
+</ul>
+</div>
+<div>
+<h3>What it's for</h3>
+<ul>
+<li>Listing unstructured files (PDFs, images, audio) and handing out URLs to them.</li>
+<li>Joining the file list to a normal table that holds facts about each file.</li>
+<li>Feeding a pipeline: a stream on the stage shows new files, and a task processes them.</li>
+</ul>
+<div class="key"><b>Edition</b>Not edition-gated as far as the docs show. The editions page lists unstructured data support under every edition, but it has no line naming directory tables specifically.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="enable"><div class="wrap">
+<h2>2 · Enabling one</h2>
+<p>Set the <code>DIRECTORY</code> parameter when you create the stage, or add it later. <code>ENABLE</code> defaults to FALSE, so a stage has no directory table until you ask for one.</p>
+<pre><code><span class="c">-- New external stage, auto-refreshed from cloud events</span>
+CREATE STAGE landing_stage
+  URL = 's3://my-bucket/landing/'
+  STORAGE_INTEGRATION = my_s3_int
+  DIRECTORY = (ENABLE = TRUE  AUTO_REFRESH = TRUE);
+
+<span class="c">-- Existing stage</span>
+ALTER STAGE old_stage SET DIRECTORY = (ENABLE = TRUE);
+ALTER STAGE old_stage REFRESH;</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter</th><th>What it does</th><th>Default</th><th>Where it applies</th></tr></thead><tbody>
+<tr><td><code>ENABLE</code></td><td>Adds the directory table to the stage</td><td>FALSE</td><td>Internal and external stages</td></tr>
+<tr><td><code>AUTO_REFRESH</code></td><td>Refreshes the metadata from cloud event notifications</td><td>FALSE</td><td>External stages. On internal stages it is a preview feature for AWS-hosted accounts only</td></tr>
+<tr><td><code>REFRESH_ON_CREATE</code></td><td>Runs one refresh right after the stage is created, so existing files are registered</td><td>TRUE</td><td>External stages only</td></tr>
+<tr><td><code>AWS_SNS_TOPIC</code></td><td>ARN of an SNS topic that Snowflake's queue subscribes to</td><td>None</td><td>S3 stages only</td></tr>
+<tr><td><code>NOTIFICATION_INTEGRATION</code></td><td>Names the notification integration that receives the events</td><td>None</td><td>Google Cloud Storage (Pub/Sub) and Azure (Event Grid) stages</td></tr>
+</tbody></table></div>
+<ul>
+<li>Enabling or disabling a directory table with <code>ALTER STAGE … SET DIRECTORY</code> needs <b>OWNERSHIP</b> on the stage.</li>
+<li>For a stage with around a million files or more, the docs suggest <code>REFRESH_ON_CREATE = FALSE</code> and then refreshing a subpath at a time.</li>
+<li><code>CREATE OR REPLACE STAGE</code> throws the old directory table away. The new one starts empty.</li>
+<li>An internal stage has no REFRESH_ON_CREATE. Refresh it yourself after you enable the directory table and after you upload files.</li>
+</ul>
+</div></section>
+
+<section class="band" id="query"><div class="wrap">
+<h2>3 · Querying it</h2>
+<p><code>SELECT … FROM DIRECTORY(@stage)</code> returns one row per registered file, always with the same six columns. You can filter, join and aggregate it like any other table expression.</p>
+<div class="grid">
+<div>
+<h3>The six columns</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Column</th><th>Type</th><th>What it holds</th></tr></thead><tbody>
+<tr><td><code>RELATIVE_PATH</code></td><td>TEXT</td><td>Path of the file inside the stage. The input to the URL functions</td></tr>
+<tr><td><code>SIZE</code></td><td>NUMBER</td><td>File size in bytes</td></tr>
+<tr><td><code>LAST_MODIFIED</code></td><td>TIMESTAMP_TZ</td><td>When the file was last changed on the stage</td></tr>
+<tr><td><code>MD5</code></td><td>HEX</td><td>MD5 checksum of the file</td></tr>
+<tr><td><code>ETAG</code></td><td>HEX</td><td>The file's ETag header</td></tr>
+<tr><td><code>FILE_URL</code></td><td>TEXT</td><td>A Snowflake file URL for the file (the permanent kind, see section 5)</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Directory table or LIST?</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>DIRECTORY(@stage)</th><th>LIST @stage</th></tr></thead><tbody>
+<tr><td>What it reads</td><td>Metadata saved at the last refresh</td><td>The stage itself, each time you run it</td></tr>
+<tr><td>Can be out of date</td><td class="hi">Yes, until refreshed</td><td>No</td></tr>
+<tr><td>Use in SQL</td><td>A normal FROM source: WHERE, JOIN, views, streams</td><td>A command. Its output needs RESULT_SCAN to query</td></tr>
+<tr><td>Columns</td><td>The six on the left, including FILE_URL</td><td>name, size, md5, sha1, last_modified. No URL</td></tr>
+<tr><td>Works on</td><td>Named stages with a directory table</td><td>Any stage, including user (<code>@~</code>) and table (<code>@%t</code>) stages</td></tr>
+</tbody></table></div>
+</div>
+</div>
+<h3>Joining to a normal table</h3>
+<pre><code>CREATE VIEW report_catalog AS
+SELECT d.relative_path, d.size, m.author, m.publish_date
+FROM DIRECTORY(@docs_stage) d
+JOIN report_meta m ON m.relative_path = d.relative_path;</code></pre>
+</div></section>
+
+<section class="band" id="refresh"><div class="wrap">
+<h2>4 · Keeping it fresh</h2>
+<p class="big">A directory table is a snapshot. Files added, changed or removed since the last refresh aren't reflected until the next one.</p>
+<div class="flow" aria-label="Refresh flow">
+<div><b>Files change</b><span>Added, replaced, removed</span></div><i>→</i>
+<div><b>Refresh</b><span>Manual, or from a cloud event</span></div><i>→</i>
+<div><b>Metadata synced</b><span>Registered, updated, unregistered</span></div><i>→</i>
+<div class="o"><b>DIRECTORY(@stage)</b><span>Now shows the change</span></div>
+</div>
+<div class="grid">
+<div>
+<h3>Manual refresh</h3>
+<pre><code>ALTER STAGE docs_stage REFRESH;
+ALTER STAGE docs_stage REFRESH SUBPATH = '2026/12/';</code></pre>
+<ul>
+<li>It lists the stage, registers new files, updates changed ones and drops files that are gone. The output gives a status per file, such as <code>REGISTERED_NEW</code> or <code>UNREGISTERED</code>.</li>
+<li><code>SUBPATH</code> limits the work to one folder, which is quicker and cheaper on a large stage.</li>
+<li><b>Internal stages</b> rely on manual refresh. A PUT doesn't update the directory table by itself.</li>
+<li>On an external stage, a manual refresh holds back automatic refreshes until it finishes.</li>
+</ul>
+</div>
+<div>
+<h3>Automatic refresh</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Storage</th><th>Events arrive through</th></tr></thead><tbody>
+<tr><td>Amazon S3</td><td>An S3 event notification to a Snowflake-managed <b>SQS</b> queue, directly or fanned out through an <b>SNS</b> topic</td></tr>
+<tr><td>Google Cloud Storage</td><td><b>Pub/Sub</b>, through a notification integration</td></tr>
+<tr><td>Microsoft Azure</td><td><b>Event Grid</b>, through a notification integration</td></tr>
+<tr><td>Internal stage</td><td>Preview, AWS-hosted accounts only. Otherwise manual</td></tr>
+</tbody></table></div>
+<ul>
+<li>For S3, <code>DESC STAGE</code> shows the queue ARN in <code>directory_notification_channel</code>.</li>
+<li>Events only cover changes from now on. Refresh manually once after setup to register files that were already there.</li>
+</ul>
+</div>
+</div>
+<h3>What a refresh costs</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Refresh</th><th>Billed as</th><th>Where to see it</th></tr></thead><tbody>
+<tr><td>Automatic</td><td>Event-notification overhead, charged as <span class="hi">Snowpipe</span> usage. It grows with the number of files added</td><td><code>PIPE_USAGE_HISTORY</code> (table function and Account Usage view)</td></tr>
+<tr><td>Manual</td><td>A small <span class="hi">cloud services</span> charge</td><td>Not in PIPE_USAGE_HISTORY</td></tr>
+</tbody></table></div>
+<ul>
+<li><code>AUTO_REFRESH_REGISTRATION_HISTORY</code> (Information Schema table function, <code>OBJECT_TYPE =&gt; 'DIRECTORY_TABLE'</code>) shows files registered and credits billed for the last 14 days. It needs ACCOUNTADMIN or MONITOR USAGE. The reference page now flags it as generally deprecated in favor of an Account Usage view.</li>
+<li><code>STAGE_DIRECTORY_FILE_REGISTRATION_HISTORY</code> shows what each refresh registered or removed on one stage, and any errors, for the last 14 days.</li>
+<li>No virtual warehouse is involved in either kind of refresh. Querying the directory table uses your warehouse like any SELECT.</li>
+</ul>
+</div></section>
+
+<section class="band" id="urls"><div class="wrap">
+<h2>5 · Opening the files: three URL types</h2>
+<p>The directory table tells you which files exist. To let a person or a program open one, you give them a URL. This table is the most likely exam target on the page.</p>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Scoped URL</th><th>File URL</th><th>Pre-signed URL</th></tr></thead><tbody>
+<tr><td>Made by</td><td><code>BUILD_SCOPED_FILE_URL</code></td><td><code>BUILD_STAGE_FILE_URL</code>, or the <code>FILE_URL</code> column</td><td><code>GET_PRESIGNED_URL</code></td></tr>
+<tr><td>Expires</td><td class="hi">When the query result cache does, currently 24 hours</td><td class="hi">Never</td><td class="hi">After the time you set. Default 3,600 seconds</td></tr>
+<tr><td>Who can open it</td><td>Only the user who generated it</td><td>Any role with enough privilege on the stage</td><td>Anyone who has the link</td></tr>
+<tr><td>Snowflake login needed</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td>In a shared secure view</td><td>Yes, the recommended choice</td><td>No</td><td>Yes</td></tr>
+<tr><td>Typical use</td><td>Give access to chosen files without granting the stage</td><td>Apps that need lasting access</td><td>BI tools and browsers</td></tr>
+</tbody></table></div>
+<div class="grid">
+<div>
+<ul>
+<li><b>To generate any of them</b> in a query: USAGE on an external stage, or READ on an internal stage.</li>
+<li><b>Through a view, UDF or procedure</b>, the owner needs the stage privilege. The caller only needs SELECT on the view or USAGE on the function. That is how a scoped URL hides the stage.</li>
+<li><b>Pre-signed maximum:</b> 7 days (604,800 seconds) for most stages, and 1 hour for some, such as S3 stages reached through an IAM role.</li>
+<li>Scoped and file URLs go through Snowflake's file REST endpoint, which checks the user and then redirects. Access to scoped URLs is logged.</li>
+</ul>
+<div class="key"><b>Internal stages need server-side encryption</b>The default, <code>SNOWFLAKE_FULL</code>, also encrypts on the client, and files stored that way can't be read through any of the three URLs. Create the stage with <code>ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE')</code>. The type can't be changed afterwards.</div>
+</div>
+<div>
+<h3>Helper functions</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Function</th><th>Returns</th></tr></thead><tbody>
+<tr><td><code>GET_STAGE_LOCATION(@s)</code></td><td>The URL of the stage's storage location</td></tr>
+<tr><td><code>GET_RELATIVE_PATH(@s, abs)</code></td><td>The path inside the stage, from an absolute storage path</td></tr>
+<tr><td><code>GET_ABSOLUTE_PATH(@s, rel)</code></td><td>The full storage path, from a relative path</td></tr>
+<tr><td><code>TO_FILE(…)</code></td><td>A <code>FILE</code> value: a reference to a staged file plus its metadata, built from a stage and path or from a URL</td></tr>
+</tbody></table></div>
+<pre><code>SELECT relative_path,
+  BUILD_SCOPED_FILE_URL(@docs_stage, relative_path) AS scoped,
+  GET_PRESIGNED_URL(@docs_stage, relative_path, 600) AS presigned
+FROM DIRECTORY(@docs_stage);</code></pre>
+<p class="c">The <code>FILE</code> data type is newer than most exam material. Its functions sit with the AI functions in the docs.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="streams"><div class="wrap">
+<h2>6 · Streams, tasks and sharing</h2>
+<div class="flow" aria-label="A file processing pipeline">
+<div><b>File lands</b><span>On the stage</span></div><i>→</i>
+<div><b>Refresh</b><span>Directory table updated</span></div><i>→</i>
+<div><b>Stream on the stage</b><span>Shows the new file rows</span></div><i>→</i>
+<div class="o"><b>Task</b><span>Processes them, stream moves on</span></div>
+</div>
+<pre><code>CREATE STREAM docs_stream ON STAGE docs_stage;
+
+CREATE TASK parse_new_docs
+  WAREHOUSE = etl_wh
+  SCHEDULE  = '5 MINUTES'
+  WHEN SYSTEM$STREAM_HAS_DATA('docs_stream')
+AS
+  INSERT INTO parsed_docs (path, body)
+  SELECT relative_path,
+         parse_pdf(BUILD_SCOPED_FILE_URL(@docs_stage, relative_path))  <span class="c">-- your own UDF</span>
+  FROM docs_stream
+  WHERE METADATA$ACTION = 'INSERT';</code></pre>
+<div class="grid">
+<div>
+<h3>Streams on a directory table</h3>
+<ul>
+<li>The syntax is <code>ON STAGE</code>, not ON TABLE.</li>
+<li>It is a <b>standard</b> stream. Append-only and insert-only aren't offered here.</li>
+<li>It returns the six directory columns plus the usual stream columns. <code>METADATA$ROW_ID</code> is empty for these streams.</li>
+<li><span class="hi">The stream only sees what a refresh registers.</span> Upload a file to an internal stage and skip the refresh, and the stream stays empty.</li>
+<li>Creating or reading it needs USAGE (external) or READ (internal) on the stage, plus CREATE STREAM on the schema to create it.</li>
+<li>A stream on a <b>view</b> that reads a directory table isn't supported.</li>
+</ul>
+</div>
+<div>
+<h3>Sharing files with a secure view</h3>
+<pre><code>CREATE SECURE VIEW shared_reports AS
+SELECT relative_path,
+  BUILD_SCOPED_FILE_URL(@docs_stage, relative_path) AS url
+FROM DIRECTORY(@docs_stage)
+WHERE relative_path LIKE 'public/%';
+
+GRANT SELECT ON VIEW shared_reports TO SHARE reports_share;</code></pre>
+<ul>
+<li>You don't share the stage. You share a secure view that reads the directory table and builds a URL per row.</li>
+<li>Use scoped URLs, or pre-signed URLs with a short expiry. URLs are created when the consumer runs the query.</li>
+<li>The WHERE clause, or a join to another table, decides which files a consumer can reach.</li>
+</ul>
+</div>
+</div>
+<p>How streams and tasks work in general is on <a href="/certifications/snowflake/streams-and-tasks/" style="color:var(--ort)">Streams and tasks, explained</a>.</p>
+</div></section>
+
+<section class="band" id="pick"><div class="wrap">
+<h2>7 · Which tool fits</h2>
+<p>Three features keep metadata about staged files. Exam questions like to swap them.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Directory table</th><th>External table</th><th>COPY / Snowpipe load metadata</th></tr></thead><tbody>
+<tr><td>What it answers</td><td class="hi">Which files are on the stage?</td><td class="hi">What rows are in those files?</td><td class="hi">Which files were already loaded?</td></tr>
+<tr><td>Reads file contents</td><td>No</td><td>Yes, as a read-only table (VALUE column plus virtual columns)</td><td>No. It loads them into a table</td></tr>
+<tr><td>Object</td><td>Part of a stage</td><td>Its own schema object</td><td>Internal bookkeeping, not an object</td></tr>
+<tr><td>Stages</td><td>Internal and external</td><td>External</td><td>Any stage you load from</td></tr>
+<tr><td>Typical data</td><td>Unstructured files of any type</td><td>Structured and semi-structured files, not XML</td><td>Files being loaded</td></tr>
+<tr><td>Kept current by</td><td>ALTER STAGE … REFRESH or cloud events</td><td>ALTER EXTERNAL TABLE … REFRESH or cloud events</td><td>Each load. Kept 64 days on the table for COPY, 14 days on the pipe for Snowpipe</td></tr>
+<tr><td>Stream type</td><td>Standard, ON STAGE</td><td>Insert-only</td><td>None</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam cue</b>"Catalog of staged files", "file URL", "unstructured data", "list files with SQL" → directory table. "Query data in cloud storage without loading it" → external table. "Avoid loading the same file twice" → load metadata. "See what is on the stage right now" → LIST.</div>
+<p>Related pages: <a href="/certifications/snowflake/dynamic-tables/" style="color:var(--ort)">Dynamic tables, explained</a> and <a href="/certifications/snowflake/streams-and-tasks/" style="color:var(--ort)">Streams and tasks, explained</a>.</p>
+</div></section>
+
+<section class="band" id="limits"><div class="wrap">
+<h2>8 · Privileges, limits and gotchas</h2>
+<div class="grid">
+<div>
+<h3>Privileges</h3>
+<div class="tw"><table class="stack"><thead><tr><th>To</th><th>Internal stage</th><th>External stage</th></tr></thead><tbody>
+<tr><td>Query DIRECTORY(@stage), build URLs, read a stream on it</td><td>READ</td><td>USAGE</td></tr>
+<tr><td>Upload (PUT) or remove files</td><td>WRITE</td><td>PUT doesn't apply</td></tr>
+<tr><td>Refresh (ALTER STAGE … REFRESH)</td><td>WRITE</td><td>See note</td></tr>
+<tr><td>Turn the directory table on or off</td><td>OWNERSHIP</td><td>OWNERSHIP</td></tr>
+</tbody></table></div>
+<p class="c">Note: for refreshing an external stage the docs aren't consistent. The ALTER STAGE reference asks for WRITE, while the directory tables overview also accepts USAGE. For the exam, remember the pattern: READ and WRITE belong to internal stages, USAGE to external ones.</p>
+<h3>What it can't do</h3>
+<ul>
+<li>No DML. You can't INSERT, UPDATE or DELETE its rows. Only a refresh changes it.</li>
+<li>No custom columns. To add attributes, join it to a table of your own.</li>
+<li>No file contents. Use an external table, COPY, or a function that reads the file.</li>
+<li>No grants, no rename, no existence apart from its stage.</li>
+</ul>
+</div>
+<div>
+<h3>Other things worth knowing</h3>
+<ul>
+<li><b>Empty after enabling:</b> a directory table that has never been refreshed returns no rows, even when the stage is full of files.</li>
+<li><b>Stale by design:</b> a deleted file keeps its row, and its URLs, until the next refresh. Opening the URL then fails.</li>
+<li><b>Pre-signed URLs aren't validated:</b> GET_PRESIGNED_URL returns a link even for a path that doesn't exist.</li>
+<li><b>Cloning:</b> named internal stages are cloned with a database or schema only if you add <code>INCLUDE INTERNAL STAGES</code>. Only files registered in the directory table are copied, so refresh first. A stage without a directory table clones empty.</li>
+<li><b>Replication:</b> files on an internal stage are replicated only when the stage has a directory table, and it can't be turned off once the stage is replicated. A file over 5 GB makes the refresh fail. After failover, run a refresh on the stage.</li>
+<li><b>No automatic refresh</b> for S3-compatible storage or Microsoft Fabric OneLake stages.</li>
+<li><b>Business Critical:</b> file URLs include a <code>privatelink</code> segment in the hostname.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Self-check</h2>
+<p>Answer in your head, then open each one.</p>
+<details><summary>1. Is a directory table a schema object you create, grant and drop?</summary><p>No. It's an implicit object on a stage, switched on with DIRECTORY = (ENABLE = TRUE). It has no privileges of its own, so access comes from the stage.</p></details>
+<details><summary>2. You PUT ten files on an internal stage, then SELECT from DIRECTORY(@stage) and get zero rows. Why?</summary><p>The metadata hasn't been refreshed. Run ALTER STAGE … REFRESH. LIST would have shown the files straight away.</p></details>
+<details><summary>3. Name the six columns a directory table returns.</summary><p>RELATIVE_PATH, SIZE, LAST_MODIFIED, MD5, ETAG and FILE_URL.</p></details>
+<details><summary>4. Which URL type never expires, and who can use it?</summary><p>The file URL, from BUILD_STAGE_FILE_URL or the FILE_URL column. Any role with USAGE on the external stage or READ on the internal stage.</p></details>
+<details><summary>5. A reporting tool with no Snowflake login must open a file for the next 10 minutes. Which function?</summary><p>GET_PRESIGNED_URL with an expiration of 600 seconds. Anyone holding the link can open it until then.</p></details>
+<details><summary>6. You want users to open certain files without any privilege on the stage. How?</summary><p>A view (secure, if shared) that calls BUILD_SCOPED_FILE_URL over the directory table. Users need SELECT on the view. Each URL works only for the user who generated it, for about 24 hours.</p></details>
+<details><summary>7. Files downloaded from an internal stage through a URL come out unreadable. What was missed?</summary><p>The stage wasn't created with ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE'). The default adds client-side encryption, and the type can't be changed later, so the stage has to be recreated.</p></details>
+<details><summary>8. How is an automatic directory table refresh billed, compared with a manual one?</summary><p>Automatic refresh shows up as Snowpipe charges for handling event notifications. A manual refresh is a small cloud services charge. Neither uses a virtual warehouse.</p></details>
+<details><summary>9. Write the statement that tracks new files on stage my_stage.</summary><p>CREATE STREAM s ON STAGE my_stage. It's a standard stream, and it only picks up files once the directory table has been refreshed.</p></details>
+<details><summary>10. You need to run SQL over the rows inside Parquet files in S3 without loading them. Directory table?</summary><p>No, an external table. A directory table only lists files and their metadata.</p></details>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Sources: docs.snowflake.com pages on directory tables (overview, managing, querying, automated refresh, the S3 setup and the processing pipeline example), unstructured data (introduction, sharing), stage replication, load metadata, and the CREATE STAGE, ALTER STAGE, CREATE STREAM, LIST, CREATE … CLONE and file function references, read Dec 13, 2026. Related: <a href="/certifications/snowflake/streams-and-tasks/">Streams and tasks, explained</a> and <a href="/certifications/snowflake/dynamic-tables/">Dynamic tables, explained</a>. <a href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>.</p>
+</div></footer>
+
+</body>
+</html>
