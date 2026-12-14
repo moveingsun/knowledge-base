@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge base · Kurt Wang</title>
+<meta name="description" content="Kurt Wang's knowledge base: study guides, cheat sheets and explainers on data and AI engineering, starting with certification prep for Snowflake, Databricks and Azure.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--ac:light-dark(#0d0d0d,#ececee)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5.5vw,60px);line-height:1.02;font-weight:700;margin:0 0 12px;letter-spacing:-.025em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0;font-weight:700;letter-spacing:-.01em}
+h3{font-size:13px;font-weight:500;color:var(--mut);margin:26px 0 10px;text-transform:uppercase;letter-spacing:.06em}
+p{margin:6px 0}
+.lede{color:var(--mut);max-width:62ch;margin:0;font-size:18px}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding:8px max(5vw,16px)}
+.scroll{overflow-x:auto;display:flex;gap:4px;flex:1;scrollbar-width:none}
+.scroll a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.scroll a:hover{background:rgba(127,127,127,.25)}
+.find{flex:0 1 240px;min-height:44px;padding:0 12px;border-radius:6px;border:2px solid color-mix(in srgb,var(--bg) 45%,transparent);background:transparent;color:var(--bg);font:400 15px Geist,system-ui,sans-serif}
+.find::placeholder{color:color-mix(in srgb,var(--bg) 65%,transparent)}
+.find:focus-visible,.scroll a:focus-visible,.card:focus-visible{outline:3px solid light-dark(#ff4f00,#ff7a3d);outline-offset:2px}
+.dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.dh .n{font-size:clamp(20px,2.4vw,26px);font-weight:500;color:var(--mut)}
+.dh .s{color:var(--mut);font-size:14px;flex-basis:100%}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.card{display:flex;flex-direction:column;gap:6px;border:2px solid var(--line);border-top:4px solid var(--c,var(--ink));border-radius:6px;padding:14px 16px 16px;color:var(--ink);text-decoration:none;background:var(--pan)}
+section.sec:nth-of-type(even) .card{background:var(--bg)}
+section.sec:nth-of-type(even){background:var(--pan)}
+.card:hover{border-color:var(--c,var(--ink))}
+.card .t{font-size:12px;font-weight:500;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.card b{font-size:19px;line-height:1.2}
+.card b::after{content:" →";color:var(--mut)}
+.card span.d{font-size:14px;color:var(--mut)}
+.none{display:none;color:var(--mut);padding:8px 0}
+[hidden]{display:none!important}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:inherit}
+@media(max-width:600px){.find{flex-basis:140px}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Knowledge base</h1>
+<p class="lede">Study guides, cheat sheets and explainers I write while learning data and AI engineering tools. Checked against official docs, with the date on each page.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<div class="scroll">
+<a href="#certifications">Certifications</a>
+</div>
+<input class="find" id="find" type="search" placeholder="Filter pages" aria-label="Filter pages">
+</div></nav>
+
+<main>
+
+<!-- One <section class="band sec"> per area. Add a card per page; counts fill in automatically. -->
+<section class="band sec" id="certifications"><div class="wrap">
+<div class="dh"><h2>Certifications</h2><span class="n" data-count></span><span class="s">Exam prep: domain weights, the numbers worth memorising, look-alike features and common traps. Each guide has a quiz mode.</span></div>
+
+<h3>Snowflake</h3>
+<div class="cards">
+<a class="card" style="--c:#ff4f00" href="/certifications/snowflake/snowpro-core/" data-tags="snowflake snowpro core cof-c03 certification cheat sheet">
+<span class="t">Cheat sheet · COF-C03</span><b>SnowPro Core</b>
+<span class="d">High-yield numbers, limits and look-alike features for all five exam domains.</span></a>
+<a class="card" style="--c:#ff4f00" href="/certifications/snowflake/dynamic-tables/" data-tags="snowflake dynamic tables target lag refresh explainer">
+<span class="t">Explainer</span><b>Dynamic tables</b>
+<span class="d">Target lag, refresh modes, when they skip or suspend, and what they can't do.</span></a>
+<a class="card" style="--c:#ff4f00" href="/certifications/snowflake/streams-and-tasks/" data-tags="snowflake streams tasks cdc offset staleness explainer">
+<span class="t">Explainer</span><b>Streams and tasks</b>
+<span class="d">How change tracking and scheduled SQL fit together, and where they go stale.</span></a>
+</div>
+
+<h3>Databricks</h3>
+<div class="cards">
+<a class="card" style="--c:#ff3621" href="/certifications/databricks/data-engineer-associate/" data-tags="databricks data engineer associate certification delta lake unity catalog lakeflow cheat sheet">
+<span class="t">Cheat sheet · May 2026 exam</span><b>Data Engineer Associate</b>
+<span class="d">Delta Lake, Unity Catalog, ingestion, pipelines and jobs, with a map from Snowflake concepts.</span></a>
+</div>
+
+<h3>Microsoft Azure</h3>
+<div class="cards">
+<a class="card" style="--c:#0078d4" href="/certifications/azure/ai-engineer/" data-tags="azure microsoft ai-103 ai-102 ai foundry engineer certification openai agents ai search cheat sheet">
+<span class="t">Cheat sheet · AI-103</span><b>AI apps and agents on Microsoft Foundry</b>
+<span class="d">The successor to AI-102: Foundry models and deployments, agents, retrieval with AI Search, content safety, vision, text and extraction.</span></a>
+</div>
+<p class="none">No pages match that filter.</p>
+</div></section>
+
+</main>
+
+<footer class="band"><div class="wrap">
+<p>Written by Kurt Wang. Source on <a href="https://github.com/moveingsun/knowledge-base">GitHub</a>. Not affiliated with Snowflake, Databricks or Microsoft; exam details change, so check the official page before you book.</p>
+</div></footer>
+
+<script>
+(function(){
+  var secs=[].slice.call(document.querySelectorAll('section.sec'));
+  secs.forEach(function(s){var n=s.querySelectorAll('.card').length,c=s.querySelector('[data-count]');if(c)c.textContent=n+(n===1?' page':' pages')});
+  var find=document.getElementById('find');
+  find.addEventListener('input',function(){
+    var q=find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    secs.forEach(function(s){
+      var shown=0;
+      [].forEach.call(s.querySelectorAll('.cards'),function(g){
+        var any=0;
+        [].forEach.call(g.querySelectorAll('.card'),function(a){
+          var hay=((a.dataset.tags||'')+' '+a.textContent).toLowerCase();
+          var ok=q.every(function(w){return hay.indexOf(w)>-1});
+          a.hidden=!ok;if(ok)any++;
+        });
+        g.hidden=!any;
+        var h=g.previousElementSibling;if(h&&h.tagName==='H3')h.hidden=!any;
+        shown+=any;
+      });
+      var none=s.querySelector('.none');if(none)none.style.display=shown?'none':'block';
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streams and tasks, explained</title>
+<meta name="description" content="A from-scratch explanation of Snowflake streams and tasks: stream offsets and types, staleness, task schedules, triggered tasks, task graphs, defaults, privileges and a self-check quiz.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/streams-and-tasks/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Knowledge base</a>
+<h1>Streams and tasks, explained</h1>
+<p class="lede">A from-scratch walk through Snowflake streams and tasks for the SnowPro Core exam. Read it top to bottom once, then use the self-check at the end. Facts checked against docs.snowflake.com on Dec 13, 2026.</p>
+<a class="back" href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#idea">The idea</a><a href="#streams">Streams</a><a href="#types">Stream types</a><a href="#stale">Staleness</a><a href="#tasks">Tasks</a><a href="#graphs">Task graphs</a><a href="#pick">Which tool</a><a href="#quiz">Self-check</a>
+</div></nav>
+
+<section class="band" id="idea"><div class="wrap">
+<h2>1 · The idea in one minute</h2>
+<p class="big">A stream remembers what changed in a table. A task runs SQL on a schedule or when there's new data. Together they move only the new changes.</p>
+<pre><code><span class="c">-- 1. Watch the raw table for changes</span>
+CREATE STREAM orders_stream ON TABLE raw_orders;
+
+<span class="c">-- 2. Every 5 minutes, if there are changes, apply them</span>
+CREATE TASK load_orders
+  SCHEDULE = '5 MINUTES'                <span class="c">-- no WAREHOUSE = serverless</span>
+  WHEN SYSTEM$STREAM_HAS_DATA('orders_stream')
+AS
+  MERGE INTO orders t USING orders_stream s ON t.id = s.id
+  WHEN MATCHED AND s.METADATA$ACTION = 'DELETE' AND NOT s.METADATA$ISUPDATE THEN DELETE
+  WHEN MATCHED AND s.METADATA$ACTION = 'INSERT' THEN UPDATE SET t.amount = s.amount
+  WHEN NOT MATCHED AND s.METADATA$ACTION = 'INSERT' THEN INSERT (id, amount) VALUES (s.id, s.amount);
+
+<span class="c">-- 3. Tasks are created suspended</span>
+ALTER TASK load_orders RESUME;</code></pre>
+<div class="grid">
+<div>
+<div class="key"><b>Stream = a bookmark</b>It stores no data, only a position (an offset) in the table's history. Reading it shows every change since that bookmark.</div>
+</div>
+<div>
+<div class="key"><b>Task = a job runner</b>It runs one SQL statement, a stored procedure call, or a Snowflake Scripting block, on a schedule, when a stream has data, or both.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="streams"><div class="wrap">
+<h2>2 · How a stream works</h2>
+<div class="flow" aria-label="How a stream offset moves">
+<div><b>Create stream</b><span>Bookmark set at "now"</span></div><i>→</i>
+<div><b>DML on the table</b><span>Inserts, updates, deletes pile up</span></div><i>→</i>
+<div><b>SELECT from stream</b><span>Shows changes, bookmark stays</span></div><i>→</i>
+<div class="o"><b>DML that reads the stream</b><span>Commits, bookmark moves forward</span></div>
+</div>
+<div class="grid">
+<div>
+<ul>
+<li>The bookmark moves <span class="hi">only when a DML statement that reads the stream commits</span> (INSERT, MERGE, CTAS and so on). A plain SELECT never moves it. A rollback leaves it where it was.</li>
+<li>Inside one transaction, every statement sees the same set of changes (repeatable read). That's why you can read a stream twice in one transaction and get the same rows.</li>
+<li>A stream shows the <b>net</b> change. A row inserted and then deleted before you consume the stream doesn't show up at all.</li>
+<li><b>One stream per consumer.</b> If two jobs share a stream, the first to consume it moves the bookmark and the second misses those rows. Streams are cheap, so make one each.</li>
+<li>Creating a stream turns on change tracking on the table (hidden columns, a little storage). On a view you must turn change tracking on for the view and its tables yourself.</li>
+</ul>
+</div>
+<div>
+<h3>The three extra columns</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Column</th><th>What it says</th></tr></thead><tbody>
+<tr><td><code>METADATA$ACTION</code></td><td>INSERT or DELETE. There is no UPDATE value.</td></tr>
+<tr><td><code>METADATA$ISUPDATE</code></td><td>TRUE when the INSERT or DELETE is half of an update.</td></tr>
+<tr><td><code>METADATA$ROW_ID</code></td><td>A stable ID for the row, so you can follow it over time.</td></tr>
+</tbody></table></div>
+<h3>One UPDATE shows as two rows</h3>
+<div class="tw"><table><thead><tr><th>id</th><th>amount</th><th>ACTION</th><th>ISUPDATE</th></tr></thead><tbody>
+<tr><td>7</td><td>100</td><td>DELETE</td><td>TRUE</td></tr>
+<tr><td>7</td><td>120</td><td>INSERT</td><td>TRUE</td></tr>
+</tbody></table></div>
+<p class="c">Old value out, new value in. A row inserted and then updated before consumption shows as one INSERT with ISUPDATE FALSE.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="types"><div class="wrap">
+<h2>3 · Stream types</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>Records</th><th>Works on</th></tr></thead><tbody>
+<tr><td>Standard (default)</td><td>Inserts, updates, deletes, truncates</td><td>Tables (including shared ones), views, dynamic tables, Snowflake-managed Iceberg, directory tables</td></tr>
+<tr><td>Append-only (<code>APPEND_ONLY = TRUE</code>)</td><td>Inserts only. Faster for insert-only ELT</td><td>Tables, views, Snowflake-managed Iceberg</td></tr>
+<tr><td>Insert-only (<code>INSERT_ONLY = TRUE</code>)</td><td>New rows only. Files that are removed or replaced don't show as deletes</td><td>External tables and externally managed Iceberg</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Not allowed:</b> streams on materialized views, on partitioned external tables, and on views that use GROUP BY, DISTINCT, QUALIFY or LIMIT. Views with filters, projections, inner joins and UNION ALL are fine.</li>
+<li><b>Dynamic tables:</b> the dynamic tables guide says only standard streams work, and only when the table refreshes incrementally.</li>
+<li><b>Read changes without a stream:</b> the <code>CHANGES</code> clause in a SELECT, with <code>AT</code> or <code>BEFORE</code>. It never moves a bookmark and needs change tracking on the table.</li>
+</ul>
+</div></section>
+
+<section class="band" id="stale"><div class="wrap">
+<h2>4 · Staleness</h2>
+<p class="big">A stream goes stale when its bookmark falls outside the table's Time Travel history. A stale stream can't be read, so you recreate it and lose those changes.</p>
+<div class="grid">
+<div>
+<ul>
+<li>To help, Snowflake keeps the table's history longer for an unconsumed stream, up to <code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code>, default <span class="hi">14 days</span>.</li>
+<li>So with 1 day of retention, consume the stream at least every 14 days. The extension costs extra storage.</li>
+<li><code>SHOW STREAMS</code> and <code>DESCRIBE STREAM</code> show <code>STALE_AFTER</code> and a <code>STALE</code> flag. Consuming the stream pushes STALE_AFTER out again.</li>
+<li>Streams on shared tables or views don't extend the provider's retention.</li>
+</ul>
+</div>
+<div>
+<div class="key"><b>Things that break a stream</b><code>CREATE OR REPLACE TABLE</code> on the source wipes its history, so the stream goes stale. Dropping the table and making a new one with the same name doesn't reconnect the old stream. Renaming the table is fine.</div>
+<div class="key"><b>Cloning</b>When you clone a database or schema, the cloned stream's unconsumed changes are gone.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="tasks"><div class="wrap">
+<h2>5 · Tasks</h2>
+<div class="grid">
+<div>
+<h3>Compute: two choices</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Serverless</th><th>Your warehouse</th></tr></thead><tbody>
+<tr><td>How</td><td>Leave out <code>WAREHOUSE</code></td><td>Set <code>WAREHOUSE = wh</code></td></tr>
+<tr><td>Sizing</td><td>Snowflake sizes it, starting at Medium, up to 2XL</td><td>You pick the size</td></tr>
+<tr><td>Privilege</td><td><code>EXECUTE MANAGED TASK</code></td><td><code>USAGE</code> on the warehouse</td></tr>
+<tr><td>Billing</td><td>Serverless credits for compute used</td><td>Warehouse time, 60-second minimum</td></tr>
+</tbody></table></div>
+<h3>When it runs</h3>
+<ul>
+<li><b>Schedule:</b> an interval like <code>'5 MINUTES'</code>, or <code>'USING CRON 0 2 * * * America/New_York'</code>.</li>
+<li><b>Triggered task:</b> no schedule, just <code>WHEN SYSTEM$STREAM_HAS_DATA('s')</code>. It runs when the stream gets data, at most every <span class="hi">30 seconds</span> by default (can go down to 10). Serverless triggered tasks need <code>TARGET_COMPLETION_INTERVAL</code>.</li>
+<li><b>WHEN check is free of warehouse time.</b> Cloud services evaluates it, so an empty stream doesn't wake the warehouse.</li>
+<li>Only one run of a scheduled task at a time by default (<code>OVERLAP_POLICY = NO_OVERLAP</code>).</li>
+<li><code>EXECUTE TASK t</code> runs it once now, for testing.</li>
+</ul>
+</div>
+<div>
+<h3>Defaults to memorize</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Setting</th><th>Default</th></tr></thead><tbody>
+<tr><td>State after CREATE or clone</td><td class="hi">Suspended. Run <code>ALTER TASK … RESUME</code></td></tr>
+<tr><td><code>USER_TASK_TIMEOUT_MS</code></td><td>1 hour (max 7 days)</td></tr>
+<tr><td><code>SUSPEND_TASK_AFTER_NUM_FAILURES</code></td><td>10 in a row (0 = never)</td></tr>
+<tr><td><code>TASK_AUTO_RETRY_ATTEMPTS</code></td><td>0, off (max 30, root task only)</td></tr>
+<tr><td>Serverless starting size</td><td>Medium</td></tr>
+<tr><td>Triggered task minimum interval</td><td>30 seconds</td></tr>
+</tbody></table></div>
+<h3>Who and what</h3>
+<ul>
+<li>A task runs as a system user with the <b>owner role's</b> privileges, not the person who resumed it.</li>
+<li>Owner role needs <code>EXECUTE TASK</code> (account level) to run any task it owns.</li>
+<li><code>OPERATE</code> on a task lets another role suspend and resume it.</li>
+<li>History: <code>TASK_HISTORY</code> (Information Schema function and Account Usage view).</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="graphs"><div class="wrap">
+<h2>6 · Task graphs</h2>
+<div class="flow" aria-label="A task graph">
+<div class="o"><b>Root task</b><span>Has the schedule or trigger</span></div><i>→</i>
+<div><b>Child tasks</b><span>AFTER the root, run in order</span></div><i>→</i>
+<div><b>More children</b><span>Wait for all predecessors</span></div><i>→</i>
+<div><b>Finalizer</b><span>Always runs last, for cleanup</span></div>
+</div>
+<div class="grid">
+<div>
+<ul>
+<li>Only the <b>root</b> has a schedule or trigger. Children are linked with <code>AFTER</code> and have no schedule.</li>
+<li>A child runs when all its predecessors finish, and by default only if they all succeed.</li>
+<li>Limits: <span class="hi">100 predecessors</span> and 100 children per task, <span class="hi">1,000 tasks</span> per graph.</li>
+<li>The <b>finalizer</b> (<code>FINALIZE = root</code>) runs after the rest succeed or fail. One per root. No children, no schedule.</li>
+<li>All tasks in a graph need the same owner role and the same database and schema.</li>
+</ul>
+</div>
+<div>
+<ul>
+<li><b>Resume order:</b> resume the children (and finalizer) first, then the root. Or call <code>SYSTEM$TASK_DEPENDENTS_ENABLE('root')</code> to resume all of them at once.</li>
+<li><b>To change a child:</b> suspend the root first, make the change, resume the root. Each resume of the root starts a new version of the graph.</li>
+<li><b>Suspending the root</b> stops future runs. A run in progress finishes.</li>
+<li><b>If a child fails</b>, the run counts as failed and tasks that depend on it don't run.</li>
+<li>Retries (<code>TASK_AUTO_RETRY_ATTEMPTS</code>) and overlap policy are set on the root only.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="pick"><div class="wrap">
+<h2>7 · Which tool fits</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Best fit</th></tr></thead><tbody>
+<tr><td>Stored procedures, IF/ELSE, loops, calling external services</td><td class="hi">Streams + tasks</td></tr>
+<tr><td>Run at an exact time, like 2 AM every day</td><td class="hi">Task with CRON</td></tr>
+<tr><td>React within seconds to new rows</td><td class="hi">Triggered task on a stream</td></tr>
+<tr><td>Multi-step SQL joins and aggregations, no orchestration code</td><td>Dynamic table</td></tr>
+<tr><td>One table, always current, automatic query rewrite</td><td>Materialized view</td></tr>
+<tr><td>Read changes once for analysis without a bookmark</td><td><code>CHANGES</code> clause</td></tr>
+</tbody></table></div>
+<p>The dynamic tables side is on <a href="/certifications/snowflake/dynamic-tables/" style="color:var(--ort)">Dynamic tables, explained</a>.</p>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Self-check</h2>
+<p>Answer in your head, then open each one.</p>
+<details><summary>1. You run SELECT * FROM my_stream twice. Does the second query return the same rows?</summary><p>Yes. A SELECT never moves the stream's offset. Only a committed DML statement that reads the stream does.</p></details>
+<details><summary>2. How does an UPDATE appear in a standard stream?</summary><p>Two rows: a DELETE with the old values and an INSERT with the new values, both with METADATA$ISUPDATE = TRUE.</p></details>
+<details><summary>3. Which stream type do you use on an external table?</summary><p>Insert-only. Externally managed Iceberg tables use it too.</p></details>
+<details><summary>4. A table has 1 day of retention and nobody reads its stream for three weeks. What happens?</summary><p>The stream goes stale. Snowflake extends retention for unconsumed streams only up to MAX_DATA_EXTENSION_TIME_IN_DAYS, default 14 days.</p></details>
+<details><summary>5. Two jobs need the same changes from one table. One stream or two?</summary><p>Two, one per consumer. Whichever job consumes a shared stream first moves the offset for both.</p></details>
+<details><summary>6. You create a task. Why isn't it running?</summary><p>New and cloned tasks are suspended. Run ALTER TASK … RESUME.</p></details>
+<details><summary>7. What makes a task serverless?</summary><p>Leaving out WAREHOUSE. The owner role then needs EXECUTE MANAGED TASK as well as EXECUTE TASK.</p></details>
+<details><summary>8. Does WHEN SYSTEM$STREAM_HAS_DATA use the warehouse when the stream is empty?</summary><p>No. Cloud services checks the condition, and the run is skipped without warehouse time.</p></details>
+<details><summary>9. In a task graph, which task can have a schedule?</summary><p>Only the root task. Children use AFTER, and the finalizer has no schedule or children.</p></details>
+<details><summary>10. After how many consecutive failures does a task suspend itself by default?</summary><p>10 (SUSPEND_TASK_AFTER_NUM_FAILURES). The default timeout per run is 1 hour.</p></details>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Sources: docs.snowflake.com pages on streams (introduction), tasks (introduction, task graphs, triggered tasks) and the CREATE TASK reference, read Dec 13, 2026. <a href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>.</p>
+</div></footer>
+
+</body>
+</html>

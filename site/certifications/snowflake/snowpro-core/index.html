@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnowPro Core cheat sheet</title>
+<meta name="description" content="A one-page cheat sheet of high-yield numbers, limits and look-alike features for the Snowflake SnowPro Core (COF-C03) exam, grouped by domain, with a quiz mode.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-core/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 4px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:6px 0}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.read{display:flex;flex-wrap:wrap;gap:10px 28px;margin:22px 0 18px}
+.read div{display:flex;flex-direction:column}
+.read b{font-size:clamp(24px,3vw,34px);line-height:1.05;font-weight:500}
+.read span{font-size:13px;color:var(--mut)}
+.scale{display:flex;height:64px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:var(--pan)}
+.scale a{display:flex;flex-direction:column;justify-content:center;padding:0 10px;color:var(--ink);text-decoration:none;border-right:2px solid var(--ink);overflow:hidden;white-space:nowrap}
+.scale a:last-child{border-right:0}
+.scale a b{font-size:20px;line-height:1}
+.scale a span{font-size:13px;color:var(--mut);text-overflow:ellipsis;overflow:hidden}
+.scale a:first-child{background:var(--or);color:#0d0d0d}.scale a:first-child span{color:#2a1205}
+.scale a:focus-visible,.btn:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding:8px max(5vw,16px)}
+.scroll{overflow-x:auto;display:flex;gap:4px;flex:1;scrollbar-width:none}
+.scroll a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px 10px;border-radius:4px;font-weight:500}
+.scroll a:hover{background:rgba(127,127,127,.25)}
+.btn{flex:none;min-height:44px;padding:0 14px;border-radius:6px;border:2px solid var(--or);background:transparent;color:var(--bg);font:500 14px Geist,system-ui,sans-serif;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--or);color:#0d0d0d}
+section.band:nth-of-type(even){background:var(--pan)}
+.dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:6px}
+.dh .w{font-size:clamp(24px,3vw,32px);font-weight:500;color:var(--ort)}
+.dh .s{color:var(--mut);font-size:14px;flex-basis:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:6px 0 4px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:4px 0;padding-left:1.15em}
+li{margin:4px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+.k{font-weight:700}
+.hi{color:var(--ort);font-weight:700}
+.tt{margin:10px 0 4px}
+.tt .row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.tt .trk{display:flex;height:26px;background:var(--bg);border-radius:4px;overflow:hidden}
+section.band:nth-of-type(odd) .tt .trk{background:var(--pan)}
+.tt .a{background:var(--ink);color:var(--bg);display:flex;align-items:center;padding:0 6px;font-size:13px;white-space:nowrap;overflow:hidden}
+.tt .f{background:var(--or);color:#0d0d0d;display:flex;align-items:center;padding:0 6px;font-size:13px;white-space:nowrap;overflow:hidden}
+.trap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.trap div{border-left:3px solid var(--or);padding:4px 0 4px 12px}
+.trap b{display:block}
+.idx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:10px 0 4px}
+.idx a{display:block;border:2px solid var(--line);border-radius:6px;padding:12px 14px;color:var(--ink);text-decoration:none;background:var(--pan)}
+.idx a:hover{border-color:var(--or)}
+.idx a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.idx a b{display:block;font-size:17px}
+.idx a span{display:block;font-size:14px;color:var(--mut);margin-top:2px}
+.idx a.pg{border-color:var(--ink)}
+.idx a.pg b::after{content:" →";color:var(--ort)}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+body.quiz .k{filter:blur(6px);cursor:pointer;user-select:none}
+body.quiz .k.on{filter:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}
+.scale a{padding:0 6px}.scale a span{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Knowledge base</a>
+<h1>SnowPro Core cheat sheet</h1>
+<p class="lede">High-yield numbers, limits and look-alike features for the COF-C03 exam, grouped by domain. Basics are skipped. Turn on quiz mode to blur the answers, then tap one to check yourself.</p>
+<div class="read">
+<div><b>COF-C03</b><span>exam version, live since Feb 16, 2026</span></div>
+<div><b>100 q · 115 min</b><span>multiple choice and multiple select</span></div>
+<div><b>750 / 1000</b><span>scaled passing score</span></div>
+</div>
+<div class="scale" aria-label="Exam domain weights">
+<a href="#d1" style="flex:31"><b>31%</b><span>Architecture and features</span></a>
+<a href="#d4" style="flex:21"><b>21%</b><span>Performance and querying</span></a>
+<a href="#d2" style="flex:20"><b>20%</b><span>Account and governance</span></a>
+<a href="#d3" style="flex:18"><b>18%</b><span>Loading and connectivity</span></a>
+<a href="#d5" style="flex:10"><b>10%</b><span>Collaboration</span></a>
+</div>
+<div class="ticks"><span>0</span><span>Architecture plus performance is 52% of the exam</span><span>100</span></div>
+<p class="note">Domain list matches Snowflake's COF-C03 certification page. That page shows no weights or question count, so those come from prep guides that all agree. Numbers below were checked against docs.snowflake.com on Dec 13, 2026.</p>
+</div></header>
+
+<nav class="bar"><div class="wrap">
+<div class="scroll">
+<a href="#index">Index</a><a href="#d1">1 Architecture</a><a href="#d2">2 Governance</a><a href="#d3">3 Loading</a><a href="#d4">4 Performance</a><a href="#d5">5 Collaboration</a><a href="#traps">Traps</a><a href="#nums">Numbers</a>
+</div>
+<button class="btn" id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+</div></nav>
+
+<section class="band" id="index"><div class="wrap">
+<div class="dh"><h2>Index</h2><span class="s">Every study page and every part of this one, in one place</span></div>
+<h3>Other study pages</h3>
+<div class="idx">
+<a class="pg" href="/certifications/snowflake/dynamic-tables/"><b>Dynamic tables, explained</b><span>Target lag, refresh modes, when they skip or suspend, and what they can't do</span></a>
+<a class="pg" href="/certifications/snowflake/streams-and-tasks/"><b>Streams and tasks, explained</b><span>Stream offsets and types, task schedules, graphs, retries and privileges</span></a>
+</div>
+<h3>On this page</h3>
+<div class="idx">
+<a href="#d1"><b>1 · Architecture and features</b><span>31% · editions, warehouses, micro-partitions, Iceberg, Cortex</span></a>
+<a href="#d2"><b>2 · Account and governance</b><span>20% · roles, masking, row access, Trust Center, resource monitors</span></a>
+<a href="#d3"><b>3 · Loading and connectivity</b><span>18% · stages, COPY, Snowpipe, streams, tasks, dynamic tables</span></a>
+<a href="#d4"><b>4 · Performance and querying</b><span>21% · caches, Query Profile, optimizations, materialized views</span></a>
+<a href="#d5"><b>5 · Data collaboration</b><span>10% · Time Travel, Fail-safe, cloning, sharing</span></a>
+<a href="#traps"><b>Common traps</b><span>Look-alike answers and what changed in 2026</span></a>
+<a href="#nums"><b>Numbers to memorize</b><span>Every number, grouped by feature</span></a>
+</div>
+</div></section>
+
+<section class="band" id="d1"><div class="wrap">
+<div class="dh"><h2>1 · Architecture and features</h2><span class="w">31%</span><span class="s">Layers, editions, warehouses, storage, table and view types, Iceberg, Cortex and app dev</span></div>
+<div class="grid">
+<div>
+<h3>Three layers</h3>
+<ul>
+<li><b>Storage:</b> micro-partitions, columnar and compressed. You pay for it separately from compute.</li>
+<li><b>Compute:</b> virtual warehouses. Each one is independent, so loads and BI don't fight.</li>
+<li><b>Cloud services:</b> auth, metadata, optimizer, access control, result cache. Billed only for the part above <span class="k">10% of that day's warehouse credits</span> (UTC day). Serverless use doesn't count toward the 10%.</li>
+</ul>
+<h3>Which edition first has it</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Edition</th><th>Adds</th></tr></thead><tbody>
+<tr><td>Standard</td><td class="k">Time Travel up to 1 day, database and share replication, object tagging (some tag features need Enterprise)</td></tr>
+<tr><td>Enterprise</td><td class="k">Multi-cluster warehouses, Time Travel up to 90 days, materialized views, search optimization, query acceleration, masking policies, row access policies, data classification, periodic rekeying</td></tr>
+<tr><td>Business Critical</td><td class="k">Tri-Secret Secure, private connectivity (PrivateLink, Private Service Connect), failover and failback, HIPAA/HITRUST, PCI DSS</td></tr>
+<tr><td>VPS</td><td class="k">Dedicated metadata store and compute pool</td></tr>
+</tbody></table></div>
+<h3>Parameter precedence</h3>
+<ul>
+<li>Session beats user beats account. The most specific setting wins.</li>
+<li>Object parameters inherit account → database → schema → table unless set lower.</li>
+</ul>
+</div>
+<div>
+<h3>Warehouse sizes (Gen1 standard)</h3>
+<div class="tw"><table><thead><tr><th>Size</th><th>Credits / hr</th><th>Size</th><th>Credits / hr</th></tr></thead><tbody>
+<tr><td>XS</td><td class="k">1</td><td>2XL</td><td class="k">32</td></tr>
+<tr><td>S</td><td class="k">2</td><td>3XL</td><td class="k">64</td></tr>
+<tr><td>M</td><td class="k">4</td><td>4XL</td><td class="k">128</td></tr>
+<tr><td>L</td><td class="k">8</td><td>5XL</td><td class="k">256</td></tr>
+<tr><td>XL</td><td class="k">16</td><td>6XL</td><td class="k">512</td></tr>
+</tbody></table></div>
+<ul>
+<li>Billing is per second with a <span class="k">60-second minimum</span> each time it starts or resumes. Suspend and resume inside a minute and you pay the minimum again.</li>
+<li>Default size is <span class="k">X-Small</span> for both <code>CREATE WAREHOUSE</code> and Snowsight. Auto-suspend and auto-resume are on by default.</li>
+<li>Resizing doesn't touch running queries. New size serves queued and new queries. A resize up bills one minute of the added resources.</li>
+<li>Suspended warehouse = no credits, and its warehouse cache is dropped.</li>
+<li><b>Gen2:</b> <code>RESOURCE_CONSTRAINT = STANDARD_GEN_2</code>, faster DML and scans, not offered at 5XL or 6XL. New standard warehouses now default to Gen2 where it's offered (5XL and 6XL stay Gen1). Existing warehouses keep their generation.</li>
+<li><b>Query acceleration default:</b> on for every new standard warehouse, Gen1 or Gen2, single or multi-cluster, with scale factor <span class="k">8</span>. Older material says only Gen2 or multi-cluster, or scale factor 2. Existing warehouses don't change.</li>
+<li><b>Snowpark-optimized</b> warehouses are for memory-heavy work such as ML training, and don't get query acceleration by default.</li>
+</ul>
+<h3>Multi-cluster warehouses (Enterprise+)</h3>
+<ul>
+<li><b>Maximized:</b> min = max, and it must be above 1. All clusters start together.</li>
+<li><b>Auto-scale:</b> max above min. Snowflake adds and removes clusters.</li>
+<li><b>Standard policy (default):</b> starts a cluster as soon as queries queue. Favors no queuing.</li>
+<li><b>Economy policy:</b> starts a cluster only if there's <span class="k">at least 6 minutes</span> of work for it, and retires one that has <span class="k">under 6 minutes</span> left. Favors saving credits.</li>
+<li>Max credits per hour = size credits × max clusters (Medium × 3 = <span class="k">12</span>).</li>
+<li>Max clusters: XS–M <span class="k">300</span>, L 160, XL 80, 2XL 40, 3XL 20, 4XL–6XL 10. Snowsight only lets you set 10.</li>
+</ul>
+</div>
+<div>
+<h3>Micro-partitions and clustering</h3>
+<ul>
+<li>Each holds <span class="k">50–500 MB uncompressed</span>. Stored size is smaller.</li>
+<li>Metadata per partition: value range (min/max) per column, distinct count, and more. That's what drives pruning.</li>
+<li>No pruning on predicates that contain a subquery.</li>
+<li><b>Clustering depth:</b> average overlap depth. Smaller is better. Empty table = <span class="k">0</span>. Check with <code>SYSTEM$CLUSTERING_INFORMATION</code> or <code>SYSTEM$CLUSTERING_DEPTH</code>.</li>
+<li>Automatic clustering is serverless and billed in credits.</li>
+</ul>
+<h3>Table and view types</h3>
+<ul>
+<li><b>Permanent, transient, temporary:</b> see the Time Travel table in domain 5. Temporary lives only for the session.</li>
+<li><b>Secure view:</b> hides the definition from non-owners and skips optimizations that could leak hidden rows, so it can be slower.</li>
+<li><b>Materialized view:</b> precomputed, Enterprise+. Limits are in domain 4.</li>
+<li><b>Hybrid tables</b> (row store for OLTP), <b>external tables</b> (read files in place), <b>dynamic tables</b> (domain 3).</li>
+</ul>
+</div>
+<div>
+<h3>Apache Iceberg tables</h3>
+<ul>
+<li>Open table format, <span class="k">Parquet files only</span>. The data files can sit in your own S3, GCS or Azure bucket so other engines (Spark, Trino and so on) can use the same table.</li>
+<li><b>The catalog</b> is the system that keeps track of which metadata file is the table's current version. Whoever runs the catalog owns the table. That one choice decides most exam answers.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Snowflake as catalog</th><th>External catalog</th></tr></thead><tbody>
+<tr><td>Also called</td><td>Snowflake-managed</td><td>Externally managed</td></tr>
+<tr><td>Who owns the table</td><td class="k">Snowflake writes and tracks it</td><td class="k">Another system, such as AWS Glue, an Iceberg REST catalog like Snowflake Open Catalog, or plain metadata files</td></tr>
+<tr><td>Object you create</td><td class="k">External volume only</td><td class="k">External volume plus a catalog integration</td></tr>
+<tr><td>Read and write</td><td class="k">Snowflake reads and writes fully. Other engines such as Spark can also read and write through Snowflake Horizon Catalog, using Snowflake roles for access. Older material says outside engines are read-only</td><td class="k">Always reads. Writes only through an Iceberg REST catalog or AWS Glue. Plain metadata files and Delta are read-only</td></tr>
+<tr><td>Clustering, cloning, replication</td><td class="k">Supported</td><td class="k">Not supported</td></tr>
+<tr><td>Streams</td><td class="k">Standard and append-only</td><td class="k">Insert-only (new rows only, no updates or deletes)</td></tr>
+<tr><td>Upkeep such as compaction</td><td>Snowflake does it</td><td>Not Snowflake's job</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>How Snowflake writes to an external catalog:</b> it writes the new Parquet files to your storage, then commits the change to the outside catalog first and updates its own copy after. The catalog stays the source of truth, so Spark or Glue sees Snowflake's writes. INSERT, UPDATE, DELETE, MERGE, TRUNCATE and COPY work. Autocommit only, no multi-statement transactions.</li>
+<li><b>Why the limits:</b> with an external catalog, Snowflake isn't in charge of the table's files or history. It can't rewrite files to recluster, can't make a zero-copy clone, and can't track every update and delete, so it only offers insert-only streams.</li>
+<li><b>Catalog integration:</b> the account-level object that tells Snowflake how to reach the outside catalog. You need it only for an external catalog.</li>
+<li><b>External volume:</b> an account-level object holding the IAM identity Snowflake uses to reach the storage bucket. Both kinds use one when data sits in your own storage. Volume = storage access. Catalog integration = catalog access.</li>
+<li>Your own cloud storage = you pay the cloud bill and get <span class="k">no Fail-safe</span>. Snowflake storage (<code>SNOWFLAKE_MANAGED</code>) = Snowflake bills it and permanent tables get Fail-safe.</li>
+<li><b>Exam cue:</b> "Glue or another engine stays the source of truth" means external catalog plus catalog integration. "Needs clustering, cloning or full change tracking" means Snowflake as catalog.</li>
+</ul>
+<h3>AI and app development</h3>
+<ul>
+<li><b>Cortex AI Functions:</b> <code>AI_COMPLETE</code>, <code>AI_CLASSIFY</code>, <code>AI_FILTER</code>, <code>AI_AGG</code>, <code>AI_SUMMARIZE_AGG</code>, <code>AI_SENTIMENT</code>, <code>AI_EXTRACT</code>, <code>AI_TRANSLATE</code>, <code>AI_EMBED</code>, <code>AI_PARSE_DOCUMENT</code>, <code>AI_REDACT</code>, <code>AI_TRANSCRIBE</code>.</li>
+<li>Access needs the <span class="k">CORTEX_USER or AI_FUNCTIONS_USER database role</span> plus the <code>USE AI FUNCTIONS</code> account privilege.</li>
+<li><b>Cortex Search:</b> hybrid search over text, for RAG. <b>Cortex Analyst:</b> natural language to SQL over a semantic model. <b>Cortex Agents:</b> orchestrate tools such as Search and Analyst.</li>
+<li><b>Snowpark:</b> DataFrame API in Python, Java or Scala that runs inside Snowflake. <b>Streamlit</b> for apps, <b>Notebooks</b> for interactive work, <b>Snowflake ML</b> for features, training and model registry.</li>
+<li>Exam depth here is "which feature fits the need", plus access and cost, not ML engineering.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d2"><div class="wrap">
+<div class="dh"><h2>2 · Account management and governance</h2><span class="w">20%</span><span class="s">Access control, policies, Trust Center, resource monitors, usage views</span></div>
+<div class="grid">
+<div>
+<h3>System-defined roles</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Role</th><th>What it does</th></tr></thead><tbody>
+<tr><td>GLOBALORGADMIN</td><td class="k">Organization tasks such as account lifecycle. Lives only in the organization account. ORGADMIN is being phased out in its favor.</td></tr>
+<tr><td>ACCOUNTADMIN</td><td class="k">Top role. Contains SYSADMIN and SECURITYADMIN. Give it to few people.</td></tr>
+<tr><td>SECURITYADMIN</td><td class="k">MANAGE GRANTS on everything, plus users and roles. Inherits USERADMIN.</td></tr>
+<tr><td>USERADMIN</td><td class="k">CREATE USER and CREATE ROLE only.</td></tr>
+<tr><td>SYSADMIN</td><td class="k">Creates warehouses, databases and other objects. Custom roles should roll up to it.</td></tr>
+<tr><td>PUBLIC</td><td class="k">Granted to every user and role automatically.</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Models:</b> DAC (owner grants), RBAC (privileges → roles → users, the normal way), UBAC (privileges straight to users, only counted with <code>USE SECONDARY ROLES ALL</code>). That last rule is still the default today. A pending change, off by default, would make user grants apply in every session.</li>
+<li>One <b>primary role</b> per session, any number of <b>secondary roles</b>. Only the primary role authorizes CREATE.</li>
+<li>No super-user. A role's owner doesn't inherit that role's privileges.</li>
+<li><b>Managed access schema:</b> object owners can't grant. Only the schema owner or MANAGE GRANTS can.</li>
+<li><b>Future grants</b> cover objects not yet created in a schema or database.</li>
+<li><b>Database roles</b> are scoped to one database, can't be activated directly, and must be granted to an account role. That's how you share fine-grained access.</li>
+</ul>
+</div>
+<div>
+<h3>Masking and row access (Enterprise+)</h3>
+<ul>
+<li><b>Masking policy:</b> changes what a column shows at query time. Input and output data type <span class="k">must match</span>. Stored data is untouched.</li>
+<li>A policy set directly on a column <span class="k">beats a tag-based masking policy</span>.</li>
+<li><b>Row access policy:</b> decides which rows come back (TRUE = visible), often through a mapping table. Evaluated as the policy owner.</li>
+<li>When both exist, <span class="k">row access is evaluated first</span>. A column can't be in both policies' signatures.</li>
+<li>Use <code>IS_ROLE_IN_SESSION</code> to respect role hierarchy. <code>CURRENT_ROLE</code> checks only the exact role.</li>
+<li>External tokenization keeps tokens consistent for grouping, but unlike masking it doesn't work with data sharing.</li>
+<li><b>Classification</b> detects and labels sensitive data. <b>Tagging</b> labels objects. <b>Masking</b> controls what people see. Know which verb maps to which feature.</li>
+</ul>
+<h3>Trust Center</h3>
+<ul>
+<li>Scans your account and reports findings: <b>violations</b> (config issues you fix) and <b>detections</b> (one-time events you investigate).</li>
+<li><b>Security Essentials:</b> on by default, can't be turned off, scheduled runs are <span class="k">free</span> (MFA, account network policy).</li>
+<li><b>CIS Benchmarks</b> and <b>Threat Intelligence:</b> off by default, run daily once on. Scans cost serverless credits.</li>
+<li>ACCOUNTADMIN grants <code>SNOWFLAKE.TRUST_CENTER_VIEWER</code> or <code>TRUST_CENTER_ADMIN</code>.</li>
+</ul>
+</div>
+<div>
+<h3>Resource monitors</h3>
+<ul>
+<li>Only <span class="k">ACCOUNTADMIN</span> creates them. It can give others MONITOR or MODIFY.</li>
+<li><span class="k">One</span> account-level monitor per account. A warehouse can sit under only <span class="k">one</span> warehouse-level monitor.</li>
+<li>Actions: <code>NOTIFY</code> (up to <span class="k">5</span>), one <code>SUSPEND</code> (lets running queries finish), one <code>SUSPEND_IMMEDIATE</code> (cancels them). Thresholds can go over 100%.</li>
+<li>Warehouses only. They <span class="k">don't stop serverless</span> work (Snowpipe, automatic clustering, materialized views) and can't suspend cloud services.</li>
+<li>Quotas reset at 12 AM UTC.</li>
+</ul>
+<h3>ACCOUNT_USAGE vs INFORMATION_SCHEMA</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>ACCOUNT_USAGE</th><th>INFORMATION_SCHEMA</th></tr></thead><tbody>
+<tr><td>Latency</td><td class="k">45 min to 3 hr</td><td class="k">None</td></tr>
+<tr><td>History kept</td><td class="k">1 year</td><td class="k">7 days to 6 months, by view</td></tr>
+<tr><td>Dropped objects</td><td class="k">Included</td><td class="k">Not included</td></tr>
+<tr><td>Where</td><td>Shared SNOWFLAKE database, ACCOUNTADMIN by default</td><td>Every database</td></tr>
+</tbody></table></div>
+<p>Latency by view: QUERY_HISTORY <span class="k">45 min</span>, LOGIN_HISTORY <span class="k">2 hr</span>, ACCESS_HISTORY and METERING_HISTORY <span class="k">3 hr</span>. READER_ACCOUNT_USAGE covers reader accounts you created.</p>
+<h3>Also in this domain</h3>
+<ul>
+<li>Network policies (allowed and blocked IPs). A user-level policy overrides the account-level one.</li>
+<li>Auth: MFA, key pair, SSO via SAML, OAuth.</li>
+<li>Replication is in every edition. Failover and failback need Business Critical.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d3"><div class="wrap">
+<div class="dh"><h2>3 · Loading, unloading and connectivity</h2><span class="w">18%</span><span class="s">Stages, COPY, Snowpipe, Snowpipe Streaming, streams, tasks, dynamic tables</span></div>
+<div class="grid">
+<div>
+<h3>Internal stages</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Stage</th><th>Syntax</th><th>Key facts</th></tr></thead><tbody>
+<tr><td>User</td><td><code>@~</code></td><td class="k">One per user. Can't alter or drop. No file format on the stage. Good for one user loading into many tables.</td></tr>
+<tr><td>Table</td><td><code>@%t</code></td><td class="k">One per table. Can't alter or drop, no grantable privileges, no transformations in COPY, not for Iceberg.</td></tr>
+<tr><td>Named</td><td><code>@s</code></td><td class="k">A real object: grants, file format, ownership. Best for shared, recurring loads.</td></tr>
+</tbody></table></div>
+<h3>File sizing and types</h3>
+<ul>
+<li>Aim for <span class="k">100–250 MB compressed</span> per file. Avoid files of 100 GB or more.</li>
+<li>Parallel load operations can't exceed the number of files.</li>
+<li>VARIANT, OBJECT, ARRAY, VARCHAR max <span class="k">128 MB</span>. Default VARCHAR length 16 MB. BINARY and geo max 64 MB.</li>
+<li>Formats: CSV, JSON, Avro, ORC, Parquet, XML.</li>
+<li>Semi-structured: by default up to <span class="k">200 elements</span> per partition get extracted into columnar form. Elements with nulls or mixed types are not extracted.</li>
+</ul>
+<h3>Unloading</h3>
+<ul>
+<li><code>MAX_FILE_SIZE</code> default <span class="k">16 MB</span>, up to <span class="k">5 GB</span> on S3, GCS and Azure.</li>
+<li><code>SINGLE = TRUE</code> writes one file. Slower.</li>
+</ul>
+</div>
+<div>
+<h3>COPY INTO table options</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Option</th><th>Default and behavior</th></tr></thead><tbody>
+<tr><td>ON_ERROR</td><td class="k"><code>ABORT_STATEMENT</code> for COPY, <code>SKIP_FILE</code> for Snowpipe. Also CONTINUE, SKIP_FILE_n, 'SKIP_FILE_n%'.</td></tr>
+<tr><td>VALIDATION_MODE</td><td class="k">RETURN_n_ROWS, RETURN_ERRORS, RETURN_ALL_ERRORS. Loads nothing. Not allowed with transformations.</td></tr>
+<tr><td>PURGE</td><td class="k">FALSE. TRUE deletes loaded files from the stage.</td></tr>
+<tr><td>FORCE</td><td class="k">FALSE. TRUE reloads everything and can duplicate rows.</td></tr>
+<tr><td>LOAD_UNCERTAIN_FILES</td><td class="k">FALSE. TRUE loads files older than 64 days whose status is unknown.</td></tr>
+<tr><td>MATCH_BY_COLUMN_NAME</td><td class="k">NONE. Or CASE_SENSITIVE / CASE_INSENSITIVE.</td></tr>
+<tr><td>FILES</td><td class="k">Up to 1,000 names per COPY.</td></tr>
+<tr><td>ENFORCE_LENGTH</td><td class="k">TRUE errors on long strings. Same as TRUNCATECOLUMNS = FALSE.</td></tr>
+</tbody></table></div>
+<ul>
+<li>Load metadata lives <span class="k">64 days</span> on the table for COPY, <span class="k">14 days</span> on the pipe for Snowpipe.</li>
+<li>Re-running COPY on files already loaded loads <span class="k">0 rows</span>. That's the metadata at work.</li>
+<li>Transformations in COPY: reorder, omit or cast columns with <code>$1, $2</code>. Only from user or named stages.</li>
+</ul>
+</div>
+<div>
+<h3>Snowpipe vs COPY vs Streaming</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Bulk COPY</th><th>Snowpipe</th><th>Snowpipe Streaming</th></tr></thead><tbody>
+<tr><td>Input</td><td>Staged files</td><td>Staged files</td><td>Rows, no files</td></tr>
+<tr><td>Compute</td><td class="k">Your warehouse</td><td class="k">Serverless</td><td class="k">Serverless</td></tr>
+<tr><td>Billing</td><td class="k">Warehouse time</td><td class="k">Credits per GB loaded</td><td class="k">Credits per uncompressed GB</td></tr>
+<tr><td>Load history</td><td class="k">64 days</td><td class="k">14 days</td><td></td></tr>
+<tr><td>Latency</td><td>Batch</td><td class="k">About a minute</td><td class="k">As low as 5 s</td></tr>
+<tr><td>Transactions</td><td>One per statement</td><td>Snowflake splits or combines</td><td></td></tr>
+</tbody></table></div>
+<ul>
+<li>Snowpipe triggers: <code>AUTO_INGEST = TRUE</code> (cloud event notifications) or the REST API <code>insertFiles</code>.</li>
+<li>Snowpipe doesn't guarantee load order. <code>ALTER PIPE … REFRESH</code> only picks up files staged in the last <span class="k">7 days</span>.</li>
+<li>Streaming uses channels and a PIPE object. Named channels with offset tokens give exactly-once. The Kafka connector can use it.</li>
+<li>Also listed: Openflow (managed ingestion), drivers and connectors, storage, API and Git integrations.</li>
+</ul>
+<h3>Unstructured file URLs</h3>
+<div class="tw"><table class="stack"><thead><tr><th>URL</th><th>Expires</th><th>Who can use it</th></tr></thead><tbody>
+<tr><td>Scoped</td><td class="k">24 hours</td><td class="k">Only the user who made it. Works in shared secure views.</td></tr>
+<tr><td>File</td><td class="k">Never</td><td class="k">Roles with USAGE (external) or READ (internal) on the stage</td></tr>
+<tr><td>Pre-signed</td><td class="k">You set it</td><td class="k">Anyone with the link</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Streams</h3>
+<ul>
+<li><b>Standard:</b> inserts, updates, deletes. <b>Append-only:</b> inserts, on tables and views. <b>Insert-only:</b> for external tables and externally managed Iceberg.</li>
+<li>Columns: <code>METADATA$ACTION</code>, <code>METADATA$ISUPDATE</code> (an update shows as DELETE + INSERT), <code>METADATA$ROW_ID</code>.</li>
+<li>A stream stores only an offset. It <span class="k">advances only when DML consumes it</span>. A plain SELECT doesn't.</li>
+<li>Goes stale when the offset falls outside retention. Snowflake extends retention up to <code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code>, default <span class="k">14</span>.</li>
+<li>Cloned stream: unconsumed records are gone.</li>
+</ul>
+<h3>Tasks</h3>
+<ul>
+<li>No <code>WAREHOUSE</code> = serverless. New and cloned tasks start <span class="k">suspended</span>, so <code>ALTER TASK … RESUME</code>.</li>
+<li>Schedule as an interval or <code>USING CRON … tz</code>. Child tasks have no schedule.</li>
+<li>Up to <span class="k">100</span> predecessors and 100 children per task, <span class="k">1,000</span> tasks per graph, one finalizer per root.</li>
+<li><code>SUSPEND_TASK_AFTER_NUM_FAILURES</code> default <span class="k">10</span>. <code>USER_TASK_TIMEOUT_MS</code> default <span class="k">1 hour</span>.</li>
+<li>Owner needs <code>EXECUTE TASK</code>, plus <code>EXECUTE MANAGED TASK</code> for serverless. <code>WHEN SYSTEM$STREAM_HAS_DATA(...)</code> skips empty runs.</li>
+<li>Need the basics again? <a href="/certifications/snowflake/streams-and-tasks/" style="color:var(--ort)">Streams and tasks, explained</a> walks through both from scratch.</li>
+</ul>
+<h3>Dynamic tables</h3>
+<ul>
+<li>Declare a SELECT and a <code>TARGET_LAG</code>. Minimum lag <span class="k">60 seconds</span>. <code>DOWNSTREAM</code> refreshes only when a dependent table needs it.</li>
+<li><code>REFRESH_MODE</code>: AUTO (default, picks once at creation), INCREMENTAL, FULL, plus newer ADAPTIVE and CUSTOM_INCREMENTAL. Can't change it with ALTER. Refreshes run on a warehouse.</li>
+<li>Can't use stored procedures or external functions. Pick streams + tasks when you need procedural logic or exact timing.</li>
+<li>Need the basics again? <a href="/certifications/snowflake/dynamic-tables/" style="color:var(--ort)">Dynamic tables, explained</a> walks through it from scratch.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d4"><div class="wrap">
+<div class="dh"><h2>4 · Performance, querying and transformation</h2><span class="w">21%</span><span class="s">Caches, Query Profile, clustering, search optimization, query acceleration, materialized views</span></div>
+<div class="grid">
+<div>
+<h3>Three caches</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Cache</th><th>Where</th><th>Rules</th></tr></thead><tbody>
+<tr><td>Result</td><td>Cloud services</td><td class="k">Kept 24 hours. Each reuse resets the clock, up to 31 days from first run. No warehouse needed.</td></tr>
+<tr><td>Warehouse</td><td>Warehouse local disk</td><td class="k">Table data from earlier queries. Lost when the warehouse suspends.</td></tr>
+<tr><td>Metadata</td><td>Cloud services</td><td class="k">Answers COUNT, MIN, MAX and similar from partition metadata without a warehouse.</td></tr>
+</tbody></table></div>
+<p><b>Result cache is skipped when:</b></p>
+<ul>
+<li>The query text differs, even in case or aliases.</li>
+<li>It uses UUID_STRING, RANDOM, RANDSTR or external functions, or reads hybrid tables.</li>
+<li>Table data or micro-partitions changed, or settings that affect the result changed.</li>
+<li>The role lacks privileges on every table used. For SHOW, the role must match.</li>
+<li><code>USE_CACHED_RESULT = FALSE</code> (account, user or session).</li>
+</ul>
+<h3>Auto-suspend guidance</h3>
+<ul>
+<li>Tasks: suspend right away. Ad hoc and data science: about <span class="k">5 min</span>. BI dashboards: <span class="k">10 min or more</span> to keep the cache warm. Value is in seconds: <code>AUTO_SUSPEND = 600</code>.</li>
+</ul>
+</div>
+<div>
+<h3>Reading Query Profile</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Symptom</th><th>Fix</th></tr></thead><tbody>
+<tr><td>Bytes spilled to local storage</td><td class="k">Memory ran short. Bigger warehouse or smaller batches.</td></tr>
+<tr><td>Bytes spilled to remote storage</td><td class="k">Worse. Same fixes, more urgent.</td></tr>
+<tr><td>Partitions scanned ≈ total</td><td class="k">Poor pruning. Better filters, clustering key, or search optimization.</td></tr>
+<tr><td>Join outputs far more rows than inputs</td><td class="k">Exploding join. Fix the join condition.</td></tr>
+<tr><td>Queued time is high</td><td class="k">Concurrency. Multi-cluster (scale out), not a bigger size.</td></tr>
+</tbody></table></div>
+<ul>
+<li>Scale <b>up</b> (bigger size) for big, complex queries. Scale <b>out</b> (more clusters) for many users at once.</li>
+<li>Find spillers in <code>ACCOUNT_USAGE.QUERY_HISTORY</code> columns <code>bytes_spilled_to_local_storage</code> and <code>…_remote_storage</code>.</li>
+</ul>
+<h3>Transformation topics listed</h3>
+<ul>
+<li>Semi-structured: <code>:</code> and <code>[]</code> paths, <code>FLATTEN</code> with <code>LATERAL</code>, casting with <code>::</code>.</li>
+<li>Window functions, aggregates, and querying unstructured files through directory tables.</li>
+</ul>
+</div>
+<div>
+<h3>Which optimization</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Feature</th><th>Best for</th><th>Cost and limits</th></tr></thead><tbody>
+<tr><td>Clustering key</td><td class="k">Very large tables filtered on a few columns, range filters</td><td class="k">Serverless reclustering credits</td></tr>
+<tr><td>Search optimization</td><td class="k">Point lookups (= and IN), substring and regex, VARIANT fields, geo. Best with about 100k+ distinct values</td><td class="k">Serverless build + storage. Not on temp, external or hybrid tables or MVs, not for Time Travel queries</td></tr>
+<tr><td>Query acceleration</td><td class="k">Outlier queries with large scans plus filters or aggregation</td><td class="k">Serverless. On by default for new standard warehouses. <code>QUERY_ACCELERATION_MAX_SCALE_FACTOR</code> default 8, 0 = no cap</td></tr>
+<tr><td>Materialized view</td><td class="k">Small results from heavy, repeated queries on one table that changes rarely</td><td class="k">Serverless upkeep + storage</td></tr>
+</tbody></table></div>
+<p>Search optimization, query acceleration and materialized views need Enterprise. Clustering keys aren't on the Enterprise-only list.</p>
+<h3>Materialized view limits</h3>
+<ul>
+<li>One table only: <span class="k">no joins</span>, no window functions, HAVING, ORDER BY, LIMIT, UDFs, set operators or nested subqueries.</li>
+<li>Deterministic functions only (no CURRENT_TIMESTAMP).</li>
+<li>Always returns current data, even while maintenance lags.</li>
+<li>No direct DML, no Time Travel queries, <span class="k">not tracked by resource monitors</span>.</li>
+<li>The optimizer can rewrite base-table queries to use it automatically.</li>
+</ul>
+<p>Estimate before enabling: <code>SYSTEM$ESTIMATE_QUERY_ACCELERATION</code>, <code>SYSTEM$ESTIMATE_SEARCH_OPTIMIZATION_COSTS</code>.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d5"><div class="wrap">
+<div class="dh"><h2>5 · Data collaboration</h2><span class="w">10%</span><span class="s">Time Travel, Fail-safe, cloning, sharing, listings, reader accounts</span></div>
+<div class="grid">
+<div>
+<h3>Time Travel and Fail-safe</h3>
+<div class="tt" aria-label="Historical data kept, in days">
+<div class="row"><span>Permanent, Enterprise</span><div class="trk"><div class="a" style="flex:90">Time Travel 0–90</div><div class="f" style="flex:7">FS 7</div></div></div>
+<div class="row"><span>Permanent, Standard</span><div class="trk"><div class="a" style="flex:1;min-width:2.2em">1</div><div class="f" style="flex:7;max-width:5em">FS 7</div><div style="flex:89"></div></div></div>
+<div class="row"><span>Transient</span><div class="trk"><div class="a" style="flex:1;min-width:2.2em">1</div><div style="flex:96"></div></div></div>
+<div class="row"><span>Temporary</span><div class="trk"><div class="a" style="flex:1;min-width:2.2em">1</div><div style="flex:96"></div></div></div>
+</div>
+<div class="tw"><table><thead><tr><th>Table type</th><th>Time Travel</th><th>Fail-safe</th><th>Max days kept</th></tr></thead><tbody>
+<tr><td>Permanent, Standard</td><td class="k">0 or 1</td><td class="k">7</td><td class="k">8</td></tr>
+<tr><td>Permanent, Enterprise+</td><td class="k">0–90</td><td class="k">7</td><td class="k">97</td></tr>
+<tr><td>Transient</td><td class="k">0 or 1</td><td class="k">0</td><td class="k">1</td></tr>
+<tr><td>Temporary</td><td class="k">0 or 1</td><td class="k">0</td><td class="k">1</td></tr>
+</tbody></table></div>
+<ul>
+<li>Default retention is <span class="k">1 day</span>. Set with <code>DATA_RETENTION_TIME_IN_DAYS</code>, inherited down the hierarchy.</li>
+<li><code>MIN_DATA_RETENTION_TIME_IN_DAYS</code> (account): effective value = the max of the two.</li>
+<li>Retention 0 turns Time Travel off for that object. You can't turn it off for the whole account.</li>
+<li>Lowering retention pushes older data to Fail-safe. Raising it doesn't pull data back from Fail-safe.</li>
+<li><code>AT | BEFORE (TIMESTAMP | OFFSET | STATEMENT)</code>. OFFSET is in seconds, e.g. <code>-60*5</code>.</li>
+<li><code>UNDROP</code> fails if the name is taken: rename the new one first.</li>
+<li>Fail-safe is <span class="k">not user-accessible</span>. Only Snowflake support can recover from it.</li>
+</ul>
+</div>
+<div>
+<h3>Cloning (zero-copy)</h3>
+<ul>
+<li>Clones share storage until either side changes. Clone at a past point with <code>AT</code> or <code>BEFORE</code>.</li>
+<li>Cloning a database or schema copies grants on the <span class="k">child objects</span>, not on the container itself.</li>
+<li>Cloning a single object copies no grants unless you add <code>COPY GRANTS</code> (never OWNERSHIP).</li>
+<li>Named internal stages come along only with <code>INCLUDE INTERNAL STAGES</code>. Table stages come along <span class="k">empty</span>. External stages clone fine.</li>
+<li>Pipes on internal stages aren't cloned. Auto-ingest pipes clone as <code>STOPPED_CLONED</code>.</li>
+<li>Cloned tasks are <span class="k">suspended</span>. Cloned streams lose unconsumed records.</li>
+<li>Hybrid tables make the clone fail unless you add <code>IGNORE HYBRID TABLES</code>.</li>
+</ul>
+</div>
+<div>
+<h3>Secure Data Sharing</h3>
+<ul>
+<li><span class="k">No data is copied.</span> Consumer pays only for compute. Provider keeps paying storage.</li>
+<li>Shared data is <span class="k">read-only</span>. A consumer can create only <span class="k">one database per share</span>, and can't clone it, use Time Travel on it or replicate it.</li>
+<li><b>Resharing:</b> since mid-2026 a consumer <span class="k">can reshare a direct share, through a secure view, but only to accounts in its own organization</span> and not across regions. Outside the organization still needs a listing whose provider turned resharing on. Older material says consumers can never reshare.</li>
+<li>Shareable: databases, tables (incl. dynamic, external, Iceberg), secure views, secure UDFs, Cortex Search services.</li>
+<li>Direct shares work only <span class="k">within the same region</span>. Cross-region or cross-cloud uses a listing with auto-fulfillment.</li>
+<li><b>Reader account:</b> for consumers without Snowflake. The <span class="k">provider creates, owns and pays</span> for it, and it can only read that provider's shares.</li>
+<li>In a shared secure view, <code>CURRENT_ROLE()</code> and <code>CURRENT_USER()</code> return NULL. Filter on <code>CURRENT_ACCOUNT()</code>.</li>
+<li><b>Listings:</b> private or public on Marketplace, can be paid and carry usage metrics. <b>Native Apps</b> ship code plus data. <b>Clean rooms</b> let parties join data without exposing rows.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="traps"><div class="wrap">
+<div class="dh"><h2>Common traps</h2><span class="s">Most wrong answers are real features that solve a different problem</span></div>
+<div class="trap">
+<div><b>Concurrency vs complexity</b>Queuing means scale out (multi-cluster). Slow single query or spilling means scale up.</div>
+<div><b>Snowpipe vs Snowpipe Streaming</b>Files in a stage means Snowpipe. Rows from an app or Kafka with seconds of latency means Streaming.</div>
+<div><b>Detect vs restrict</b>"Find and label sensitive columns" is classification. "Hide values" is masking. "Hide rows" is row access.</div>
+<div><b>Result cache needs no warehouse</b>But the same text, unchanged data and the right privileges. Warehouse cache dies on suspend.</div>
+<div><b>Resource monitors stop warehouses only</b>Not Snowpipe, clustering, materialized views or other serverless work.</div>
+<div><b>64 vs 14 days</b>COPY load metadata is 64 days on the table. Snowpipe history is 14 days on the pipe.</div>
+<div><b>Transient isn't temporary</b>Both get 1 day of Time Travel and no Fail-safe, but transient survives the session.</div>
+<div><b>Stream offsets</b>SELECT from a stream doesn't consume it. Only DML in a committed transaction does.</div>
+<div><b>Clone grants</b>Container clones keep child grants but not the container's own grants.</div>
+<div><b>Edition questions</b>Multi-cluster, 90-day Time Travel, MVs, search optimization, query acceleration and policies are Enterprise. Tri-Secret Secure, PrivateLink and failover are Business Critical. Some older practice tests put tagging in Enterprise; current docs list it in Standard.</div>
+<div><b>Sharing across regions</b>A direct share can't cross regions. Use a listing.</div>
+<div><b>Newer than most practice tests</b>Consumers can now reshare direct shares inside their own organization. Query acceleration is on by default for all new standard warehouses. New warehouses default to Gen2. Outside engines can write to Snowflake-managed Iceberg through Horizon Catalog. Older questions may expect the old answer, so read the options closely.</div>
+<div><b>Read the stem twice</b>No penalty for wrong answers, so answer everything and flag the ones to revisit.</div>
+</div>
+</div></section>
+
+<section class="band" id="nums"><div class="wrap">
+<div class="dh"><h2>Numbers to memorize</h2><span class="s">The numbers from this cheat sheet and the two study pages, grouped by feature. Quiz mode blurs them too.</span></div>
+<div class="grid">
+<div>
+<h3>Exam</h3>
+<div class="tw"><table><tbody>
+<tr><td>Questions and time</td><td class="k">100 q, 115 min</td></tr>
+<tr><td>Passing score</td><td class="k">750 / 1000</td></tr>
+<tr><td>Domain weights</td><td class="k">31 / 20 / 18 / 21 / 10%</td></tr>
+<tr><td>Price</td><td class="k">$175</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Time Travel and Fail-safe</h3>
+<div class="tw"><table><tbody>
+<tr><td>Default retention</td><td class="k">1 day</td></tr>
+<tr><td>Standard edition max</td><td class="k">1 day</td></tr>
+<tr><td>Enterprise+ max (permanent)</td><td class="k">90 days</td></tr>
+<tr><td>Transient and temporary max</td><td class="k">1 day</td></tr>
+<tr><td>Fail-safe, permanent</td><td class="k">7 days</td></tr>
+<tr><td>Fail-safe, transient and temporary</td><td class="k">0</td></tr>
+<tr><td>Most history kept (90 + 7)</td><td class="k">97 days</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Warehouses</h3>
+<div class="tw"><table><tbody>
+<tr><td>Credits / hr</td><td class="k">XS 1, S 2, M 4, L 8, XL 16, 2XL 32, 3XL 64, 4XL 128, 5XL 256, 6XL 512</td></tr>
+<tr><td>Minimum billing per start or resume</td><td class="k">60 seconds</td></tr>
+<tr><td>Gen2 not offered at</td><td class="k">5XL and 6XL</td></tr>
+<tr><td>Query acceleration scale factor default</td><td class="k">8 (0 = no cap)</td></tr>
+<tr><td>Economy policy rule</td><td class="k">6 minutes of work</td></tr>
+<tr><td>Max clusters</td><td class="k">XS–M 300, L 160, XL 80, 2XL 40, 3XL 20, 4XL–6XL 10</td></tr>
+<tr><td>Max clusters in Snowsight</td><td class="k">10</td></tr>
+<tr><td>Cloud services free up to</td><td class="k">10% of daily warehouse credits</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Storage, caching and performance</h3>
+<div class="tw"><table><tbody>
+<tr><td>Micro-partition size</td><td class="k">50–500 MB uncompressed</td></tr>
+<tr><td>Clustering depth of empty table</td><td class="k">0</td></tr>
+<tr><td>Result cache</td><td class="k">24 hours, up to 31 days</td></tr>
+<tr><td>Search optimization sweet spot</td><td class="k">about 100,000+ distinct values</td></tr>
+<tr><td>Auto-suspend, ad hoc</td><td class="k">about 5 min</td></tr>
+<tr><td>Auto-suspend, BI</td><td class="k">10 min or more</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Loading and unloading</h3>
+<div class="tw"><table><tbody>
+<tr><td>Ideal file size</td><td class="k">100–250 MB compressed</td></tr>
+<tr><td>Avoid files of</td><td class="k">100 GB or more</td></tr>
+<tr><td>VARIANT, VARCHAR, OBJECT, ARRAY max</td><td class="k">128 MB</td></tr>
+<tr><td>Default VARCHAR length</td><td class="k">16 MB</td></tr>
+<tr><td>BINARY and geo max</td><td class="k">64 MB</td></tr>
+<tr><td>Semi-structured elements extracted</td><td class="k">200 per partition</td></tr>
+<tr><td>COPY load metadata</td><td class="k">64 days</td></tr>
+<tr><td>Snowpipe load history</td><td class="k">14 days</td></tr>
+<tr><td>FILES list per COPY</td><td class="k">1,000</td></tr>
+<tr><td>ALTER PIPE … REFRESH looks back</td><td class="k">7 days</td></tr>
+<tr><td>Snowpipe latency</td><td class="k">about 1 minute</td></tr>
+<tr><td>Snowpipe Streaming latency</td><td class="k">as low as 5 seconds</td></tr>
+<tr><td>Scoped URL expires</td><td class="k">24 hours</td></tr>
+<tr><td>Unload MAX_FILE_SIZE</td><td class="k">16 MB default, 5 GB max</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Streams, tasks and dynamic tables</h3>
+<div class="tw"><table><tbody>
+<tr><td>Stream retention extension</td><td class="k">14 days (MAX_DATA_EXTENSION_TIME_IN_DAYS)</td></tr>
+<tr><td>Predecessors and children per task</td><td class="k">100 each</td></tr>
+<tr><td>Tasks per graph</td><td class="k">1,000</td></tr>
+<tr><td>Finalizers per root</td><td class="k">1</td></tr>
+<tr><td>Task suspends after</td><td class="k">10 failures in a row</td></tr>
+<tr><td>Task timeout</td><td class="k">1 hour default, 7 days max</td></tr>
+<tr><td>Task auto-retries</td><td class="k">0 default, 30 max</td></tr>
+<tr><td>Triggered task interval</td><td class="k">30 s default, 10 s min</td></tr>
+<tr><td>Serverless task size</td><td class="k">starts Medium, up to 2XL</td></tr>
+<tr><td>Dynamic table minimum lag</td><td class="k">60 seconds</td></tr>
+<tr><td>Dynamic table suspends after</td><td class="k">5 failed refreshes in a row</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Governance and monitoring</h3>
+<div class="tw"><table><tbody>
+<tr><td>ACCOUNT_USAGE latency</td><td class="k">45 min to 3 hr</td></tr>
+<tr><td>ACCOUNT_USAGE history</td><td class="k">1 year</td></tr>
+<tr><td>QUERY_HISTORY latency</td><td class="k">45 min</td></tr>
+<tr><td>LOGIN_HISTORY latency</td><td class="k">2 hr</td></tr>
+<tr><td>ACCESS_HISTORY, METERING_HISTORY latency</td><td class="k">3 hr</td></tr>
+<tr><td>INFORMATION_SCHEMA history</td><td class="k">7 days to 6 months</td></tr>
+<tr><td>Resource monitor notify actions</td><td class="k">up to 5</td></tr>
+<tr><td>Account-level monitors per account</td><td class="k">1</td></tr>
+<tr><td>Monitors per warehouse</td><td class="k">1</td></tr>
+<tr><td>Resource monitor reset time</td><td class="k">12 AM UTC</td></tr>
+</tbody></table></div>
+</div>
+</div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Sources: Snowflake's <a href="https://learn.snowflake.com/en/certifications/snowpro-core-c03">COF-C03 certification page</a> and docs.snowflake.com pages for each topic, read Dec 13, 2026, and rechecked that evening against Snowflake's 2026 behavior changes. Gen2 as the default comes from the 2026_03 change, now on for all accounts. Gen2 credit rates are in Snowflake's consumption table, not here.</p>
+</div></footer>
+
+<script>
+{
+const b=document.getElementById('quiz');
+const set=on=>{document.body.classList.toggle('quiz',on);b.setAttribute('aria-pressed',String(on));b.textContent=on?'Show answers':'Quiz mode';if(!on)document.querySelectorAll('.k.on').forEach(e=>e.classList.remove('on'))};
+let saved=false;
+try{saved=localStorage.getItem('spq')==='1'}catch(e){}
+set(saved);
+b.addEventListener('click',()=>{const on=!document.body.classList.contains('quiz');set(on);try{localStorage.setItem('spq',on?'1':'0')}catch(e){}});
+document.addEventListener('click',e=>{if(!document.body.classList.contains('quiz'))return;const k=e.target.closest('.k');if(k)k.classList.toggle('on')});
+}
+</script>
+</body>
+</html>

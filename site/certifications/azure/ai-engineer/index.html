@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-103 study guide: Azure AI apps and agents on Microsoft Foundry</title>
+<meta name="description" content="A one-page study guide for Microsoft exam AI-103 (Azure AI Apps and Agents Developer Associate), the successor to AI-102. High-yield facts, limits, role names and which-service-when tables for Microsoft Foundry, Foundry Agent Service, Azure OpenAI, Azure AI Search and Foundry Tools, grouped by exam domain, with a quiz mode.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/azure/ai-engineer/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--az:#0067c0;--azt:light-dark(#005a9e,#6cb8ff);
+--azs:light-dark(#e6f1fb,#14222f);--azon:#ffffff;--azon2:#dcecfa}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.back{display:inline-block;font-size:14px;color:var(--mut);text-decoration:none;margin-bottom:14px}
+.back:hover{color:var(--ink)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 4px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:6px 0}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.read{display:flex;flex-wrap:wrap;gap:10px 28px;margin:22px 0 18px}
+.read div{display:flex;flex-direction:column}
+.read b{font-size:clamp(24px,3vw,34px);line-height:1.05;font-weight:500}
+.read span{font-size:13px;color:var(--mut)}
+.scale{display:flex;height:64px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:var(--pan)}
+.scale a{display:flex;flex-direction:column;justify-content:center;padding:0 10px;color:var(--ink);text-decoration:none;border-right:2px solid var(--ink);overflow:hidden;white-space:nowrap}
+.scale a:last-child{border-right:0}
+.scale a b{font-size:20px;line-height:1}
+.scale a span{font-size:13px;color:var(--mut);text-overflow:ellipsis;overflow:hidden}
+.scale a.top{background:var(--az);color:var(--azon)}.scale a.top span{color:var(--azon2)}
+.scale a:focus-visible,.btn:focus-visible,.back:focus-visible{outline:3px solid var(--azt);outline-offset:2px}
+.ticks{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);margin-top:6px}
+.note{font-size:13px;color:var(--mut);margin-top:10px;max-width:110ch}
+.note a{color:var(--azt)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding:8px max(5vw,16px)}
+.scroll{overflow-x:auto;display:flex;gap:4px;flex:1;scrollbar-width:none}
+.scroll a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px 10px;border-radius:4px;font-weight:500}
+.scroll a:hover{background:rgba(127,127,127,.25)}
+.btn{flex:none;min-height:44px;padding:0 14px;border-radius:6px;border:2px solid light-dark(#4da3ff,#0067c0);background:transparent;color:var(--bg);font:500 14px Geist,system-ui,sans-serif;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--az);border-color:var(--az);color:var(--azon)}
+section.band:nth-of-type(even){background:var(--pan)}
+.dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:6px}
+.dh .w{font-size:clamp(24px,3vw,32px);font-weight:500;color:var(--azt)}
+.dh .s{color:var(--mut);font-size:14px;flex-basis:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:6px 0 4px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul,ol{margin:4px 0;padding-left:1.15em}
+ol{padding-left:1.4em}
+li{margin:4px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--azs);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{margin:8px 0;padding:10px 12px;background:var(--azs);border-radius:6px;overflow-x:auto;font-size:13px;line-height:1.45}
+pre code{background:none;padding:0;font-size:1em;overflow-wrap:normal}
+.k{font-weight:700}
+.hi{color:var(--azt);font-weight:700}
+.trap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.trap div{border-left:3px solid var(--azt);padding:4px 0 4px 12px}
+.trap b{display:block}
+.idx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:10px 0 4px}
+.idx a{display:block;border:2px solid var(--line);border-radius:6px;padding:12px 14px;color:var(--ink);text-decoration:none;background:var(--pan)}
+.idx a:hover{border-color:var(--azt)}
+.idx a:focus-visible{outline:3px solid var(--azt);outline-offset:2px}
+.idx a b{display:block;font-size:17px}
+.idx a span{display:block;font-size:14px;color:var(--mut);margin-top:2px}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--azt)}
+footer ul{columns:2 320px;column-gap:36px}
+body.quiz .k{filter:blur(6px);cursor:pointer;user-select:none}
+body.quiz .k.on{filter:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}
+.scale{flex-direction:column;height:auto}.scale a{flex:none!important;flex-direction:row;align-items:baseline;justify-content:flex-start;gap:10px;padding:9px 10px;border-right:0;border-bottom:2px solid var(--ink)}.scale a:last-child{border-bottom:0}.scale a b{font-size:16px;flex:none;width:4.6em}
+.ticks span:first-child,.ticks span:last-child{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<a class="back" href="/">← Knowledge base</a>
+<h1>AI-103 study guide: Azure AI apps and agents on Microsoft Foundry</h1>
+<p class="lede">High-yield facts, limits, role names and which-service-when tables for exam AI-103, the current Microsoft certification for AI engineers building on Microsoft Foundry (formerly Azure AI Foundry). Basics are skipped. Turn on quiz mode to blur the answers, then tap one to check yourself.</p>
+<div class="read">
+<div><b>AI-103</b><span>Azure AI Apps and Agents Developer Associate</span></div>
+<div><b>100 min</b><span>proctored, may include interactive components</span></div>
+<div><b>700 / 1000</b><span>scaled passing score</span></div>
+<div><b>Python</b><span>the only language the exam profile names</span></div>
+<div><b>Open book</b><span>Microsoft Learn is available during the exam</span></div>
+</div>
+<div class="scale" aria-label="Exam domain weights">
+<a href="#d1" style="flex:27.5"><b>25–30%</b><span>Plan and manage</span></a>
+<a class="top" href="#d2" style="flex:32.5"><b>30–35%</b><span>Generative AI and agents</span></a>
+<a href="#d3" style="flex:12.5"><b>10–15%</b><span>Computer vision</span></a>
+<a href="#d4" style="flex:12.5"><b>10–15%</b><span>Text analysis</span></a>
+<a href="#d5" style="flex:12.5"><b>10–15%</b><span>Information extraction</span></a>
+</div>
+<div class="ticks"><span>0</span><span>The first two domains are 55–65% of the exam. Bar widths use the midpoint of each range.</span><span>100</span></div>
+<p class="note"><b>Which exam this covers.</b> AI-102 (Azure AI Engineer Associate) was retired on June 30, 2026. Its replacement is AI-103, "Developing AI Apps and Agents on Azure", which earns Microsoft Certified: Azure AI Apps and Agents Developer Associate. The product once called Azure AI Studio, then Azure AI Foundry, is now Microsoft Foundry.</p>
+<p class="note"><b>What was checked.</b> Exam code, domains, weights and passing score come from the <a href="https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-103">AI-103 study guide</a> (skills measured as of April 16, 2026). Duration and languages come from the <a href="https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-apps-and-agents-developer-associate/">certification page</a>. Technical facts were checked against the learn.microsoft.com product docs listed in the footer on Dec 13, 2026. <b>Not confirmed:</b> the fee (the page only says the price depends on the country where the exam is proctored), the number of questions (Microsoft says most exams have 40–60), and whether a given sitting has case studies or labs (Microsoft does not publish this per exam). Individual facts I could not confirm are marked "not confirmed" where they appear.</p>
+<p class="note"><b>Read this before trusting any name.</b> The exam objectives date from April 2026 and the docs kept moving afterwards. Several things were renamed or retired between April and December 2026. Where that happened, this page gives both the name the objectives use and the current docs name. On the exam, expect either.</p>
+</div></header>
+
+<nav class="bar"><div class="wrap">
+<div class="scroll">
+<a href="#index">Index</a><a href="#d1">1 Plan</a><a href="#d2">2 GenAI and agents</a><a href="#d3">3 Vision</a><a href="#d4">4 Text</a><a href="#d5">5 Extraction</a><a href="#which">Which service</a><a href="#traps">Traps</a><a href="#nums">Numbers</a><a href="#plan">Study plan</a>
+</div>
+<button class="btn" id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+</div></nav>
+
+<section class="band" id="index"><div class="wrap">
+<div class="dh"><h2>Index</h2><span class="s">Every part of this page</span></div>
+<div class="idx">
+<a href="#d1"><b>1 · Plan and manage</b><span>25–30% · resource model, deployment types, quotas, RBAC, networking, guardrails</span></a>
+<a href="#d2"><b>2 · Generative AI and agents</b><span>30–35% · Responses API, tools, RAG, Agent Service, Agent Framework, evaluation, tracing</span></a>
+<a href="#d3"><b>3 · Computer vision</b><span>10–15% · image and video generation, multimodal understanding, visual safety</span></a>
+<a href="#d4"><b>4 · Text analysis</b><span>10–15% · LLM extraction, Language, Translator, Speech, Voice Live</span></a>
+<a href="#d5"><b>5 · Information extraction</b><span>10–15% · Azure AI Search, agentic retrieval, Content Understanding, Document Intelligence</span></a>
+<a href="#which"><b>Which service when</b><span>Requirement to service, in one table</span></a>
+<a href="#traps"><b>Traps</b><span>Look-alike answers and what changed in 2026</span></a>
+<a href="#nums"><b>Numbers and names</b><span>Limits, defaults, role names, old name to new name</span></a>
+<a href="#plan"><b>Study plan</b><span>Eight to ten days, with labs and the practice assessment</span></a>
+</div>
+<h3>Exam logistics</h3>
+<div class="grid">
+<div>
+<ul>
+<li>Exam time is <span class="k">100 minutes</span>. Allow 120 minutes of seat time. Exams that may contain labs are normally 120 minutes, so 100 suggests no labs, but the page still says "you may have interactive components".</li>
+<li>Passing score is <span class="k">700 on a 1–1000 scale</span>. It is scaled, not 70% of questions.</li>
+<li>Question types Microsoft shows in its sandbox: multiple choice, drag and drop, build list, hot area, active screen, case studies, labs. Which ones appear is not announced.</li>
+<li>Languages: English, Chinese (Simplified and Traditional), French, German, Japanese, Korean, Italian, Portuguese (Brazil), Spanish.</li>
+</ul>
+</div>
+<div>
+<ul>
+<li><b>Microsoft Learn during the exam:</b> a Learn button opens learn.microsoft.com in a split screen. Everything on that domain except Q&amp;A, practice assessments and your profile. <span class="k">No extra time is added</span> and the clock keeps running. Use it for a limit or a parameter name, not for every question.</li>
+<li><b>Breaks:</b> allowed, but the clock keeps running and <span class="k">you cannot go back to questions seen before the break</span>.</li>
+<li><b>Retake:</b> 24 hours after a first fail. Later waits are longer.</li>
+<li><b>Renewal:</b> the certification expires after <span class="k">one year</span>. Renew by passing a <span class="k">free online assessment on Microsoft Learn</span>.</li>
+<li>Most questions cover GA features. Preview features can appear if commonly used.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d1"><div class="wrap">
+<div class="dh"><h2>1 · Plan and manage an Azure AI solution</h2><span class="w">25–30%</span><span class="s">Choose services and models, set up Foundry, quotas and cost, security, monitoring, responsible AI</span></div>
+<div class="grid">
+<div>
+<h3>Resource model</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Thing</th><th>What it is</th></tr></thead><tbody>
+<tr><td>Foundry resource</td><td class="k">ARM type <code>Microsoft.CognitiveServices/accounts</code>, kind <code>AIServices</code>. Holds governance, networking, model deployments and connections.</td></tr>
+<tr><td>Foundry project</td><td class="k">Child resource <code>accounts/projects</code>. The development boundary: agents, files, evaluations. The only project type in the new portal.</td></tr>
+<tr><td>Hub-based project</td><td class="k">Older Azure ML-backed type. Lives in the Foundry (classic) portal. Needed for prompt flow and for managed compute in a hub. Agents are preview only there.</td></tr>
+<tr><td>Connection</td><td class="k">Stored link to another service (Search, Storage, API key target). Secrets sit in a managed Key Vault by default.</td></tr>
+<tr><td>Capability host</td><td class="k">Sub-resource that tells Agent Service where to keep conversations, files and vectors. Present at account and project scope means standard setup. Newer docs call this "capability settings".</td></tr>
+</tbody></table></div>
+<ul>
+<li>Project endpoint: <code>https://&lt;resource&gt;.services.ai.azure.com/api/projects/&lt;project&gt;</code></li>
+<li>OpenAI v1 endpoint: <code>https://&lt;resource&gt;.openai.azure.com/openai/v1/</code> (no <code>api-version</code>).</li>
+<li>Old world: hub + Azure OpenAI resource + Azure AI services resource, several SDKs, five-plus endpoints. New world: <span class="k">one Foundry resource with projects, <code>azure-ai-projects</code> 2.x plus the <code>OpenAI()</code> client</span>.</li>
+<li>An existing Azure OpenAI resource can be upgraded to a Foundry resource and keeps its endpoint and keys.</li>
+<li><b>Prompt flow</b> is a classic, hub-only feature. AI-103's objectives no longer list it (AI-102's did). Know it exists and that new work goes to agents and Agent Framework.</li>
+</ul>
+
+<h3>Where a model runs</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Option</th><th>Use it for</th><th>Billing</th></tr></thead><tbody>
+<tr><td>Serverless API</td><td class="k">Default. All Azure OpenAI models plus models sold by Azure and selected partner models (Anthropic, Mistral, Cohere, Meta). Older names: models as a service, standard deployment.</td><td class="k">Per token, or PTU</td></tr>
+<tr><td>Managed compute</td><td class="k">Open-source or custom models on dedicated GPU VMs. No built-in content filtering.</td><td class="k">Per hour of compute</td></tr>
+<tr><td>Instant access (preview)</td><td class="k">Call a model by name with no deployment. Prototyping.</td><td class="k">Per token</td></tr>
+<tr><td>Foundry Local</td><td class="k">On-device runtime (ONNX Runtime), OpenAI-compatible API, no Azure subscription needed.</td><td>None</td></tr>
+</tbody></table></div>
+<p>Docs disagree on whether managed compute still needs a hub: the classic page says hub only, the new deployments overview says a Foundry project works. Not settled.</p>
+</div>
+
+<div>
+<h3>Deployment types (serverless API)</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>SKU code</th><th>Data processed in</th><th>Pick it when</th></tr></thead><tbody>
+<tr><td>Global Standard</td><td><code>GlobalStandard</code></td><td class="k">Any Azure region</td><td class="k">Default. Newest models first, lowest price, highest quota.</td></tr>
+<tr><td>Data Zone Standard</td><td><code>DataZoneStandard</code></td><td class="k">US, EU or APAC zone</td><td class="k">"Must stay in the EU" (or US) with pay per token.</td></tr>
+<tr><td>Standard</td><td><code>Standard</code></td><td class="k">One Azure geography</td><td class="k">Strict in-geography processing, low or bursty volume.</td></tr>
+<tr><td>Global Provisioned</td><td><code>GlobalProvisionedManaged</code></td><td class="k">Any Azure region</td><td class="k">Predictable throughput, low latency variance.</td></tr>
+<tr><td>Data Zone Provisioned</td><td><code>DataZoneProvisionedManaged</code></td><td class="k">Data zone</td><td class="k">Residency plus reserved throughput.</td></tr>
+<tr><td>Regional Provisioned</td><td><code>ProvisionedManaged</code></td><td class="k">One Azure geography</td><td class="k">Geography compliance plus reserved throughput.</td></tr>
+<tr><td>Global Batch / Data Zone Batch</td><td><code>GlobalBatch</code>, <code>DataZoneBatch</code></td><td class="k">Any region / data zone</td><td class="k">Large async jobs. 50% cheaper, 24-hour target, separate enqueued-token quota.</td></tr>
+<tr><td>Developer</td><td><code>DeveloperTier</code></td><td class="k">Any Azure region</td><td class="k">Evaluating a fine-tuned model only. 24-hour lifetime, no SLA.</td></tr>
+</tbody></table></div>
+<ul>
+<li>Data <b>at rest</b> always stays in the resource's geography. The type only changes where <b>inference</b> happens.</li>
+<li>Rollout order for new models: <span class="k">Global, then Data Zone, then regional</span>.</li>
+<li>Provisioned = lower latency variance and an SLA on throughput. Standard = best effort.</li>
+<li>Request-level tiers on Global Standard: <code>service_tier: "priority"</code> (faster, pay as you go) and <code>"flex"</code> (preview, 50% off, can return 429, no SLA).</li>
+<li>Block a deployment type with <span class="k">Azure Policy</span> on <code>Microsoft.CognitiveServices/accounts/deployments/sku.name</code>. A built-in policy restricts which models can be deployed.</li>
+</ul>
+
+<h3>Model versions and retirement</h3>
+<ul>
+<li><code>versionUpgradeOption</code>: <code>OnceNewDefaultVersionAvailable</code>, <code>OnceCurrentVersionExpired</code>, <code>NoAutoUpgrade</code> (<span class="k">stops working at retirement</span>).</li>
+<li>Lifecycle: Preview → GA → Legacy → Deprecated (existing customers only) → Retired (<span class="k">HTTP 410</span>).</li>
+<li>Notice: at least <span class="k">60 days</span> for a GA model, <span class="k">30 days</span> for preview.</li>
+<li><span class="k">Provisioned deployments are not auto-upgraded.</span></li>
+<li><b>Model router:</b> deploy <code>model-router</code>. Modes <span class="k">Balanced (default), Quality, Cost</span>. The response's <code>model</code> field tells you which model answered.</li>
+</ul>
+</div>
+
+<div>
+<h3>Quota and rate limits</h3>
+<ul>
+<li>Standard quota is in <span class="k">tokens per minute (TPM)</span>, scoped <span class="k">per subscription, per region, per model, per deployment type</span>. You split it across deployments.</li>
+<li>RPM is derived from TPM. Classic ratio: <span class="k">6 RPM per 1,000 TPM</span>. Reasoning models get fewer. RPM is enforced over 1 or 10 second windows, so bursts can 429 below the per-minute figure.</li>
+<li>On <span class="k">429</span>: honour <code>retry-after-ms</code>, otherwise exponential backoff with jitter. Check <code>x-ratelimit-remaining-tokens</code>.</li>
+<li>Viewing quota needs <span class="k">Cognitive Services Usages Reader</span> at subscription scope.</li>
+<li>Docs now also describe automatic quota tiers (Free, then 1–6) and a shared cross-region pool for Global Standard. Newer than the objectives.</li>
+</ul>
+<h3>Provisioned throughput (PTU)</h3>
+<ul>
+<li>You buy <span class="k">provisioned throughput units</span>. Tokens per PTU differ by model. Minimum is typically <span class="k">15 PTU</span> for Global and Data Zone, more for some models.</li>
+<li>PTU <b>quota does not guarantee capacity</b>. Deploy first, then buy the reservation.</li>
+<li>Billing: hourly per PTU, or an <span class="k">Azure Reservation for 1 month or 1 year</span>.</li>
+<li>At 100% utilization the deployment returns <span class="k">429 with <code>retry-after-ms</code></span>. Metric: Provisioned-managed utilization V2.</li>
+<li><b>Spillover:</b> overflow goes to a <span class="k">standard deployment of the same model in the same resource</span>. Set <code>spilloverDeploymentName</code> on the deployment or send header <code>x-ms-spillover-deployment</code>. Spilled calls bill at standard rates.</li>
+</ul>
+<h3>Cost levers</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Lever</th></tr></thead><tbody>
+<tr><td>Not time-sensitive, large</td><td class="k">Batch deployment (50% off)</td></tr>
+<tr><td>Long repeated prefix</td><td class="k">Prompt caching: automatic from 1,024 tokens</td></tr>
+<tr><td>Steady high volume</td><td class="k">PTU with a reservation</td></tr>
+<tr><td>Mixed difficulty</td><td class="k">Model router in Cost mode, or a small model first</td></tr>
+<tr><td>Track spend</td><td class="k">Azure Cost Management plus token metrics in Azure Monitor</td></tr>
+</tbody></table></div>
+</div>
+
+<div>
+<h3>Authentication</h3>
+<ul>
+<li><b>Keyless (preferred):</b> Microsoft Entra ID through <code>DefaultAzureCredential</code>. Token scope <span class="k"><code>https://ai.azure.com/.default</code></span>. Older Azure OpenAI samples use <code>https://cognitiveservices.azure.com/.default</code>.</li>
+<li><b>API keys</b> work for model inference on <code>/openai/v1</code>. They are <span class="k">not supported for Agent Service, evaluations or Toolbox</span>.</li>
+<li>Turn keys off with <span class="k"><code>disableLocalAuth: true</code></span>, or the policy "Azure AI Services resources should have key access disabled".</li>
+<li>App code on Azure should use a <span class="k">managed identity</span> with a role assignment, not a key in config. If a key is unavoidable, keep it in Key Vault.</li>
+</ul>
+<h3>RBAC roles</h3>
+<p>Renamed during 2026. Role IDs and permissions are unchanged. The exam may use either column.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Current name</th><th>Earlier name</th><th>Allows</th></tr></thead><tbody>
+<tr><td>Foundry User</td><td>Azure AI User</td><td class="k">Data actions: build and run agents, call models. Least privilege for developers.</td></tr>
+<tr><td>Foundry Project Manager</td><td>Azure AI Project Manager</td><td class="k">Develop, publish agents, and grant Foundry User to others.</td></tr>
+<tr><td>Foundry Account Owner</td><td>Azure AI Account Owner</td><td class="k">Create resources and projects, deploy models. No data actions.</td></tr>
+<tr><td>Foundry Owner</td><td>Azure AI Owner</td><td class="k">Everything, management and data.</td></tr>
+<tr><td>Foundry Agent Consumer</td><td></td><td class="k">Only invoke published agent endpoints.</td></tr>
+</tbody></table></div>
+<ul>
+<li>Azure <b>Owner</b> and <b>Contributor</b> have <span class="k">no data actions</span>. A Contributor can deploy a model and still be unable to call it with Entra ID.</li>
+<li><b>Azure AI Developer</b> is for hub-based projects and Azure ML only.</li>
+<li>Older and some current pages still assign <b>Cognitive Services OpenAI User</b> (call models) or <b>Cognitive Services User</b> for inference. Azure AI Search docs use Cognitive Services OpenAI User for the search identity calling an embedding model. Docs are inconsistent here, so read the scenario.</li>
+</ul>
+<h3>Networking and encryption</h3>
+<ul>
+<li><b>Inbound:</b> set public network access to Disabled and add a <span class="k">private endpoint</span>. Private DNS zones: <code>privatelink.cognitiveservices.azure.com</code>, <code>privatelink.openai.azure.com</code>, <code>privatelink.services.ai.azure.com</code>.</li>
+<li><b>Agent outbound, your VNet:</b> a subnet delegated to <span class="k"><code>Microsoft.App/environments</code>, /27 or larger</span>, same region as the Foundry resource. Cannot be added after creation.</li>
+<li><b>Managed virtual network:</b> "Allow internet outbound" or "Allow only approved outbound".</li>
+<li><b>Network security perimeter:</b> Transition mode, then Enforced.</li>
+<li><b>Customer-managed keys:</b> Key Vault in the same region with <span class="k">soft delete and purge protection</span>.</li>
+</ul>
+</div>
+
+<div>
+<h3>Monitoring</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Question</th><th>Where to look</th></tr></thead><tbody>
+<tr><td>Requests, tokens, PTU utilization</td><td class="k">Azure Monitor metrics on the Foundry resource (automatic)</td></tr>
+<tr><td>Request and response logs</td><td class="k">Diagnostic settings to Log Analytics, Storage or Event Hubs</td></tr>
+<tr><td>What an agent did, step by step</td><td class="k">Tracing: OpenTelemetry spans in Application Insights</td></tr>
+<tr><td>Quality or safety drift in production</td><td class="k">Continuous evaluation on sampled traffic, with Azure Monitor alerts</td></tr>
+<tr><td>Grounding quality</td><td class="k">Groundedness and retrieval evaluators over traces</td></tr>
+<tr><td>Search index health</td><td class="k">Search metrics: SearchLatency, SearchQueriesPerSecond, ThrottledSearchQueriesPercentage, plus indexer status</td></tr>
+<tr><td>Fleet, cost and compliance across projects</td><td class="k">Foundry Control Plane (current docs: Microsoft Foundry governance)</td></tr>
+</tbody></table></div>
+<h3>CI/CD and infrastructure as code</h3>
+<ul>
+<li>Bicep or Terraform for the resource, project, deployments and connections. <code>azd</code> with the <code>azd ai agent</code> extension for agent projects.</li>
+<li>Gate a pull request on quality with the <span class="k">AI agent evaluation GitHub Action</span> (<code>microsoft/ai-agent-evals</code>) or the Azure DevOps "AI Agent Evaluation" extension.</li>
+<li>Agent versions are immutable snapshots, so promotion between environments is "create the same version definition there".</li>
+</ul>
+<h3>Responsible AI framing</h3>
+<ul>
+<li>Six Microsoft principles: <span class="k">fairness, reliability and safety, privacy and security, inclusiveness, transparency, accountability</span>.</li>
+<li>Foundry's current three stages: <span class="k">Discover, Protect, Govern</span>. Older material uses Map, Measure, Mitigate, Operate. The red teaming page cites NIST's Govern, Map, Measure, Manage.</li>
+</ul>
+</div>
+
+<div>
+<h3>Guardrails and controls (content filters)</h3>
+<ul>
+<li>A <b>guardrail</b> is a named set of controls. Each control = a risk + where to check + an action. Assigned to a model deployment or an agent.</li>
+<li>Four harm categories: <span class="k">hate, sexual, violence, self-harm</span>. Severity: <span class="k">safe, low, medium, high</span>.</li>
+<li>Default guardrail <code>Microsoft.DefaultV2</code>: <span class="k">the four harms blocked at medium and above on both prompts and completions</span>, prompt attack detection on prompts, protected material (text and code) on completions.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Setting</th><th>Blocks</th></tr></thead><tbody>
+<tr><td>Low threshold</td><td class="k">High only (least restrictive)</td></tr>
+<tr><td>Medium threshold</td><td class="k">Medium and high (the default)</td></tr>
+<tr><td>High threshold</td><td class="k">Low, medium and high (most restrictive)</td></tr>
+<tr><td>Off / annotate only</td><td class="k">Nothing. Turning harm filters off for outputs needs Microsoft approval (modified guardrails form).</td></tr>
+</tbody></table></div>
+<div class="tw"><table class="stack"><thead><tr><th>Control</th><th>Catches</th></tr></thead><tbody>
+<tr><td>Prompt Shields: user prompt attacks</td><td class="k">Direct jailbreak in the user's message. On by default.</td></tr>
+<tr><td>Prompt Shields: document (indirect) attacks</td><td class="k">Instructions hidden in grounding documents or tool output. Off by default.</td></tr>
+<tr><td>Spotlighting (preview)</td><td class="k">Marks documents as lower trust so the model ignores instructions in them.</td></tr>
+<tr><td>Protected material, text</td><td class="k">Known copyrighted text such as lyrics or articles in the output.</td></tr>
+<tr><td>Protected material, code</td><td class="k">Code matching public repositories. Can return citation and licence.</td></tr>
+<tr><td>Groundedness (preview)</td><td class="k">Output not supported by the supplied sources. Scheduled to retire April 30, 2027.</td></tr>
+<tr><td>Blocklist</td><td class="k">Exact terms or regex you define.</td></tr>
+<tr><td>PII (preview)</td><td class="k">Personal data in output.</td></tr>
+<tr><td>Task adherence (preview)</td><td class="k">An agent's tool use drifting from the user's request.</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Intervention points:</b> <span class="k">user input, tool call, tool response, output</span>. Tool call and tool response are agent-only and preview.</li>
+<li>A prompt agent's guardrail <span class="k">overrides</span> the model deployment's. With none assigned, the agent inherits the deployment's.</li>
+<li>Filtered <b>prompt</b>: <span class="k">HTTP 400, <code>code: "content_filter"</code></span>. Filtered <b>completion</b>: <span class="k">HTTP 200 with <code>finish_reason: "content_filter"</code></span>.</li>
+<li><b>Streaming:</b> default mode buffers and filters before returning. <span class="k">Asynchronous filter</span> streams immediately and signals afterwards. Lower latency, but harmful text may already be on screen.</li>
+<li><b>Blocklist limits:</b> <span class="k">10,000 terms per list, 1,000 characters per term</span>, exact or regex.</li>
+</ul>
+</div>
+
+<div>
+<h3>Azure AI Content Safety (standalone API)</h3>
+<p>Use it when the content is not passing through a Foundry model deployment: user posts, uploads, another vendor's model. It only detects. Your code decides what to block.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Operation</th><th>Limit</th></tr></thead><tbody>
+<tr><td>Analyze text</td><td class="k">10,000 characters</td></tr>
+<tr><td>Analyze image</td><td class="k">4 MB, 50×50 to 7,200×7,200 px</td></tr>
+<tr><td>Prompt Shields</td><td class="k">10,000-character prompt, up to 5 documents</td></tr>
+<tr><td>Groundedness detection</td><td class="k">55,000 characters of sources, 7,500 of text</td></tr>
+<tr><td>Protected material</td><td class="k">110 to 10,000 characters</td></tr>
+</tbody></table></div>
+<ul>
+<li>Severity scale: text <span class="k">0–7</span> (or trimmed to 0, 2, 4, 6). Images return only <span class="k">0, 2, 4, 6</span>.</li>
+<li>Prompt Shields call: <code>text:shieldPrompt</code> with <code>userPrompt</code> and <code>documents</code>, returns <code>attackDetected</code>.</li>
+<li>Tiers F0 and S0.</li>
+<li>Custom categories exist in Content Safety (standard is preview, rapid is retiring). Not confirmed as a Foundry guardrail control.</li>
+<li>The older <b>Content Moderator</b> service is retired. Any answer naming it is wrong.</li>
+</ul>
+<h3>Governing agents</h3>
+<ul>
+<li><b>Agent identity:</b> each new agent gets its own <span class="k">Microsoft Entra agent identity</span>, starting with <span class="k">no permissions</span>. Grant it only what its tools need.</li>
+<li><b>Approval:</b> MCP tools default to <span class="k"><code>require_approval: "always"</code></span>. The run pauses with <code>mcp_approval_request</code> until your app sends <code>mcp_approval_response</code>.</li>
+<li><b>Tool access:</b> <code>allowed_tools</code> on an MCP tool limits which of the server's tools the agent may call. Admins can block tools tenant-wide with Azure Policy.</li>
+<li><b>Audit:</b> traces in Application Insights, Entra sign-in logs for the agent identity, Purview and Defender integrations.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d2"><div class="wrap">
+<div class="dh"><h2>2 · Implement generative AI and agentic solutions</h2><span class="w">30–35%</span><span class="s">Model APIs, RAG, Foundry Agent Service, multi-agent orchestration, evaluation, observability</span></div>
+<div class="grid">
+<div>
+<h3>Connecting to a project</h3>
+<pre><code>from azure.identity import DefaultAzureCredential
+from azure.ai.projects import AIProjectClient
+
+project = AIProjectClient(
+    endpoint="https://&lt;res&gt;.services.ai.azure.com/api/projects/&lt;proj&gt;",
+    credential=DefaultAzureCredential())
+client = project.get_openai_client()
+r = client.responses.create(model="&lt;deployment&gt;", input="Hello")
+print(r.output_text)</code></pre>
+<ul>
+<li><code>model</code> is always <span class="k">your deployment name</span>, not the model family name.</li>
+<li>Without the project client: <code>OpenAI(base_url="https://&lt;res&gt;.openai.azure.com/openai/v1/", api_key=token_provider)</code>, where <code>token_provider = get_bearer_token_provider(DefaultAzureCredential(), "https://ai.azure.com/.default")</code>.</li>
+<li>The v1 API needs <span class="k">no <code>api-version</code></span> and uses <code>OpenAI()</code>, not <code>AzureOpenAI()</code>.</li>
+<li>The <code>azure-ai-inference</code> package and the Assistants API were both retired on <span class="k">August 26, 2026</span>.</li>
+</ul>
+
+<h3>Responses API vs Chat Completions</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Responses</th><th>Chat Completions</th></tr></thead><tbody>
+<tr><td>State</td><td class="k">Stateful. Chain with <code>previous_response_id</code> or a <code>conversation</code>.</td><td class="k">Stateless. You resend the history.</td></tr>
+<tr><td>Built-in tools</td><td class="k">function, file_search, code_interpreter, web_search, image_generation, mcp, computer</td><td class="k">function only</td></tr>
+<tr><td>Token cap</td><td class="k"><code>max_output_tokens</code></td><td class="k"><code>max_completion_tokens</code> (<code>max_tokens</code> is deprecated)</td></tr>
+<tr><td>Structured output</td><td class="k"><code>text.format</code></td><td class="k"><code>response_format</code></td></tr>
+<tr><td>Long jobs</td><td class="k"><code>background=true</code>, then poll</td><td>None</td></tr>
+<tr><td>Works with</td><td class="k">Azure OpenAI models. Recommended for them, and what agents are built on.</td><td class="k">Azure OpenAI and many non-OpenAI models</td></tr>
+</tbody></table></div>
+<ul>
+<li>Stored responses are kept <span class="k">30 days</span> by default. <code>store=false</code> makes the call stateless, and then <code>previous_response_id</code> cannot be used.</li>
+<li>Background mode requires <code>store=true</code>.</li>
+<li>MCP as a tool is <span class="k">Responses only</span>.</li>
+</ul>
+</div>
+
+<div>
+<h3>Generation parameters</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter</th><th>Effect</th></tr></thead><tbody>
+<tr><td><code>temperature</code></td><td class="k">Randomness. Lower = more deterministic. Change this or <code>top_p</code>, not both.</td></tr>
+<tr><td><code>top_p</code></td><td class="k">Nucleus sampling: keep the smallest token set whose probability adds up to p.</td></tr>
+<tr><td><code>frequency_penalty</code></td><td class="k">−2 to 2. Penalises tokens by how often they already appeared.</td></tr>
+<tr><td><code>presence_penalty</code></td><td class="k">−2 to 2. Penalises any token that appeared at all, pushing new topics.</td></tr>
+<tr><td><code>stop</code></td><td class="k">Sequences that end generation.</td></tr>
+<tr><td><code>seed</code></td><td class="k">Best-effort reproducibility. Compare <code>system_fingerprint</code>.</td></tr>
+<tr><td><code>reasoning_effort</code></td><td class="k">Reasoning models: how much thinking. Values vary by model (minimal or none, low, medium, high, and above).</td></tr>
+<tr><td><code>verbosity</code></td><td class="k">GPT-5 and later: low, medium, high answer length.</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Reasoning models</b> generally reject <span class="k"><code>temperature</code>, <code>top_p</code>, the penalties, <code>logprobs</code> and <code>max_tokens</code></span>. Steer them with <code>reasoning_effort</code>. Some newer models accept temperature again, so the list is not uniform.</li>
+<li>Token caps on reasoning models <span class="k">include reasoning tokens</span>. Too low a cap can return an empty answer.</li>
+<li><code>developer</code> messages replace <code>system</code> on reasoning models and behave the same. Do not send both.</li>
+</ul>
+
+<h3>Function calling and structured outputs</h3>
+<ul>
+<li>Loop: model returns a tool call → <span class="k">your code runs the function</span> → you send the result back (<code>role: "tool"</code> with <code>tool_call_id</code>, or a <code>function_call_output</code> item) → model answers.</li>
+<li><code>tool_choice</code>: <span class="k"><code>auto</code> (default), <code>none</code>, <code>required</code>, or a named function</span>.</li>
+<li><code>parallel_tool_calls</code> defaults to true. Up to <span class="k">128 tools</span>.</li>
+<li><b>Structured outputs:</b> <code>{"type":"json_schema","json_schema":{"name":…,"strict":true,"schema":…}}</code>. Guarantees the schema.</li>
+<li><b>JSON mode:</b> <code>{"type":"json_object"}</code>. Valid JSON, <span class="k">no schema guarantee</span>, and the prompt must contain the word "json" or the call returns 400.</li>
+<li>Strict schema rules: <span class="k">every property listed in <code>required</code>, <code>additionalProperties: false</code> on every object</span>, at most 100 properties and 5 levels of nesting. Optional fields are written as a union with <code>null</code>.</li>
+<li>Strict tools do not combine with parallel tool calls: set <code>parallel_tool_calls: false</code>.</li>
+<li>Python helpers: <code>client.responses.parse(text_format=Model)</code> returns <code>output_parsed</code>.</li>
+</ul>
+</div>
+
+<div>
+<h3>Embeddings</h3>
+<div class="tw"><table><thead><tr><th>Model</th><th>Dimensions</th></tr></thead><tbody>
+<tr><td>text-embedding-3-large</td><td class="k">3,072</td></tr>
+<tr><td>text-embedding-3-small</td><td class="k">1,536</td></tr>
+<tr><td>text-embedding-ada-002</td><td class="k">1,536</td></tr>
+</tbody></table></div>
+<ul>
+<li>Max input <span class="k">8,192 tokens</span>. Up to 2,048 inputs per call.</li>
+<li><code>dimensions</code> shortens the vector and works on the <span class="k">text-embedding-3 models only</span>.</li>
+<li>Vectors from different models are not comparable. Changing model means <span class="k">re-embedding everything</span>. The index field's dimensions must match.</li>
+</ul>
+
+<h3>RAG in an application</h3>
+<ol>
+<li><b>Ingest:</b> crack, chunk, embed, write to an Azure AI Search index (domain 5).</li>
+<li><b>Retrieve:</b> hybrid query plus semantic ranker is the usual best default. Or a Foundry IQ knowledge base when the question needs planning across sources.</li>
+<li><b>Generate:</b> pass the chunks with instructions to answer only from them and cite.</li>
+<li><b>Evaluate:</b> retrieval, groundedness, relevance.</li>
+</ol>
+<ul>
+<li>In an agent, attach the <b>Azure AI Search tool</b> (now "Foundry IQ (Azure AI Search)"), a <b>Foundry IQ knowledge base</b>, or <b>file search</b> for uploaded files.</li>
+<li><span class="k">Azure OpenAI On Your Data was retired on October 14, 2026.</span> Its replacement is a Foundry IQ knowledge base, with Agent Service when tools are needed. The April objectives predate that, so recognise the name.</li>
+<li>Choosing: RAG for fresh or private facts. Fine-tuning for style, format or a narrow skill. Prompt engineering first, always.</li>
+</ul>
+
+<h3>Fine-tuning</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Method</th><th>Data</th><th>For</th></tr></thead><tbody>
+<tr><td>Supervised (SFT)</td><td class="k">JSONL of chat <code>messages</code></td><td class="k">Style, format, domain tasks</td></tr>
+<tr><td>Preference (DPO)</td><td class="k"><code>input</code>, <code>preferred_output</code>, <code>non_preferred_output</code></td><td class="k">Steering toward preferred answers</td></tr>
+<tr><td>Reinforcement (RFT)</td><td class="k">Prompts plus a grader</td><td class="k">Reasoning models on tasks with a checkable answer</td></tr>
+<tr><td>Vision</td><td class="k">Messages with images</td><td class="k">Image understanding tasks</td></tr>
+</tbody></table></div>
+<ul>
+<li>Upload with <code>purpose="fine-tune"</code>. Hyperparameters: <code>n_epochs</code>, <code>batch_size</code>, <code>learning_rate_multiplier</code>.</li>
+<li>Training tiers: Standard (in region), Global (cheaper, no residency), Developer (spare capacity, can be pre-empted).</li>
+<li>Test with a <span class="k">Developer deployment: 24 hours, no hosting fee, no SLA</span>.</li>
+<li>Classic docs: a deployed fine-tuned model bills an hourly hosting fee, and a deployment <span class="k">inactive for 15 days is deleted</span> (the model stays). Not restated on the current page.</li>
+<li><b>Distillation:</b> a large teacher model generates training data for a small one. The stored-completions feature that supported it was retired October 15, 2026.</li>
+</ul>
+</div>
+
+<div>
+<h3>Prompt caching, predicted outputs, batch</h3>
+<ul>
+<li><b>Prompt caching</b> is automatic for prompts of <span class="k">1,024 tokens or more with an identical prefix</span>. Put static content first. Shown as <code>cached_tokens</code>. On provisioned deployments, cached tokens do not count against utilization.</li>
+<li><b>Predicted outputs:</b> <code>prediction={"type":"content","content":…}</code> speeds up rewrites of mostly unchanged text. Not usable with tools.</li>
+<li><b>Batch file:</b> JSONL, each line with <code>custom_id</code>, <code>method</code>, <code>url</code>, <code>body</code>. <span class="k">200 MB and 100,000 requests per file</span>. Upload with <code>purpose="batch"</code>.</li>
+</ul>
+
+<h3>Prompt engineering and reflection</h3>
+<ul>
+<li>Clear instructions, delimiters around data, few-shot examples, a stated output format, and grounding context ahead of the question.</li>
+<li><b>Reflection or self-critique loop:</b> generate, have a model (the same or a second one) critique against criteria, revise, and stop at a pass or a retry cap. Always cap iterations.</li>
+<li><b>Evaluator-optimizer:</b> the critic is an evaluator with a threshold, so the loop has an objective exit.</li>
+<li><b>Hybrid LLM and rules:</b> deterministic code for validation, routing by known patterns and policy checks. The LLM for the open-ended part.</li>
+<li><b>Multiple models:</b> small model for classification and routing, large model for synthesis, or the model router.</li>
+</ul>
+
+<h3>Agent types in Foundry Agent Service</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>What it is</th><th>Pick it when</th></tr></thead><tbody>
+<tr><td>Prompt agent</td><td class="k">Configuration only: model, instructions, tools. Foundry runs it.</td><td class="k">No custom orchestration code needed.</td></tr>
+<tr><td>Hosted agent</td><td class="k">Your code (Agent Framework, LangGraph and others) as a container or source zip, on a managed endpoint with its own identity.</td><td class="k">Custom logic, your own framework, multi-agent in code.</td></tr>
+<tr><td>Voice-based prompt agent</td><td class="k">Prompt agent reached through Voice Live over WebSocket.</td><td class="k">Real-time spoken conversation.</td></tr>
+<tr><td>Workflow (preview)</td><td class="k">Declarative multi-agent flow, visual designer or YAML. Templates: sequential, group chat, human in the loop.</td><td class="k">In the objectives. Docs say workflows retired on December 1, 2026. Move to Agent Framework.</td></tr>
+</tbody></table></div>
+<ul>
+<li>You can also call the Responses API with tools and no saved agent (an ephemeral agent).</li>
+<li>Each <code>create_version</code> makes an <span class="k">immutable version</span>.</li>
+<li><b>Publishing</b> gives a stable endpoint with its own identity. Permissions granted to the project identity <span class="k">do not carry over</span>: re-grant them. Agents can be published to Teams and Microsoft 365 Copilot. Organisation-wide scope needs Microsoft 365 admin approval.</li>
+</ul>
+</div>
+
+<div>
+<h3>Agent API: classic to current</h3>
+<div class="tw"><table><thead><tr><th>Classic (Assistants-based)</th><th>Current (Responses-based)</th></tr></thead><tbody>
+<tr><td>Assistant / agent</td><td class="k">Agent with versions</td></tr>
+<tr><td>Thread</td><td class="k">Conversation</td></tr>
+<tr><td>Message</td><td class="k">Item</td></tr>
+<tr><td>Run</td><td class="k">Response</td></tr>
+<tr><td><code>create_agent()</code></td><td class="k"><code>create_version()</code></td></tr>
+<tr><td>Connected agents</td><td class="k">A2A tool, or Agent Framework</td></tr>
+</tbody></table></div>
+<pre><code>from azure.ai.projects.models import PromptAgentDefinition
+
+agent = project.agents.create_version(
+    agent_name="helper",
+    definition=PromptAgentDefinition(
+        model="&lt;deployment&gt;",
+        instructions="You answer from the docs.",
+        tools=[...]))
+conv = client.conversations.create()
+r = client.responses.create(
+    conversation=conv.id, input="Hi",
+    extra_body={"agent_reference":
+        {"name": agent.name, "type": "agent_reference"}})</code></pre>
+<p>Shape as documented in December 2026. Older samples used the key <code>"agent"</code> in <code>extra_body</code>. The exam is more likely to test the concepts (version, conversation, response) than this exact key.</p>
+
+<h3>Basic vs standard agent setup</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Basic</th><th>Standard</th></tr></thead><tbody>
+<tr><td>State storage</td><td class="k">Microsoft-managed</td><td class="k">Your own resources</td></tr>
+<tr><td>Conversations</td><td>Managed</td><td class="k">Azure Cosmos DB for NoSQL</td></tr>
+<tr><td>Files</td><td>Managed</td><td class="k">Azure Storage</td></tr>
+<tr><td>Vector stores</td><td>Managed</td><td class="k">Azure AI Search</td></tr>
+<tr><td>Pick it for</td><td>Quick start</td><td class="k">Data ownership, customer-managed keys, private networking</td></tr>
+</tbody></table></div>
+<ul>
+<li>Standard setup cannot be switched on later for an existing project.</li>
+<li>Limits: <span class="k">128 tools per agent</span>, 10,000 files, 512 MB per file, 100,000 messages per conversation.</li>
+</ul>
+</div>
+
+<div>
+<h3>Agent tools</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Tool</th><th>Use it for</th><th>Watch for</th></tr></thead><tbody>
+<tr><td>File search</td><td class="k">RAG over uploaded files through a managed vector store</td><td class="k">512 MB per file, 10,000 files per store. Default chunk 800 tokens, overlap 400.</td></tr>
+<tr><td>Azure AI Search / Foundry IQ</td><td class="k">Grounding on an existing index or knowledge base</td><td class="k">One index per tool. Default query type is vector + semantic hybrid.</td></tr>
+<tr><td>Code interpreter</td><td class="k">Run model-written Python in a sandbox: maths, data files, charts</td><td class="k">No outbound network. Billed per session.</td></tr>
+<tr><td>Function calling</td><td class="k">Your own code, executed by your app</td><td class="k">The service does not run it. You return the output.</td></tr>
+<tr><td>OpenAPI</td><td class="k">Call a REST API from its OpenAPI 3 spec, executed by the service</td><td class="k">Auth: anonymous, API key in a connection, or managed identity.</td></tr>
+<tr><td>MCP</td><td class="k">Tools from a remote Model Context Protocol server</td><td class="k">Remote servers only. Approval required by default.</td></tr>
+<tr><td>Web search / Grounding with Bing</td><td class="k">Public, current web information</td><td class="k">Data leaves the Azure compliance and geo boundary.</td></tr>
+<tr><td>SharePoint (preview)</td><td class="k">Microsoft 365 content with the user's own permissions</td><td class="k">Identity passthrough only.</td></tr>
+<tr><td>A2A</td><td class="k">Call another agent over the Agent2Agent protocol</td><td class="k">Replaces classic connected agents.</td></tr>
+<tr><td>Computer use, browser automation</td><td class="k">Operate a UI by screenshot and action</td><td class="k">Your app executes actions for computer use. Keep a human in the loop.</td></tr>
+<tr><td>Image generation (preview)</td><td class="k">Create images inside a response</td><td class="k">Needs an image model deployment.</td></tr>
+<tr><td>Memory (preview)</td><td class="k">Remember user facts and summaries across conversations</td><td class="k">Memory store with scopes. No VNet support.</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Function vs OpenAPI vs MCP:</b> function = your process runs it. OpenAPI = the service calls an HTTP API you describe. MCP = the service calls a server that describes its own tools.</li>
+<li><b>Toolbox:</b> a curated, versioned set of tools exposed to agents through one MCP endpoint. Newer than the objectives.</li>
+<li>Docs conflict on GA or preview for computer use and browser automation.</li>
+</ul>
+</div>
+
+<div>
+<h3>Conversation state and memory</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Use</th></tr></thead><tbody>
+<tr><td>Carry one chat forward</td><td class="k">A conversation (or <code>previous_response_id</code>)</td></tr>
+<tr><td>Remember a user across chats</td><td class="k">Agent memory (preview): user profile and chat summary memories, partitioned by scope</td></tr>
+<tr><td>Ground on company knowledge</td><td class="k">Foundry IQ knowledge base, AI Search tool or file search</td></tr>
+<tr><td>Own the stored state</td><td class="k">Standard agent setup (Cosmos DB)</td></tr>
+</tbody></table></div>
+
+<h3>Multi-agent orchestration</h3>
+<p><b>Microsoft Agent Framework</b> is the open-source successor to both Semantic Kernel and AutoGen (GA 1.0 in April 2026; Python and .NET). Its orchestration patterns:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Pattern</th><th>Shape</th><th>Fits</th></tr></thead><tbody>
+<tr><td>Sequential</td><td class="k">Agents in a fixed order, each taking the previous output</td><td class="k">Pipelines: draft, review, polish</td></tr>
+<tr><td>Concurrent</td><td class="k">Same input to several agents in parallel, then aggregate</td><td class="k">Independent analyses, voting</td></tr>
+<tr><td>Handoff</td><td class="k">An agent passes control to a specialist based on context</td><td class="k">Triage and escalation</td></tr>
+<tr><td>Group chat</td><td class="k">Agents share one thread under a manager that picks the next speaker</td><td class="k">Debate, collaborative refinement</td></tr>
+<tr><td>Magentic</td><td class="k">A manager plans, delegates and re-plans dynamically</td><td class="k">Open-ended tasks with no fixed path</td></tr>
+</tbody></table></div>
+<ul>
+<li>Python names today: <code>Agent</code> (formerly <code>ChatAgent</code>), <code>FoundryChatClient</code>, the <code>@tool</code> decorator (formerly <code>ai_function</code>) with <code>approval_mode="always_require"</code>, <code>WorkflowBuilder</code>, executors and edges. These were renamed during 2026, so do not rely on a class name.</li>
+<li><b>Workflows</b> in Agent Framework add checkpointing and a request-and-response step for <span class="k">human approval</span>.</li>
+<li><b>Safeguards for autonomy:</b> approval before side-effecting tools, least-privilege agent identity, an iteration or time cap, guardrails at tool call and tool response, and tracing.</li>
+</ul>
+</div>
+
+<div>
+<h3>Evaluation</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Family</th><th>Evaluators</th><th>Scale</th></tr></thead><tbody>
+<tr><td>General quality</td><td class="k">Coherence, Fluency</td><td class="k">1–5, model-judged</td></tr>
+<tr><td>RAG</td><td class="k">Groundedness, Relevance, Retrieval, Document Retrieval, Response Completeness, Groundedness Pro</td><td class="k">1–5. Groundedness Pro is pass or fail and uses Content Safety, not your judge model.</td></tr>
+<tr><td>Text similarity</td><td class="k">F1, BLEU, GLEU, ROUGE, METEOR, Similarity</td><td class="k">Maths against ground truth. Only Similarity uses a model.</td></tr>
+<tr><td>Risk and safety</td><td class="k">Hate and Unfairness, Sexual, Violence, Self-Harm, Protected Material, Indirect Attack, Code Vulnerability, Ungrounded Attributes</td><td class="k">0–7 severity, lower is better</td></tr>
+<tr><td>Agent</td><td class="k">Intent Resolution, Task Adherence, Task Completion, Tool Call Accuracy, Tool Selection, Tool Input Accuracy</td><td class="k">Scored on traces of the run</td></tr>
+</tbody></table></div>
+<ul>
+<li>Quality: default threshold <span class="k">3, pass at 3 or above</span>. Safety: default threshold 3, pass at or below.</li>
+<li><b>Detecting fabrication</b> = <span class="k">Groundedness</span> (is the answer supported by the retrieved context?). <b>Relevance</b> = does it address the question? <b>Retrieval</b> = were the right chunks fetched?</li>
+<li>No ground truth available: use the model-judged evaluators. Have reference answers: the similarity family applies.</li>
+<li>Cloud runs use <code>azure-ai-projects</code> with the OpenAI <code>evals</code> API and <code>builtin.&lt;name&gt;</code> evaluators. <code>azure-ai-evaluation</code> is the local SDK.</li>
+</ul>
+<h3>AI Red Teaming Agent</h3>
+<ul>
+<li>Automated adversarial scans built on <span class="k">PyRIT</span>. Sends attack prompts, scores the replies with the safety evaluators.</li>
+<li>Headline metric: <span class="k">Attack Success Rate (ASR)</span> = successful attacks ÷ total attacks.</li>
+<li>Attack strategies re-encode or re-phrase the prompt: Base64, ROT13, leetspeak, multi-turn, Crescendo and others.</li>
+<li>Preview as of the docs read. GA status not confirmed.</li>
+</ul>
+<h3>Tracing</h3>
+<ul>
+<li>Connect <span class="k">Application Insights</span> to the project. Server-side traces then appear with no code change. Format: <span class="k">OpenTelemetry</span> GenAI conventions.</li>
+<li>Captured: inputs, outputs, tool calls and results, token counts, latency per span.</li>
+<li>Message content in client-side traces is off by default. Turn on with <span class="k"><code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true</code></span> (older: <code>AZURE_TRACING_GEN_AI_CONTENT_RECORDING_ENABLED</code>).</li>
+<li>Reading traces needs <b>Log Analytics Reader</b>.</li>
+<li>The agent Monitor tab shows token usage, latency, run success rate and evaluation scores.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d3"><div class="wrap">
+<div class="dh"><h2>3 · Implement computer vision solutions</h2><span class="w">10–15%</span><span class="s">Image and video generation, multimodal understanding, responsible AI for visual content</span></div>
+<p>This domain is no longer the AI-102 mix of Image Analysis, Custom Vision and Video Indexer. It is generation plus multimodal models plus Content Understanding.</p>
+<div class="grid">
+<div>
+<h3>Image generation</h3>
+<ul>
+<li>Models: the <span class="k">GPT Image family</span> (gpt-image-1, gpt-image-1-mini, gpt-image-1.5; current docs also list gpt-image-2 and later). Also FLUX and MAI-Image in the catalog. <span class="k">DALL-E 3 was retired on March 4, 2026.</span></li>
+<li>Generate: <code>POST /openai/v1/images/generations</code>. Edit: the <code>images/edits</code> endpoint, multipart form data.</li>
+<li>GPT Image models return <span class="k">base64 (<code>b64_json</code>)</span>, not a URL.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter</th><th>Values</th></tr></thead><tbody>
+<tr><td><code>size</code></td><td class="k">1024×1024, 1024×1536, 1536×1024 (gpt-image-1 series)</td></tr>
+<tr><td><code>quality</code></td><td class="k">low, medium, high</td></tr>
+<tr><td><code>n</code></td><td class="k">1 to 10</td></tr>
+<tr><td><code>output_format</code></td><td class="k">png (default) or jpeg</td></tr>
+<tr><td><code>background</code></td><td class="k">auto or transparent (transparent needs PNG)</td></tr>
+<tr><td><code>input_fidelity</code></td><td class="k">high keeps faces and details from the input image when editing</td></tr>
+</tbody></table></div>
+<h3>Editing</h3>
+<ul>
+<li><b>Prompt-driven edit:</b> image plus prompt, no mask. The model decides what changes.</li>
+<li><b>Inpainting:</b> image plus <code>mask</code>. The mask is a PNG of the same dimensions, and <span class="k">the fully transparent area is what gets regenerated</span>.</li>
+<li><b>Reference images:</b> up to 16 input images in one edit call, for composition or style.</li>
+<li>Inside an agent or a Responses call, use the <code>image_generation</code> tool.</li>
+</ul>
+</div>
+
+<div>
+<h3>Video generation (Sora 2, preview)</h3>
+<ul>
+<li>Asynchronous job: <code>client.videos.create(model, prompt, size, seconds)</code> → poll status (<span class="k">queued, in_progress, completed, failed</span>) → download the MP4.</li>
+<li><code>size</code>: <span class="k">720×1280 or 1280×720</span>. <code>seconds</code>: <span class="k">4, 8 or 12</span>.</li>
+<li><b>Image to video:</b> <code>input_reference</code>, one image used as the first frame. It must match the output size.</li>
+<li><b>Editing a generated video:</b> <span class="k"><code>remix_video_id</code></span> plus a prompt describing the change.</li>
+<li>Restrictions: no real people, no copyrighted characters, input images with faces are rejected.</li>
+<li>An older jobs API (<code>/video/generations/jobs</code> with <code>width</code>, <code>height</code>, <code>n_seconds</code>, <code>n_variants</code>) is still shown in the docs.</li>
+</ul>
+<h3>Images as model input</h3>
+<ul>
+<li>Chat Completions content part: <code>{"type":"image_url","image_url":{"url":…,"detail":…}}</code>. URL or base64 data URL. Responses uses <code>input_image</code>.</li>
+<li><code>detail</code>: <span class="k">low (cheap, coarse), high (tiled, fine detail), auto</span>.</li>
+<li>Limits: <span class="k">10 images per chat request (50 on Responses), 20 MB each</span>.</li>
+<li>Captions, alt text, visual question answering and comparing several images are all one multimodal call with the right prompt. For accessibility alt text, ask for a short alt plus a longer description, and state the audience.</li>
+<li>"Answer grounded in visual evidence": instruct the model to answer only from what is visible and to say when it cannot tell.</li>
+</ul>
+</div>
+
+<div>
+<h3>Which tool for visual understanding</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Use</th></tr></thead><tbody>
+<tr><td>Caption, describe, answer questions about an image</td><td class="k">Multimodal chat model</td></tr>
+<tr><td>Fixed schema of fields from many images</td><td class="k">Content Understanding image analyzer</td></tr>
+<tr><td>Segment a video, describe scenes, transcript, key frames</td><td class="k">Content Understanding video analyzer</td></tr>
+<tr><td>Bounding boxes for common objects or people</td><td class="k">Azure Vision Image Analysis 4.0 (objects, people), or a multimodal model asked for coordinates</td></tr>
+<tr><td>Printed or handwritten text</td><td class="k">Document Intelligence Read, or Content Understanding <code>prebuilt-read</code></td></tr>
+<tr><td>Image similarity search</td><td class="k">Multimodal embeddings in a vector index</td></tr>
+<tr><td>Verify or identify a person</td><td class="k">Face API (Limited Access)</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Content Understanding for video:</b> transcript, key frames and scene segments with generated descriptions. Faces are blurred by default. Face description is Limited Access.</li>
+<li><b>"Single-task and pro-mode pipelines":</b> the objective's wording comes from the 2025 preview, where standard mode ran one analyzer on one file and <span class="k">pro mode added reasoning across multiple input documents plus reference knowledge</span>. That preview API is retired. The 2026 preview calls the successor <span class="k">agentic mode</span>. GA 2025-11-01 has no pro mode that I could confirm.</li>
+</ul>
+<h3>Legacy vision status</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Service</th><th>Status</th></tr></thead><tbody>
+<tr><td>Image Analysis 3.2 and 4.0</td><td class="k">Deprecated. Shutdown September 25, 2028.</td></tr>
+<tr><td>Custom Vision</td><td class="k">Retires September 25, 2028.</td></tr>
+<tr><td>Image Analysis custom models, background removal, product recognition</td><td class="k">Retired March 31, 2025.</td></tr>
+<tr><td>Face API</td><td class="k">Active. Limited Access. Emotion and gender attributes retired.</td></tr>
+<tr><td>Spatial Analysis, Video Indexer</td><td>Current status not confirmed. Neither is in the AI-103 objectives.</td></tr>
+</tbody></table></div>
+<p>Microsoft's stated replacements: OCR → Document Intelligence Read. Everything else → GPT models in Foundry or Content Understanding.</p>
+</div>
+
+<div>
+<h3>Responsible AI for visual content</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Mechanism</th></tr></thead><tbody>
+<tr><td>Block unsafe generated images</td><td class="k">Guardrail on the image model deployment. Prompts and output images are both filtered.</td></tr>
+<tr><td>Classify user-uploaded images</td><td class="k">Content Safety Analyze image: four harm categories, severities 0, 2, 4, 6</td></tr>
+<tr><td>Prove an image is AI-generated</td><td class="k">Content Credentials (C2PA manifest), added automatically to generated images, plus an invisible watermark</td></tr>
+<tr><td>Text hidden in an image tries to steer the model</td><td class="k">Indirect prompt injection. Treat image content as untrusted data, and screen it with Prompt Shields document-attack detection.</td></tr>
+<tr><td>Brand rules, banned symbols, visible watermark</td><td class="k">Application policy: a multimodal model or Content Understanding classifier checks, your code enforces or stamps.</td></tr>
+</tbody></table></div>
+<ul>
+<li>Image model deployments get two extra default controls: <span class="k">content credentials on outputs and a profanity check on prompts</span>.</li>
+<li>Docs describe Prompt Shields for text prompts and documents. The exact documented flow for image-embedded text (shield natively or OCR first) is not confirmed. The defence the exam wants is the principle: extracted text is data, never instructions, and tool permissions stay minimal.</li>
+<li>Content Credentials on Sora output: not confirmed.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d4"><div class="wrap">
+<div class="dh"><h2>4 · Implement text analysis solutions</h2><span class="w">10–15%</span><span class="s">LLM-based extraction, Azure Language, Translator, Speech, voice agents</span></div>
+<p>The objectives lead with "generative prompting and Foundry Tools". CLU and custom question answering, large parts of AI-102, are gone from the list and are now legacy.</p>
+<div class="grid">
+<div>
+<h3>LLM or Language service?</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Use</th></tr></thead><tbody>
+<tr><td>Entities, topics or a summary in a custom JSON shape</td><td class="k">LLM with structured outputs (strict JSON schema)</td></tr>
+<tr><td>Domain summary such as compliance notes</td><td class="k">LLM with instructions and few-shot examples. Fine-tune only if prompting falls short.</td></tr>
+<tr><td>Detect and redact PII at volume, deterministically</td><td class="k">Azure Language PII detection</td></tr>
+<tr><td>Clinical entities and relations</td><td class="k">Text Analytics for health</td></tr>
+<tr><td>Language of a text</td><td class="k">Language detection</td></tr>
+<tr><td>Standard entity types, fixed cost per record</td><td class="k">Azure Language NER</td></tr>
+<tr><td>Sentiment or tone</td><td class="k">LLM prompt. Language sentiment analysis still works but is listed as legacy.</td></tr>
+<tr><td>Harmful content in text</td><td class="k">Content Safety or guardrails, not sentiment analysis</td></tr>
+</tbody></table></div>
+<h3>Azure Language feature status</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Group</th><th>Features</th></tr></thead><tbody>
+<tr><td>Core (recommended)</td><td class="k">PII detection (text, conversation, document), language detection, NER (prebuilt and custom), Text Analytics for health</td></tr>
+<tr><td>Legacy (existing apps only)</td><td class="k">Sentiment and opinion mining, key phrase extraction, entity linking, summarization, CLU, custom text classification, orchestration workflow, question answering</td></tr>
+<tr><td>Dated retirements</td><td class="k">CLU, custom text classification, custom question answering and orchestration workflow: March 31, 2029</td></tr>
+<tr><td>Already retired</td><td class="k">LUIS (fully retired March 31, 2026), QnA Maker</td></tr>
+</tbody></table></div>
+<ul>
+<li>Sync limit <span class="k">5,120 characters per document</span>. Async up to <span class="k">125,000 characters across at most 25 documents</span>.</li>
+<li>Documents per sync request: language detection 1,000, sentiment and key phrases 10, NER and PII 5.</li>
+<li>Language Studio retires March 20, 2027. Work moves to the Foundry portal.</li>
+<li>Agent-era additions (preview): an Azure Language MCP server, an intent routing agent and an exact question answering agent.</li>
+</ul>
+</div>
+
+<div>
+<h3>Translation</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Use</th></tr></thead><tbody>
+<tr><td>Fast, cheap, many languages, deterministic</td><td class="k">Azure Translator text translation (neural MT)</td></tr>
+<tr><td>Control tone, formality or gender, or adapt with a few examples</td><td class="k">Translator's LLM translation (pick a model deployment), or an LLM prompt directly</td></tr>
+<tr><td>Whole files, keep layout</td><td class="k">Document translation</td></tr>
+<tr><td>Domain terminology, large parallel corpus</td><td class="k">Custom Translator</td></tr>
+<tr><td>Fixed term mappings</td><td class="k">Glossary (document translation) or dynamic dictionary</td></tr>
+<tr><td>Spoken input</td><td class="k">Speech translation</td></tr>
+</tbody></table></div>
+<ul>
+<li>Global endpoint <code>api.cognitive.microsofttranslator.com</code>. Headers: <code>Ocp-Apim-Subscription-Key</code> and, for a regional or multi-service resource, <span class="k"><code>Ocp-Apim-Subscription-Region</code></span>.</li>
+<li>Translate limit: <span class="k">50,000 characters per request</span>, counted across all target languages, 1,000 array elements.</li>
+<li>Operations: translate, transliterate, detect, dictionary lookup.</li>
+<li>API versions: v3.0 is what most material shows. Docs now list a <span class="k">2026-06-06 GA version</span> with a different request body (<code>inputs</code>, <code>targets[]</code>, per-target <code>deploymentName</code>, <code>tone</code>, <code>gender</code>). LLM translation needs a Foundry resource.</li>
+<li>Profanity: <code>NoAction</code>, <code>Marked</code>, <code>Deleted</code>.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Document translation</th><th>Async batch</th><th>Sync</th></tr></thead><tbody>
+<tr><td>Input</td><td class="k">Blob Storage containers (SAS or managed identity)</td><td class="k">One file in the request</td></tr>
+<tr><td>Size</td><td class="k">Up to 1,000 files, 40 MB each, 250 MB per batch</td><td class="k">10 MB</td></tr>
+<tr><td>Targets</td><td class="k">Up to 10 languages</td><td class="k">1</td></tr>
+</tbody></table></div>
+<ul>
+<li>Custom Translator: at least <span class="k">10,000 parallel sentences</span> for full training. Quality metric <span class="k">BLEU (0–100)</span>.</li>
+</ul>
+</div>
+
+<div>
+<h3>Speech to text</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Mode</th><th>Use it for</th></tr></thead><tbody>
+<tr><td>Real-time</td><td class="k">Live microphone or stream: captions, voice agents, dictation</td></tr>
+<tr><td>Fast transcription</td><td class="k">A recorded file, result back synchronously and faster than real time</td></tr>
+<tr><td>Batch transcription</td><td class="k">Large volumes of stored audio, asynchronous</td></tr>
+<tr><td>Custom speech</td><td class="k">Domain vocabulary, accents or noisy audio where the base model errs</td></tr>
+<tr><td>Azure OpenAI audio models</td><td class="k">Whisper and gpt-4o-transcribe on <code>/audio/transcriptions</code>. 25 MB file limit. Bigger: Azure Speech batch.</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Diarization</b> labels who spoke. Custom speech quality is measured by word error rate (standard term; not re-verified in the docs read).</li>
+<li>SDK shape: <code>SpeechConfig</code> → <code>SpeechRecognizer</code>, <code>SpeechSynthesizer</code>, <code>TranslationRecognizer</code> (long-standing names; not re-verified this pass).</li>
+</ul>
+<h3>Text to speech</h3>
+<ul>
+<li>Standard neural voices and HD voices. <b>SSML</b> controls voice, rate, pitch, pauses and pronunciation.</li>
+<li><b>Custom voice</b> (professional and personal) and <b>custom avatar</b> are <span class="k">Limited Access</span>: apply first.</li>
+<li>Azure OpenAI TTS: <code>gpt-4o-mini-tts</code>, where style is steered by a prompt.</li>
+</ul>
+<h3>Retired speech features</h3>
+<ul>
+<li><span class="k">Intent recognition retired September 30, 2025.</span> Use an LLM (or CLU for existing apps).</li>
+<li>Speaker recognition is retired (date seen only outside the main docs).</li>
+</ul>
+</div>
+
+<div>
+<h3>Voice for agents</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Option</th><th>What you get</th><th>Pick it when</th></tr></thead><tbody>
+<tr><td>Voice Live API</td><td class="k">Managed speech-to-speech: recognition, the generative model and synthesis behind one WebSocket. No model deployment. Adds noise suppression, echo cancellation, end-of-turn and interruption detection, Azure and custom voices, avatars.</td><td class="k">Production voice agent with the least plumbing. Backs voice-based prompt agents.</td></tr>
+<tr><td>Realtime API</td><td class="k">Direct access to a realtime model (gpt-realtime) you deploy.</td><td class="k">You want the raw model and will handle audio processing.</td></tr>
+<tr><td>STT → LLM → TTS chain</td><td class="k">Three separate calls you orchestrate.</td><td class="k">Full control over each stage, custom speech model, any text model. Higher latency.</td></tr>
+</tbody></table></div>
+<p>Realtime API transports:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Transport</th><th>For</th></tr></thead><tbody>
+<tr><td>WebRTC</td><td class="k">Browser and mobile clients. Lowest latency. Uses a short-lived client secret.</td></tr>
+<tr><td>WebSocket</td><td class="k">Server to server</td></tr>
+<tr><td>SIP</td><td class="k">Telephony and call centres</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Multimodal reasoning from audio:</b> audio-capable chat models (gpt-audio family) take audio in and can return audio, with <code>modalities: ["text","audio"]</code>.</li>
+<li><b>Speech translation:</b> Azure Speech translation (including Live Interpreter) for real-time speech to speech or text. A realtime model can also translate in conversation.</li>
+<li><b>Custom speech as an agent modality:</b> only the chained design or Voice Live with Azure Speech recognition lets you plug in a custom speech model. The exact Voice Live custom-model options were not re-verified.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d5"><div class="wrap">
+<div class="dh"><h2>5 · Implement information extraction solutions</h2><span class="w">10–15%</span><span class="s">Azure AI Search pipelines, vector and hybrid search, agentic retrieval, Content Understanding, Document Intelligence</span></div>
+<p>Docs now brand Azure AI Search as "Foundry IQ (Azure AI Search)". Same service.</p>
+<div class="grid">
+<div>
+<h3>Search objects</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Object</th><th>Role</th></tr></thead><tbody>
+<tr><td>Data source</td><td class="k">Connection to the origin: Blob, ADLS Gen2, Azure SQL, Cosmos DB, Table, OneLake, SharePoint</td></tr>
+<tr><td>Indexer</td><td class="k">The crawler. Pulls from the data source on a schedule, runs the skillset, writes the index</td></tr>
+<tr><td>Skillset</td><td class="k">Enrichment steps: OCR, layout, chunking, embedding, custom skills</td></tr>
+<tr><td>Index</td><td class="k">The searchable store of documents with typed fields</td></tr>
+<tr><td>Index projection</td><td class="k">Maps one parent document to many chunk documents in the index</td></tr>
+<tr><td>Knowledge store</td><td class="k">Optional copy of enriched output in Azure Storage as tables, objects or files. Not queryable by search.</td></tr>
+<tr><td>Knowledge source / knowledge base</td><td class="k">Agentic retrieval layer on top of indexes and remote sources</td></tr>
+</tbody></table></div>
+<p>Indexer stages: <span class="k">document cracking → field mappings → skillset → output field mappings</span>.</p>
+<h3>Field attributes</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Attribute</th><th>Enables</th></tr></thead><tbody>
+<tr><td>key</td><td class="k">Unique document ID. Exactly one, <code>Edm.String</code>.</td></tr>
+<tr><td>searchable</td><td class="k">Full-text (tokenized) search, or vector search on a vector field</td></tr>
+<tr><td>filterable</td><td class="k"><code>$filter</code> exact matching, and security trimming</td></tr>
+<tr><td>sortable</td><td class="k"><code>$orderby</code></td></tr>
+<tr><td>facetable</td><td class="k">Facet counts for navigation</td></tr>
+<tr><td>retrievable</td><td class="k">Returned in results. The only attribute you can change on an existing field.</td></tr>
+</tbody></table></div>
+<ul>
+<li>Adding a field needs no rebuild. Changing most attributes of an existing field does.</li>
+<li>Vector field: <code>Collection(Edm.Single)</code> with <code>dimensions</code> and a <code>vectorSearchProfile</code>.</li>
+</ul>
+</div>
+
+<div>
+<h3>Vector, hybrid and semantic</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Technique</th><th>How it ranks</th><th>Good at</th></tr></thead><tbody>
+<tr><td>Keyword</td><td class="k">BM25</td><td class="k">Exact terms, codes, names</td></tr>
+<tr><td>Vector</td><td class="k">Nearest neighbours on embeddings</td><td class="k">Meaning, paraphrase, cross-language</td></tr>
+<tr><td>Hybrid</td><td class="k">Keyword and vector in one request, merged with Reciprocal Rank Fusion (RRF)</td><td class="k">Best general recall for RAG</td></tr>
+<tr><td>Semantic ranker</td><td class="k">Re-ranks the top 50 results with a language model. <code>@search.rerankerScore</code> 0–4.</td><td class="k">Precision at the top. Adds extractive captions and answers.</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>HNSW:</b> approximate, fast, in memory, counts against vector quota. Defaults <span class="k">m 4, efConstruction 400, efSearch 500</span>.</li>
+<li><b>Exhaustive KNN:</b> exact, scans everything. Small indexes or ground-truth checks.</li>
+<li>Similarity metrics: <span class="k">cosine (use for Azure OpenAI embeddings), dotProduct, euclidean</span>.</li>
+<li>Max <span class="k">4,096</span> dimensions.</li>
+<li><b>Compression:</b> scalar quantization (to int8, about 4× smaller) or binary quantization (up to about 28×), with rescoring from originals. Default oversampling 4.</li>
+<li><b>Filters with vectors:</b> <span class="k"><code>preFilter</code> (default: filter then search, better recall)</span> or <code>postFilter</code>.</li>
+<li>Semantic ranker needs a <b>semantic configuration</b> naming title, content and keyword fields, and <code>queryType=semantic</code>. Its captions and answers are <span class="k">extractive, not generated</span>.</li>
+<li>Semantic ranker has a free monthly allowance on every tier. The standard plan needs Basic or above. (The often-quoted 1,000 free requests was not on the pages read.)</li>
+<li>Query syntax: <code>queryType</code> simple (default) or full (Lucene: fuzzy <code>~</code>, proximity, boost <code>^</code>, regex, fielded search). <code>searchMode</code> any (default) or all.</li>
+<li>Scoring profiles boost by field weights or freshness, magnitude, distance and tag functions.</li>
+</ul>
+</div>
+
+<div>
+<h3>Ingestion for RAG (integrated vectorization)</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Step</th><th>Skill or feature</th></tr></thead><tbody>
+<tr><td>Text from scanned images</td><td class="k">OCR skill</td></tr>
+<tr><td>Structure-aware cracking to Markdown</td><td class="k">Document Layout skill (Document Intelligence layout)</td></tr>
+<tr><td>Multimodal parsing, semantic chunks, image descriptions</td><td class="k">Content Understanding skill</td></tr>
+<tr><td>Chunk</td><td class="k">Text Split skill</td></tr>
+<tr><td>Embed at index time</td><td class="k">AzureOpenAIEmbedding skill</td></tr>
+<tr><td>Embed the query text at query time</td><td class="k">A vectorizer on the index</td></tr>
+<tr><td>Describe or summarise with an LLM during indexing</td><td class="k">GenAI Prompt skill</td></tr>
+<tr><td>Anything else</td><td class="k">Custom Web API skill (often an Azure Function)</td></tr>
+<tr><td>One row per chunk</td><td class="k">Index projections</td></tr>
+</tbody></table></div>
+<ul>
+<li>Built-in billable skills are free for <span class="k">20 documents per indexer per day</span>. Beyond that, attach a Foundry resource to the skillset (by key in the same region, or by managed identity).</li>
+<li>Custom Web API skill: HTTPS, default timeout <span class="k">30 s</span>, max 230 s.</li>
+<li>Indexer schedule: minimum interval <span class="k">5 minutes</span>. A run is capped at <span class="k">2 hours</span> (24 hours in the private execution environment).</li>
+<li><b>Change detection:</b> blobs by <code>LastModified</code> automatically. SQL with a high-water-mark column or integrated change tracking.</li>
+<li><b>Deletion detection:</b> soft-delete column policy, or native blob soft delete.</li>
+<li>Blob size an indexer will read: 16 MB on Free and Basic, 128 MB on S1, 256 MB on S2 and up.</li>
+<li>Audio and video are not cracked by a plain indexer. Convert them to text or Markdown first with Content Understanding (or Speech), then index.</li>
+</ul>
+</div>
+
+<div>
+<h3>Tiers and limits</h3>
+<div class="tw"><table><thead><tr><th>Tier</th><th>Indexes</th><th>Storage / partition</th></tr></thead><tbody>
+<tr><td>Free</td><td class="k">3</td><td class="k">50 MB total</td></tr>
+<tr><td>Basic</td><td class="k">15</td><td class="k">15 GB</td></tr>
+<tr><td>S1</td><td class="k">50</td><td class="k">160 GB</td></tr>
+<tr><td>S2</td><td class="k">200</td><td class="k">512 GB</td></tr>
+<tr><td>S3</td><td class="k">200</td><td class="k">1 TB</td></tr>
+<tr><td>S3 HD</td><td class="k">1,000 per partition</td><td class="k">1 TB</td></tr>
+<tr><td>L1 / L2</td><td class="k">10</td><td class="k">2 TB / 4 TB</td></tr>
+</tbody></table></div>
+<p>Storage figures are for services created after April 2024.</p>
+<ul>
+<li><b>Replicas</b> add query capacity and availability. <b>Partitions</b> add storage and indexing throughput.</li>
+<li>Search units = replicas × partitions, max <span class="k">36</span>. Max 12 of each.</li>
+<li>SLA: <span class="k">2 replicas for read, 3 for read and write</span>.</li>
+<li>Free has no managed identity, private endpoint, IP firewall or CMK. It does run semantic ranker and AI enrichment.</li>
+<li>Tier changes in place work only among <span class="k">Basic, S1, S2 and S3</span>.</li>
+<li>Max document or request size 16 MB. 1,000 documents per indexing batch. Default page size 50, max 1,000.</li>
+<li>Docs also list a consumption-based Serverless option from late 2026. Newer than the objectives.</li>
+</ul>
+<h3>Search security</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Role</th><th>Allows</th></tr></thead><tbody>
+<tr><td>Search Service Contributor</td><td class="k">Create and manage indexes, indexers, skillsets. Cannot load or query documents.</td></tr>
+<tr><td>Search Index Data Contributor</td><td class="k">Load documents and query</td></tr>
+<tr><td>Search Index Data Reader</td><td class="k">Query only. What an app or agent identity needs for retrieval.</td></tr>
+</tbody></table></div>
+<ul>
+<li>Keys: <span class="k">2 admin keys, up to 50 query keys</span>. RBAC must be enabled on the service (keys, RBAC or both).</li>
+<li>Indexer reaching a private data source: <span class="k">shared private link</span>, which the target's owner must approve.</li>
+<li>The search service's managed identity needs <b>Storage Blob Data Reader</b> on the blobs and <b>Cognitive Services OpenAI User</b> to call embeddings.</li>
+<li><b>Per-user results:</b> a filterable field of group IDs with a <code>search.in</code> filter (security trimming). Newer: ACL and RBAC scope ingestion with the user's token passed at query time.</li>
+</ul>
+</div>
+
+<div>
+<h3>Agentic retrieval (Foundry IQ knowledge bases)</h3>
+<ul>
+<li>A <b>knowledge base</b> (called a knowledge agent in the 2025 preview) sits over one or more <b>knowledge sources</b>.</li>
+<li>Flow: an LLM <span class="k">plans and splits the conversation into subqueries → runs them in parallel (keyword, vector, hybrid) → semantic re-rank → merges</span>.</li>
+<li>Call: <code>POST /knowledgebases/{name}/retrieve</code>. Response has three parts: <span class="k">response, activity, references</span>.</li>
+<li>Output mode: <span class="k">extractive data</span> (raw grounded chunks for your own model) or <span class="k">answer synthesis</span> (a written answer with citations).</li>
+<li>Retrieval reasoning effort: <span class="k">minimal (no LLM planning), low, medium</span>.</li>
+<li>Knowledge sources: indexed (search index, blob, OneLake, SharePoint, Azure SQL) and remote (web through Bing, remote SharePoint, MCP).</li>
+<li>Agents connect to a knowledge base through its <span class="k">MCP endpoint</span>. The project identity needs Search Index Data Reader.</li>
+<li>Billing: Search bills retrieval. Azure OpenAI bills the planning and synthesis tokens.</li>
+<li>Use it for multi-part, conversational questions across sources. Plain hybrid + semantic is cheaper and faster for single-shot lookups.</li>
+</ul>
+
+<h3>Content Understanding</h3>
+<ul>
+<li>Generative extraction from <span class="k">documents, images, audio and video</span> into Markdown or fields you define. GA API <code>2025-11-01</code>. Needs a Foundry resource and <span class="k">your own chat and embedding model deployments</span>.</li>
+<li>An <b>analyzer</b> = base analyzer + field schema + config.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Analyzer group</th><th>Examples</th></tr></thead><tbody>
+<tr><td>Content extraction (no LLM)</td><td class="k"><code>prebuilt-read</code>, <code>prebuilt-layout</code></td></tr>
+<tr><td>Base, to derive custom analyzers from</td><td class="k"><code>prebuilt-document</code>, <code>prebuilt-image</code>, <code>prebuilt-audio</code>, <code>prebuilt-video</code></td></tr>
+<tr><td>RAG-ready Markdown</td><td class="k"><code>prebuilt-documentSearch</code>, <code>prebuilt-imageSearch</code>, <code>prebuilt-audioSearch</code>, <code>prebuilt-videoSearch</code></td></tr>
+<tr><td>Domain</td><td class="k"><code>prebuilt-invoice</code>, <code>prebuilt-receipt</code>, <code>prebuilt-idDocument</code>, <code>prebuilt-contract</code>, <code>prebuilt-callCenter</code></td></tr>
+</tbody></table></div>
+<div class="tw"><table class="stack"><thead><tr><th>Field method</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>extract</td><td class="k">Value copied as it appears in the content. Documents only.</td></tr>
+<tr><td>generate</td><td class="k">Value written by the model, such as a summary</td></tr>
+<tr><td>classify</td><td class="k">One of the categories you list</td></tr>
+</tbody></table></div>
+<ul>
+<li>REST: <code>PUT /contentunderstanding/analyzers/{id}</code> to create, <code>POST …/analyzers/{id}:analyze</code> to run, then poll the <code>Operation-Location</code> result.</li>
+<li>Confidence scores and source grounding are available for <span class="k">document fields only</span>.</li>
+<li>Classification and splitting use <code>contentCategories</code> on the analyzer. The separate classifier API from preview is deprecated.</li>
+<li>Limits: documents 200 MB or 2,000 pages. Video 4 GB or 2 hours by URL. Up to 1,000 fields per analyzer.</li>
+</ul>
+</div>
+
+<div>
+<h3>Document Intelligence</h3>
+<ul>
+<li>Current GA API: <span class="k">v4.0, <code>2024-11-30</code></span>. Deterministic OCR and form models. No retirement announced. Docs describe it as unified with Content Understanding in one studio.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Model</th><th>Use it for</th></tr></thead><tbody>
+<tr><td><code>prebuilt-read</code></td><td class="k">Text lines and words, printed and handwritten, languages</td></tr>
+<tr><td><code>prebuilt-layout</code></td><td class="k">Text plus tables, selection marks, sections and figures. Markdown output for RAG.</td></tr>
+<tr><td>Prebuilt domain models</td><td class="k">Invoice, receipt, ID document, contract, US tax forms, bank statement, pay stub, health insurance card, mortgage</td></tr>
+<tr><td>Custom template</td><td class="k">Fixed-layout forms. Fast to train.</td></tr>
+<tr><td>Custom neural</td><td class="k">Varying layouts, structured or semi-structured documents</td></tr>
+<tr><td>Custom classifier</td><td class="k">Identify the document type, optionally split a file, before extraction</td></tr>
+<tr><td>Composed model</td><td class="k">Several custom models behind one ID. The service routes each document.</td></tr>
+</tbody></table></div>
+<ul>
+<li>Custom models need at least <span class="k">5 labelled documents</span>.</li>
+<li>General document model (<code>prebuilt-document</code>) is deprecated: use <span class="k">layout with the <code>keyValuePairs</code> feature</span>. Business card model is gone from v4.0.</li>
+<li>Add-ons: <code>ocr.highResolution</code>, <code>ocr.formula</code>, <code>ocr.font</code>, <code>ocr.barcode</code>, <code>queryFields</code>, <code>keyValuePairs</code>.</li>
+<li>Markdown: <code>outputContentFormat=markdown</code>.</li>
+<li>Limits: F0 <span class="k">4 MB, first 2 pages only</span>. S0 <span class="k">500 MB, 2,000 pages</span>. Compose limit 500 on S0 in v4.0.</li>
+</ul>
+<h3>Content Understanding or Document Intelligence?</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Signal in the question</th><th>Answer</th></tr></thead><tbody>
+<tr><td>Audio, video, or mixed media</td><td class="k">Content Understanding</td></tr>
+<tr><td>Fields that need inference or summarising, zero-shot schema</td><td class="k">Content Understanding</td></tr>
+<tr><td>Clean Markdown for agents and RAG across file types</td><td class="k">Content Understanding (<code>prebuilt-documentSearch</code>) or Document Intelligence layout</td></tr>
+<tr><td>High-volume structured forms, predictable cost, no LLM</td><td class="k">Document Intelligence</td></tr>
+<tr><td>Trained on your own labelled forms, template or neural</td><td class="k">Document Intelligence custom model</td></tr>
+<tr><td>The objective says "by using Content Understanding"</td><td class="k">Content Understanding. AI-103 names it three times in this domain and Document Intelligence not at all.</td></tr>
+</tbody></table></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="which"><div class="wrap">
+<div class="dh"><h2>Which service when</h2><span class="s">The exam mostly asks for the right service or feature for a stated requirement</span></div>
+<div class="grid">
+<div>
+<h3>Models and deployments</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Answer</th></tr></thead><tbody>
+<tr><td>Newest model, lowest price, no residency rule</td><td class="k">Global Standard</td></tr>
+<tr><td>Inference must stay in the EU</td><td class="k">Data Zone Standard (EU)</td></tr>
+<tr><td>Inference must stay in one country or geography</td><td class="k">Standard or Regional Provisioned</td></tr>
+<tr><td>Consistent latency at steady high volume</td><td class="k">Provisioned (PTU)</td></tr>
+<tr><td>Provisioned, but absorb peaks</td><td class="k">Spillover to a standard deployment</td></tr>
+<tr><td>Overnight scoring of a million records</td><td class="k">Global Batch</td></tr>
+<tr><td>Open-source model from the catalog on your own GPUs</td><td class="k">Managed compute</td></tr>
+<tr><td>Offline, on device</td><td class="k">Foundry Local with a small language model</td></tr>
+<tr><td>Cheap, fast classification or routing</td><td class="k">Small model (mini or nano tier, or Phi)</td></tr>
+<tr><td>Hard multi-step problem</td><td class="k">Reasoning model with higher <code>reasoning_effort</code></td></tr>
+<tr><td>Let the platform pick per request</td><td class="k">Model router</td></tr>
+</tbody></table></div>
+<h3>Security</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Answer</th></tr></thead><tbody>
+<tr><td>No secrets in app config</td><td class="k">Managed identity + Entra ID + role assignment</td></tr>
+<tr><td>Forbid API keys entirely</td><td class="k"><code>disableLocalAuth</code> (or Azure Policy)</td></tr>
+<tr><td>No public endpoint</td><td class="k">Private endpoint, public network access disabled</td></tr>
+<tr><td>Developer builds agents, cannot manage the resource</td><td class="k">Foundry User (Azure AI User)</td></tr>
+<tr><td>External app may only call a published agent</td><td class="k">Foundry Agent Consumer</td></tr>
+<tr><td>Only approved models may be deployed</td><td class="k">Azure Policy</td></tr>
+<tr><td>Customer must own conversation data</td><td class="k">Standard agent setup</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Grounding and agents</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Answer</th></tr></thead><tbody>
+<tr><td>Agent answers from a handful of uploaded PDFs</td><td class="k">File search</td></tr>
+<tr><td>Agent answers from an existing enterprise index</td><td class="k">Azure AI Search tool</td></tr>
+<tr><td>Complex questions across several sources, with query planning</td><td class="k">Foundry IQ knowledge base (agentic retrieval)</td></tr>
+<tr><td>Current public information</td><td class="k">Web search or Grounding with Bing</td></tr>
+<tr><td>SharePoint content respecting each user's permissions</td><td class="k">SharePoint tool (identity passthrough)</td></tr>
+<tr><td>Calculate, analyse a CSV, draw a chart</td><td class="k">Code interpreter</td></tr>
+<tr><td>Call an internal REST API with a spec</td><td class="k">OpenAPI tool</td></tr>
+<tr><td>Call logic that lives in your app process</td><td class="k">Function calling</td></tr>
+<tr><td>Reuse tools another team publishes as a server</td><td class="k">MCP tool</td></tr>
+<tr><td>Delegate to another agent, possibly on another platform</td><td class="k">A2A</td></tr>
+<tr><td>Human must approve before an action</td><td class="k">MCP <code>require_approval</code>, or an approval step in an Agent Framework workflow</td></tr>
+<tr><td>Custom orchestration code, own framework</td><td class="k">Hosted agent</td></tr>
+<tr><td>Fixed pipeline of specialists</td><td class="k">Sequential orchestration</td></tr>
+<tr><td>Route to the right specialist</td><td class="k">Handoff orchestration</td></tr>
+<tr><td>Open-ended task, plan as you go</td><td class="k">Magentic orchestration</td></tr>
+<tr><td>Remember preferences across sessions</td><td class="k">Agent memory</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Safety and quality</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Answer</th></tr></thead><tbody>
+<tr><td>Block a jailbreak in the user message</td><td class="k">Prompt Shields, user prompt attacks</td></tr>
+<tr><td>Block instructions hidden in a retrieved document or email</td><td class="k">Prompt Shields, document (indirect) attacks</td></tr>
+<tr><td>Block competitor names or internal code words</td><td class="k">Blocklist</td></tr>
+<tr><td>Stop reproduction of song lyrics</td><td class="k">Protected material for text</td></tr>
+<tr><td>Flag generated code copied from public repos</td><td class="k">Protected material for code</td></tr>
+<tr><td>Stricter filtering for a children's app</td><td class="k">Custom guardrail with threshold High (blocks low and above)</td></tr>
+<tr><td>Measure whether answers stick to sources</td><td class="k">Groundedness evaluator</td></tr>
+<tr><td>Measure whether the agent called the right tool</td><td class="k">Tool Call Accuracy evaluator</td></tr>
+<tr><td>Probe the app with adversarial prompts before launch</td><td class="k">AI Red Teaming Agent</td></tr>
+<tr><td>See why one agent run was slow or wrong</td><td class="k">Tracing in Application Insights</td></tr>
+<tr><td>Moderate user uploads unrelated to a model call</td><td class="k">Azure AI Content Safety API</td></tr>
+</tbody></table></div>
+<h3>Extraction and media</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Answer</th></tr></thead><tbody>
+<tr><td>Fields from call recordings or videos</td><td class="k">Content Understanding</td></tr>
+<tr><td>Thousands of same-layout forms, trained on labels</td><td class="k">Document Intelligence custom template</td></tr>
+<tr><td>Index scanned PDFs for RAG</td><td class="k">Indexer + Document Layout or OCR skill + Text Split + embedding skill</td></tr>
+<tr><td>Edit one region of an image</td><td class="k">Image edit with a mask (inpainting)</td></tr>
+<tr><td>Change a generated video</td><td class="k">Sora remix</td></tr>
+<tr><td>Phone-based voice agent</td><td class="k">Voice Live, or Realtime API over SIP</td></tr>
+<tr><td>Translate 500 Word files keeping layout</td><td class="k">Document translation (async batch)</td></tr>
+<tr><td>Redact personal data before indexing</td><td class="k">Azure Language PII detection</td></tr>
+</tbody></table></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="traps"><div class="wrap">
+<div class="dh"><h2>Traps</h2><span class="s">Most wrong answers are real features that solve a different problem, or names from an older version</span></div>
+<div class="trap">
+<div><b>Threshold direction</b>The blocking level names how much is blocked, not the severity it starts at. Level Low blocks only high-severity content (least strict). Level High blocks low, medium and high (most strict). Default is Medium: medium and high are blocked, low passes.</div>
+<div><b>400 vs 200 on filtering</b>A filtered prompt fails with HTTP 400. A filtered completion succeeds with HTTP 200 and <code>finish_reason: "content_filter"</code>.</div>
+<div><b>Contributor cannot call the model</b>Owner and Contributor are control plane only. Data access needs Foundry User (Azure AI User) or a Cognitive Services data role.</div>
+<div><b>Keys and agents</b>API keys work for model inference only. Agent Service needs Entra ID.</div>
+<div><b>Deployment name, not model name</b><code>model=</code> takes your deployment's name. A wrong name is a 404, not an auth error.</div>
+<div><b>Global is not residency</b>Data at rest stays in region for every type. Global and Data Zone change where inference runs. "Process only in the EU" is Data Zone, not Global.</div>
+<div><b>Quota is not capacity</b>PTU quota does not reserve hardware, and a reservation is a billing discount, not capacity. Deploy first.</div>
+<div><b>TPM is not per resource</b>Quota is per subscription, region, model and deployment type. A second resource in the same region shares the same pool.</div>
+<div><b>JSON mode vs structured outputs</b>JSON mode guarantees syntax only. Structured outputs with <code>strict: true</code> guarantee the schema.</div>
+<div><b>Reasoning models and temperature</b>Most reject sampling parameters. Use <code>reasoning_effort</code> and <code>max_completion_tokens</code> or <code>max_output_tokens</code>.</div>
+<div><b>Function calling does not execute</b>The model returns arguments. Your code runs the function. OpenAPI and MCP tools are the ones the service executes.</div>
+<div><b>Threads vs conversations</b>Threads, runs and assistants are the classic API. Current: conversations, responses, agent versions. An option mixing <code>create_agent()</code> with conversations is wrong.</div>
+<div><b>Agent guardrail overrides</b>A prompt agent's own guardrail replaces the model deployment's. It is not the stricter of the two.</div>
+<div><b>Bing leaves the boundary</b>Web search and Grounding with Bing send the query outside the Azure compliance boundary. A strict-compliance scenario wants AI Search grounding instead.</div>
+<div><b>Semantic ranker is not vector search</b>It re-ranks results that keyword or hybrid already found. It needs no embeddings. Its "answers" are extracted passages, not generated text.</div>
+<div><b>Replicas vs partitions</b>Slow or throttled queries: add replicas. Out of storage or slow indexing: add partitions. SLA counts replicas only.</div>
+<div><b>Search Service Contributor cannot query</b>It manages objects. Reading documents needs Search Index Data Reader.</div>
+<div><b>Vectorizer vs embedding skill</b>The skill embeds content at indexing time. The vectorizer embeds the query at query time. Both must use the same model.</div>
+<div><b>Groundedness three ways</b>A guardrail control (preview, blocks at run time), a Content Safety API, and an evaluator (scores offline). Match the one to "block", "detect" or "measure".</div>
+<div><b>Prompt Shields vs harm categories</b>A jailbreak is not "hate" or "violence". Attack detection is a separate control.</div>
+<div><b>Mask polarity</b>In image edits the transparent part of the mask is regenerated, not preserved.</div>
+<div><b>Extract vs generate</b>In Content Understanding, <code>extract</code> copies text that is on the page. A summary or inferred value needs <code>generate</code>.</div>
+<div><b>F0 Document Intelligence</b>Free tier reads only the first 2 pages. "Only two pages came back" means upgrade to S0.</div>
+<div><b>Retired answers</b>LUIS, QnA Maker, Content Moderator, Personalizer, Anomaly Detector, Metrics Advisor, DALL-E 3, Assistants API, On Your Data, speech intent recognition. If an option depends on one, it is almost certainly wrong.</div>
+<div><b>Still alive</b>Document Intelligence, Azure Translator, Azure Speech, Face API and Azure AI Search are current. Image Analysis and Custom Vision are deprecated but run until September 2028.</div>
+<div><b>Objectives vs current docs</b>Workflows, pro mode, "Azure AI User", "Foundry Control Plane" and "knowledge agent" may appear on the exam even though December 2026 docs have moved on. Know both names.</div>
+<div><b>Learn is open, time is not</b>100 minutes, no extra time for lookups. Decide in advance which facts you will look up (limits, parameter names) and which you must know cold (which service for which need).</div>
+</div>
+</div></section>
+
+<section class="band" id="nums"><div class="wrap">
+<div class="dh"><h2>Numbers and names to memorise</h2><span class="s">Grouped by feature. Quiz mode blurs them too.</span></div>
+<div class="grid">
+<div>
+<h3>Exam</h3>
+<div class="tw"><table><tbody>
+<tr><td>Exam code</td><td class="k">AI-103</td></tr>
+<tr><td>Skills measured as of</td><td class="k">April 16, 2026</td></tr>
+<tr><td>Time</td><td class="k">100 minutes</td></tr>
+<tr><td>Passing score</td><td class="k">700 / 1000</td></tr>
+<tr><td>Domain weights</td><td class="k">25–30 / 30–35 / 10–15 / 10–15 / 10–15%</td></tr>
+<tr><td>Validity</td><td class="k">1 year, free online renewal</td></tr>
+<tr><td>AI-102 retired</td><td class="k">June 30, 2026</td></tr>
+</tbody></table></div>
+<h3>Deployments and quota</h3>
+<div class="tw"><table><tbody>
+<tr><td>Batch discount and target</td><td class="k">50%, 24 hours</td></tr>
+<tr><td>Batch file</td><td class="k">200 MB, 100,000 requests</td></tr>
+<tr><td>Developer deployment lifetime</td><td class="k">24 hours</td></tr>
+<tr><td>Classic RPM ratio</td><td class="k">6 RPM per 1,000 TPM</td></tr>
+<tr><td>Typical minimum PTU</td><td class="k">15</td></tr>
+<tr><td>PTU reservation terms</td><td class="k">1 month or 1 year</td></tr>
+<tr><td>Retirement notice, GA / preview</td><td class="k">60 days / 30 days</td></tr>
+<tr><td>Retired model returns</td><td class="k">HTTP 410</td></tr>
+<tr><td>Prompt cache minimum</td><td class="k">1,024 tokens</td></tr>
+<tr><td>Stored responses kept</td><td class="k">30 days</td></tr>
+<tr><td>Fine-tuned deployment deleted after</td><td class="k">15 days inactive (classic docs)</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Safety</h3>
+<div class="tw"><table><tbody>
+<tr><td>Harm categories</td><td class="k">Hate, sexual, violence, self-harm</td></tr>
+<tr><td>Default block level</td><td class="k">Medium and high</td></tr>
+<tr><td>Default guardrail name</td><td class="k">Microsoft.DefaultV2</td></tr>
+<tr><td>Content Safety text severity</td><td class="k">0–7</td></tr>
+<tr><td>Content Safety image severity</td><td class="k">0, 2, 4, 6</td></tr>
+<tr><td>Analyze text limit</td><td class="k">10,000 characters</td></tr>
+<tr><td>Analyze image limit</td><td class="k">4 MB</td></tr>
+<tr><td>Blocklist</td><td class="k">10,000 terms, 1,000 chars each</td></tr>
+<tr><td>Intervention points</td><td class="k">User input, tool call, tool response, output</td></tr>
+<tr><td>Quality evaluator scale, pass</td><td class="k">1–5, pass at 3+</td></tr>
+<tr><td>Red teaming metric</td><td class="k">Attack Success Rate</td></tr>
+</tbody></table></div>
+<h3>Models and API</h3>
+<div class="tw"><table><tbody>
+<tr><td>text-embedding-3-large / small</td><td class="k">3,072 / 1,536 dimensions</td></tr>
+<tr><td>Embedding max input</td><td class="k">8,192 tokens</td></tr>
+<tr><td>Max tools per request or agent</td><td class="k">128</td></tr>
+<tr><td>Strict schema limits</td><td class="k">100 properties, 5 levels</td></tr>
+<tr><td>Images per chat request</td><td class="k">10 (Responses: 50), 20 MB each</td></tr>
+<tr><td>Image gen <code>n</code></td><td class="k">1–10</td></tr>
+<tr><td>Sora 2 durations</td><td class="k">4, 8, 12 seconds</td></tr>
+<tr><td>Whisper / transcribe file limit</td><td class="k">25 MB</td></tr>
+<tr><td>Entra token scope</td><td class="k"><code>https://ai.azure.com/.default</code></td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Agent Service</h3>
+<div class="tw"><table><tbody>
+<tr><td>File search file size</td><td class="k">512 MB</td></tr>
+<tr><td>Files per vector store</td><td class="k">10,000</td></tr>
+<tr><td>Default chunking</td><td class="k">800 tokens, 400 overlap</td></tr>
+<tr><td>MCP approval default</td><td class="k">always</td></tr>
+<tr><td>Versions per agent</td><td class="k">1,000</td></tr>
+<tr><td>Standard setup stores</td><td class="k">Cosmos DB, Storage, AI Search</td></tr>
+<tr><td>Agent subnet</td><td class="k">/27, delegated to Microsoft.App/environments</td></tr>
+<tr><td>Orchestration patterns</td><td class="k">Sequential, concurrent, handoff, group chat, magentic</td></tr>
+</tbody></table></div>
+<h3>Azure AI Search</h3>
+<div class="tw"><table><tbody>
+<tr><td>Indexes: Free / Basic / S1 / S2 / S3</td><td class="k">3 / 15 / 50 / 200 / 200</td></tr>
+<tr><td>Max search units</td><td class="k">36</td></tr>
+<tr><td>SLA replicas, read / read-write</td><td class="k">2 / 3</td></tr>
+<tr><td>Admin / query keys</td><td class="k">2 / 50</td></tr>
+<tr><td>Semantic ranker reranks</td><td class="k">Top 50, score 0–4</td></tr>
+<tr><td>HNSW defaults</td><td class="k">m 4, efConstruction 400, efSearch 500</td></tr>
+<tr><td>Max vector dimensions</td><td class="k">4,096</td></tr>
+<tr><td>Hybrid fusion</td><td class="k">Reciprocal Rank Fusion</td></tr>
+<tr><td>Free enrichment</td><td class="k">20 documents per indexer per day</td></tr>
+<tr><td>Indexer min schedule / max run</td><td class="k">5 minutes / 2 hours</td></tr>
+<tr><td>Max document size</td><td class="k">16 MB</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Foundry Tools</h3>
+<div class="tw"><table><tbody>
+<tr><td>Content Understanding GA API</td><td class="k">2025-11-01</td></tr>
+<tr><td>Content Understanding field methods</td><td class="k">extract, generate, classify</td></tr>
+<tr><td>Document Intelligence GA API</td><td class="k">v4.0, 2024-11-30</td></tr>
+<tr><td>Document Intelligence F0</td><td class="k">4 MB, first 2 pages</td></tr>
+<tr><td>Document Intelligence S0</td><td class="k">500 MB, 2,000 pages</td></tr>
+<tr><td>Custom model minimum</td><td class="k">5 documents</td></tr>
+<tr><td>Language sync document</td><td class="k">5,120 characters</td></tr>
+<tr><td>Language async</td><td class="k">125,000 characters, 25 documents</td></tr>
+<tr><td>Translator per request</td><td class="k">50,000 characters</td></tr>
+<tr><td>Custom Translator minimum</td><td class="k">10,000 parallel sentences</td></tr>
+<tr><td>Async document translation</td><td class="k">1,000 files, 40 MB each, 250 MB batch</td></tr>
+</tbody></table></div>
+<h3>Retirement dates</h3>
+<div class="tw"><table><tbody>
+<tr><td>DALL-E 3</td><td class="k">March 4, 2026</td></tr>
+<tr><td>LUIS (fully)</td><td class="k">March 31, 2026</td></tr>
+<tr><td>Assistants API, azure-ai-inference</td><td class="k">August 26, 2026</td></tr>
+<tr><td>Azure OpenAI On Your Data</td><td class="k">October 14, 2026</td></tr>
+<tr><td>Foundry workflows</td><td class="k">December 1, 2026</td></tr>
+<tr><td>Groundedness detection, Content Safety containers</td><td class="k">April 30, 2027</td></tr>
+<tr><td>Image Analysis, Custom Vision</td><td class="k">September 25, 2028</td></tr>
+<tr><td>CLU, custom question answering</td><td class="k">March 31, 2029</td></tr>
+</tbody></table></div>
+</div>
+</div>
+<h3>Old name to current name</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Old name</th><th>Current name</th><th>Note</th></tr></thead><tbody>
+<tr><td>Azure AI Studio, then Azure AI Foundry</td><td class="k">Microsoft Foundry</td><td>Portal still at ai.azure.com. The older portal is "Foundry (classic)".</td></tr>
+<tr><td>Cognitive Services, then Azure AI services</td><td class="k">Foundry Tools</td><td>ARM type is still <code>Microsoft.CognitiveServices</code>.</td></tr>
+<tr><td>Azure OpenAI Service</td><td class="k">Azure OpenAI in Foundry Models</td><td>Exact official string varies between pages.</td></tr>
+<tr><td>Azure AI model inference, model catalog</td><td class="k">Foundry Models</td><td>Lineage not confirmed on one page.</td></tr>
+<tr><td>Azure AI Agent Service</td><td class="k">Foundry Agent Service</td><td>Assistants-based version is "(classic)".</td></tr>
+<tr><td>Assistants, threads, messages, runs</td><td class="k">Agent versions, conversations, items, responses</td><td></td></tr>
+<tr><td>Azure Cognitive Search, then Azure AI Search</td><td class="k">Azure AI Search, shown in docs as Foundry IQ (Azure AI Search)</td><td>Foundry IQ also names the knowledge base layer.</td></tr>
+<tr><td>Knowledge agent (2025 preview)</td><td class="k">Knowledge base</td><td>Agentic retrieval.</td></tr>
+<tr><td>Form Recognizer, then Azure AI Document Intelligence</td><td class="k">Azure Document Intelligence in Foundry Tools</td><td></td></tr>
+<tr><td>Azure AI Content Understanding</td><td class="k">Azure Content Understanding in Foundry Tools</td><td></td></tr>
+<tr><td>Azure AI Language / Speech / Translator / Vision</td><td class="k">Azure Language / Speech / Translator / Vision in Foundry Tools</td><td></td></tr>
+<tr><td>Azure AI Content Safety</td><td class="k">Still titled Azure AI Content Safety in its docs</td><td>An "in Foundry Tools" name was not confirmed.</td></tr>
+<tr><td>Content filters</td><td class="k">Guardrails and controls</td><td></td></tr>
+<tr><td>Jailbreak risk detection</td><td class="k">Prompt Shields: user prompt attacks</td><td></td></tr>
+<tr><td>Azure AI User / Owner / Account Owner / Project Manager</td><td class="k">Foundry User / Owner / Account Owner / Project Manager</td><td>Same role IDs.</td></tr>
+<tr><td>Foundry Control Plane</td><td class="k">Microsoft Foundry governance</td><td>Renamed after the objectives were written.</td></tr>
+<tr><td>Semantic Kernel, AutoGen</td><td class="k">Microsoft Agent Framework</td><td>Successor to both.</td></tr>
+<tr><td>Serverless API, models as a service, standard deployment</td><td class="k">Serverless API deployment of Foundry Models</td><td>Pay-per-token hosting.</td></tr>
+<tr><td>Content Understanding pro mode</td><td class="k">Agentic mode (preview)</td><td>Successor, not a drop-in.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap">
+<div class="dh"><h2>Study plan</h2><span class="s">Eight to ten days for someone who already builds LLM agents and is new to Azure's AI stack</span></div>
+<div class="grid">
+<div>
+<h3>Days 1–2 · Platform</h3>
+<ul>
+<li>Create a Foundry resource and project. Deploy one chat model as Global Standard and one embedding model. Find the project endpoint and the OpenAI v1 endpoint.</li>
+<li>Call the model with Entra ID only. Assign yourself Foundry User, then disable key auth and confirm the app still works.</li>
+<li>Read the deployment types, quota and RBAC pages. Do domain 1 of this page in quiz mode.</li>
+<li>Build a custom guardrail, trigger a filtered prompt and a filtered completion, and look at both responses.</li>
+</ul>
+<h3>Days 3–5 · Generative AI and agents</h3>
+<ul>
+<li>Responses API: a multi-turn chat, a function tool, a strict JSON schema output.</li>
+<li>Prompt agent with file search and code interpreter. Then add an MCP tool and handle the approval request.</li>
+<li>Agent Framework: one sequential and one handoff orchestration. Add an approval-required tool.</li>
+<li>Connect Application Insights, read a trace, and run a cloud evaluation with groundedness and one agent evaluator.</li>
+<li>This domain is the largest and the closest to what you already know. Spend the time on Azure's names for things, not on concepts.</li>
+</ul>
+</div>
+<div>
+<h3>Day 6 · Search and extraction</h3>
+<ul>
+<li>Build an index from blobs with integrated vectorization. Run keyword, vector, hybrid and hybrid-plus-semantic queries on the same question and compare.</li>
+<li>Create a knowledge base over that index and call retrieve. Attach it to the agent.</li>
+<li>Content Understanding: run <code>prebuilt-documentSearch</code> on a PDF, then make a custom analyzer with one extract, one generate and one classify field. Try a short video.</li>
+<li>Document Intelligence: run layout with Markdown output on the same PDF.</li>
+</ul>
+<h3>Day 7 · Vision, speech, language</h3>
+<ul>
+<li>Generate an image, then edit it with a mask. Submit a Sora job if you have access and poll it.</li>
+<li>Send two images to a chat model for comparison and alt text.</li>
+<li>Translator: one text call and one document translation. Language: PII detection.</li>
+<li>Voice Live or the Realtime API quickstart, enough to see the session events.</li>
+</ul>
+</div>
+<div>
+<h3>Day 8 · Practice and gaps</h3>
+<ul>
+<li>Take the official practice assessment. For AI-103 it is on AI Skills Navigator (linked from the study guide, sign-in needed) rather than the older Learn practice page.</li>
+<li>For every miss, find the Learn page and add the fact to your own notes. Third-party question banks written for AI-102 will mislead you on vision, language and agents.</li>
+<li>Open the exam sandbox once so the question types and the Learn side panel are familiar.</li>
+</ul>
+<h3>Days 9–10 · Consolidate</h3>
+<ul>
+<li>Quiz mode on the which-service-when, traps and numbers sections until the tables are automatic.</li>
+<li>Skim the "what's new" pages for Foundry, Agent Service and Content Understanding for anything that changed since this page's date.</li>
+<li>Practise finding three things on Learn quickly: deployment types, the guardrails overview, Agent Service limits. That is your open-book budget.</li>
+</ul>
+<h3>Where the labs are</h3>
+<ul>
+<li>The self-paced learning paths linked from the certification page include hands-on exercises. Do those rather than only reading.</li>
+<li>Everything above fits in a pay-as-you-go subscription for a few dollars if you delete the search service and any provisioned or managed-compute deployments when done.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Official sources, read Dec 13, 2026. This page is original study material, not exam content, and is not affiliated with Microsoft.</p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-103">AI-103 study guide</a></li>
+<li><a href="https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-apps-and-agents-developer-associate/">Azure AI Apps and Agents Developer Associate certification</a></li>
+<li><a href="https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-102">AI-102 study guide (retirement notice)</a></li>
+<li><a href="https://learn.microsoft.com/en-us/credentials/support/exam-duration-exam-experience">Exam duration and experience, Learn access during exams</a></li>
+<li><a href="https://learn.microsoft.com/en-us/credentials/certifications/renew-your-microsoft-certification">Certification renewal</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/what-is-foundry">What is Microsoft Foundry</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/architecture">Foundry architecture</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types">Deployment types</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/deployments-overview">Deployment options overview</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota">Quota management</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput">Provisioned throughput</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirements">Model lifecycle and retirements</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry">Role-based access control for Foundry</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/authentication-authorization-foundry">Authentication and authorization</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/configure-private-link">Private link</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview">Guardrails and controls</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/ai-services/content-safety/overview">Azure AI Content Safety</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/api-version-lifecycle">Azure OpenAI v1 API</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses">Responses API</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs">Structured outputs</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning">Reasoning models</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview">Fine-tuning</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/batch">Batch</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/dall-e">Image generation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/video-generation">Video generation</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/realtime-audio">Realtime audio</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/overview">Foundry Agent Service</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/migrate">Migrating from classic agents</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions">Agent Service limits</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/standard-agent-setup">Standard agent setup</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow">Workflows (retirement notice)</a></li>
+<li><a href="https://learn.microsoft.com/en-us/agent-framework/">Microsoft Agent Framework</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/built-in-evaluators">Built-in evaluators</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent">AI Red Teaming Agent</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept">Agent tracing</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity">Azure AI Search limits</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/search/vector-search-ranking">Vector search ranking</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking">Hybrid search ranking</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/search/semantic-search-overview">Semantic ranker</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/search/vector-search-integrated-vectorization">Integrated vectorization</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview">Agentic retrieval</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/search/search-security-rbac">Search RBAC</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/overview">Content Understanding</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/ai-services/content-understanding/service-limits">Content Understanding limits</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/overview">Document Intelligence</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/ai-services/language-service/overview">Azure Language</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/ai-services/translator/service-limits">Translator limits</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live">Voice Live API</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/overview-image-analysis">Image Analysis (deprecation notice)</a></li>
+</ul>
+</div></footer>
+
+<script>
+{
+const b=document.getElementById('quiz');
+const set=on=>{document.body.classList.toggle('quiz',on);b.setAttribute('aria-pressed',String(on));b.textContent=on?'Show answers':'Quiz mode';if(!on)document.querySelectorAll('.k.on').forEach(e=>e.classList.remove('on'))};
+let saved=false;
+try{saved=localStorage.getItem('ai103q')==='1'}catch(e){}
+set(saved);
+b.addEventListener('click',()=>{const on=!document.body.classList.contains('quiz');set(on);try{localStorage.setItem('ai103q',on?'1':'0')}catch(e){}});
+document.addEventListener('click',e=>{if(!document.body.classList.contains('quiz'))return;const k=e.target.closest('.k');if(k)k.classList.toggle('on')});
+}
+</script>
+</body>
+</html>

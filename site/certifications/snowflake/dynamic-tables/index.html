@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic tables, explained</title>
+<meta name="description" content="A from-scratch explanation of Snowflake dynamic tables: target lag, refresh modes, when to pick them over streams and tasks or materialized views, privileges, limits and a self-check quiz.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/dynamic-tables/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Knowledge base</a>
+<h1>Dynamic tables, explained</h1>
+<p class="lede">A from-scratch walk through Snowflake dynamic tables for the SnowPro Core exam. Read it top to bottom once, then use the self-check at the end. Facts checked against docs.snowflake.com on Dec 13, 2026.</p>
+<a class="back" href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#idea">The idea</a><a href="#refresh">How refresh works</a><a href="#lag">Target lag</a><a href="#modes">Refresh modes</a><a href="#pick">Which tool</a><a href="#ops">Running them</a><a href="#limits">Limits</a><a href="#quiz">Self-check</a>
+</div></nav>
+
+<section class="band" id="idea"><div class="wrap">
+<h2>1 · The idea in one minute</h2>
+<p class="big">You write a SELECT and say how fresh the result must be. Snowflake keeps a table holding that result up to date for you.</p>
+<pre><code>CREATE DYNAMIC TABLE daily_sales
+  TARGET_LAG = '10 minutes'      <span class="c">-- how stale it may get</span>
+  WAREHOUSE  = transform_wh      <span class="c">-- who pays for refreshes</span>
+AS
+  SELECT o.order_date, c.region, SUM(o.amount) AS revenue
+  FROM orders o JOIN customers c ON o.customer_id = c.id
+  GROUP BY o.order_date, c.region;</code></pre>
+<div class="grid">
+<div>
+<h3>What you don't have to write</h3>
+<ul>
+<li>No stream to capture changes.</li>
+<li>No task or schedule to run the update.</li>
+<li>No MERGE logic to apply the changes.</li>
+<li>No list of dependencies. Snowflake reads them from your query.</li>
+</ul>
+</div>
+<div>
+<h3>How to picture it</h3>
+<ul>
+<li>Like a <b>materialized view that can join</b> several tables, but it is only as fresh as its target lag.</li>
+<li>Like <b>streams plus tasks</b> with the plumbing done for you, but only for logic you can write as one SELECT.</li>
+<li>You read it like any table. Its contents come from the query, not from your own INSERTs.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="refresh"><div class="wrap">
+<h2>2 · How a refresh works</h2>
+<div class="flow" aria-label="Refresh flow">
+<div><b>Base tables</b><span>orders, customers</span></div><i>→</i>
+<div><b>Snowflake checks</b><span>Did anything change?</span></div><i>→</i>
+<div><b>Refresh on your warehouse</b><span>Changed rows, or everything</span></div><i>→</i>
+<div class="o"><b>Dynamic table</b><span>Swapped in all at once</span></div>
+</div>
+<ul>
+<li>Every refresh goes through three steps. Snowflake detects changes in the base tables, computes the new result (only the changed rows, or the whole thing), then applies it in one atomic step. Readers never see half a refresh.</li>
+<li>Change tracking must be on for every base table. Snowflake turns it on when it can, and that needs the right privileges on the base table.</li>
+<li><b>No changes, no compute.</b> If nothing upstream changed, the warehouse stays suspended and burns no credits. The change check itself is a small cloud services cost.</li>
+<li>Refreshes run on the warehouse you named, under the role that owns the dynamic table. They aren't serverless.</li>
+</ul>
+<h3>Chains of dynamic tables</h3>
+<div class="flow" aria-label="A pipeline of dynamic tables">
+<div><b>Raw table</b><span>orders</span></div><i>→</i>
+<div><b>Dynamic table</b><span>clean_orders, lag DOWNSTREAM</span></div><i>→</i>
+<div class="o"><b>Dynamic table</b><span>daily_sales, lag 10 min</span></div>
+</div>
+<ul>
+<li>A dynamic table can read other dynamic tables. Snowflake works out the order (the graph) from the queries and refreshes upstream first.</li>
+<li>All tables in one refresh see the same point in time, so the chain stays consistent.</li>
+</ul>
+</div></section>
+
+<section class="band" id="lag"><div class="wrap">
+<h2>3 · Target lag</h2>
+<p class="big">Target lag is the most the data may fall behind its sources. It's a goal, not a promise.</p>
+<div class="grid">
+<div>
+<ul>
+<li>Minimum is <span class="hi">60 seconds</span>. You can set seconds, minutes, hours or days.</li>
+<li>A long or slow refresh can push the real lag past the target.</li>
+<li>A table's lag can't be shorter than the lag of a table it reads from.</li>
+<li>Shorter lag means more refreshes, so more warehouse time and more change checks.</li>
+</ul>
+</div>
+<div>
+<div class="key"><b><code>TARGET_LAG = DOWNSTREAM</code></b>The table has no schedule of its own. It refreshes only when a dynamic table that reads from it needs fresh data. Use it for the middle steps of a chain. If nothing reads from it, it never refreshes on its own.</div>
+<div class="key"><b>Need faster than a minute, or exact timing?</b>A dynamic table is the wrong tool. Use streams and tasks, or a materialized view for a single table that must always be current.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="modes"><div class="wrap">
+<h2>4 · Refresh modes</h2>
+<p>Set with <code>REFRESH_MODE</code>. The mode is fixed once the table exists: <code>ALTER DYNAMIC TABLE</code> can't change it, so you'd use <code>CREATE OR REPLACE</code> or <code>CREATE OR ALTER</code>.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Mode</th><th>What it does</th><th>When</th></tr></thead><tbody>
+<tr><td>AUTO</td><td>The default. Snowflake looks at your query once, at creation, and picks a mode. That choice is then locked.</td><td>Most of the time. Check what it chose in <code>SHOW DYNAMIC TABLES</code>.</td></tr>
+<tr><td>INCREMENTAL</td><td>Processes only rows that changed since the last refresh. Creation fails if the query can't be done incrementally.</td><td>Small changes to big tables.</td></tr>
+<tr><td>FULL</td><td>Reruns the whole query every time.</td><td>Queries that can't be incremental, or when most of the data changes each time.</td></tr>
+<tr><td>ADAPTIVE</td><td>Incremental by default, but rebuilds from scratch when a big upstream change makes that cheaper. New AUTO tables now resolve to this or to FULL.</td><td>Snowflake's recommended mode for incremental work.</td></tr>
+<tr><td>CUSTOM_INCREMENTAL</td><td>You write the MERGE or INSERT yourself in a <code>REFRESH USING</code> clause.</td><td>Advanced cases.</td></tr>
+</tbody></table></div>
+<p class="c">Older courses and practice tests list only AUTO, INCREMENTAL and FULL. ADAPTIVE and CUSTOM_INCREMENTAL are newer.</p>
+<h3>What forces a full refresh</h3>
+<ul>
+<li>Set operators other than UNION ALL (EXCEPT, INTERSECT, MINUS), LIMIT or TOP, ROLLUP, CUBE and GROUPING SETS, recursive CTEs, subqueries outside FROM.</li>
+<li><code>CURRENT_TIMESTAMP</code> and other non-deterministic functions in the SELECT list. They're fine in WHERE, HAVING or QUALIFY.</li>
+<li>Reading from an upstream dynamic table that refreshes in FULL mode (with some exceptions).</li>
+<li>A base table without change tracking.</li>
+</ul>
+</div></section>
+
+<section class="band" id="pick"><div class="wrap">
+<h2>5 · Which tool fits</h2>
+<p>This is where most exam questions about dynamic tables land.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Dynamic table</th><th>Streams + tasks</th><th>Materialized view</th></tr></thead><tbody>
+<tr><td>SQL pipeline with joins or aggregations</td><td class="hi">Best</td><td>Possible</td><td>No, one table only</td></tr>
+<tr><td>Procedural logic (stored procedures, IF/ELSE, loops, external calls)</td><td>No</td><td class="hi">Best</td><td>No</td></tr>
+<tr><td>Speed up queries on one table</td><td>Possible</td><td>Possible</td><td class="hi">Best</td></tr>
+<tr><td>Always current, no lag at all</td><td>No, at least 1 minute behind</td><td>Not zero lag either</td><td class="hi">Best</td></tr>
+<tr><td>Who decides when it runs</td><td>Snowflake, from target lag</td><td>You, with a schedule or CRON</td><td>Snowflake, in the background</td></tr>
+<tr><td>Compute</td><td>Your warehouse</td><td>Your warehouse or serverless tasks</td><td>Serverless</td></tr>
+<tr><td>Edition</td><td>Any</td><td>Any</td><td>Enterprise</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam cue</b>"Declarative", "no orchestration", "multi-step SQL transformation", "joins" → dynamic table. "Stored procedure", "call an API", "run at exactly 2 AM" → streams and tasks. "Single table, always current, query rewrite" → materialized view.</div>
+<p>The streams and tasks side is on <a href="/certifications/snowflake/streams-and-tasks/" style="color:var(--ort)">Streams and tasks, explained</a>.</p>
+</div></section>
+
+<section class="band" id="ops"><div class="wrap">
+<h2>6 · Running them</h2>
+<div class="grid">
+<div>
+<h3>Creating</h3>
+<ul>
+<li><code>TARGET_LAG</code> and <code>WAREHOUSE</code> are required (lag can be skipped only with <code>SCHEDULER = DISABLE</code>, when you refresh it yourself, for example from dbt or Airflow).</li>
+<li><code>INITIALIZE = ON_CREATE</code> (default) fills it right away and fails the CREATE if that fails. <code>ON_SCHEDULE</code> waits for the first scheduled refresh, and querying before then errors.</li>
+<li>Can be <code>TRANSIENT</code> (no Fail-safe). <code>DATA_RETENTION_TIME_IN_DAYS</code> defaults to 1, and Enterprise allows up to 90 on permanent ones.</li>
+<li>Can have a clustering key. Its column list can't change after creation.</li>
+</ul>
+<h3>Commands</h3>
+<ul>
+<li><code>ALTER DYNAMIC TABLE … SUSPEND</code> / <code>RESUME</code> / <code>REFRESH</code> (manual refresh works even while suspended).</li>
+<li>Suspending one table also suspends everything downstream of it.</li>
+<li>Snowflake suspends a table on its own after <span class="hi">5 scheduled refreshes fail in a row</span>.</li>
+<li>Cloned dynamic tables start <b>suspended</b>, like cloned tasks.</li>
+</ul>
+</div>
+<div>
+<h3>Privileges</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Privilege</th><th>Lets a role</th></tr></thead><tbody>
+<tr><td>SELECT</td><td>Query it, nothing more</td></tr>
+<tr><td>MONITOR</td><td>See its refresh state and history. Read-only</td></tr>
+<tr><td>OPERATE</td><td>Suspend, resume, refresh manually, change warehouse or target lag. Includes MONITOR</td></tr>
+<tr><td>OWNERSHIP</td><td>Everything, including drop, rename and policies</td></tr>
+</tbody></table></div>
+<p>To create one: <code>CREATE DYNAMIC TABLE</code> on the schema, <code>SELECT</code> on everything it reads, and <code>USAGE</code> on the warehouse. The owning role runs the background refreshes.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="limits"><div class="wrap">
+<h2>7 · Limits and gotchas</h2>
+<div class="grid">
+<div>
+<h3>Can't go in the query</h3>
+<ul>
+<li>Stored procedures and external functions.</li>
+<li>Table functions (UDTFs) outside a lateral join.</li>
+<li>Structured OBJECT, ARRAY or MAP types, <code>SAMPLE</code>, <code>ANY_VALUE</code>.</li>
+</ul>
+<h3>Sources it can read</h3>
+<ul>
+<li>Regular tables, views, other dynamic tables, Snowflake-managed and externally managed Iceberg tables.</li>
+</ul>
+</div>
+<div>
+<h3>Other things worth knowing</h3>
+<ul>
+<li><b>Streams on a dynamic table:</b> standard streams only (no append-only), and only when it refreshes incrementally.</li>
+<li><b>Sharing:</b> dynamic tables can be shared like regular tables.</li>
+<li><b>Time Travel:</b> works, and you can clone a dynamic table as of a past time with <code>AT</code>.</li>
+<li><b>Suspended too long:</b> if a table stays suspended longer than its base tables' retention, it has to rebuild from scratch when resumed.</li>
+<li><b>Cost:</b> warehouse time for refreshes, cloud services for change checks, and storage. A very short lag on a rarely changing source wastes checks, so use a longer lag or DOWNSTREAM.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Self-check</h2>
+<p>Answer in your head, then open each one.</p>
+<details><summary>1. What's the smallest target lag you can set?</summary><p>60 seconds. Anything lower fails.</p></details>
+<details><summary>2. Your pipeline needs a stored procedure call between steps. Dynamic table or streams and tasks?</summary><p>Streams and tasks. Dynamic tables can't call stored procedures or external functions.</p></details>
+<details><summary>3. A middle table in a chain should refresh only when the final table needs it. What lag do you set?</summary><p><code>TARGET_LAG = DOWNSTREAM</code>.</p></details>
+<details><summary>4. Do dynamic table refreshes use serverless compute?</summary><p>No. They run on the warehouse named in the definition, under the owning role. If nothing upstream changed, the warehouse isn't resumed.</p></details>
+<details><summary>5. Can you switch a dynamic table from FULL to INCREMENTAL with ALTER?</summary><p>No. Recreate it with CREATE OR REPLACE or CREATE OR ALTER.</p></details>
+<details><summary>6. You need a single-table summary that is always current and that the optimizer can use automatically. Which feature?</summary><p>A materialized view (Enterprise). A dynamic table is always at least a minute behind.</p></details>
+<details><summary>7. A role should be able to pause and manually refresh a dynamic table but not drop it. Which privilege?</summary><p>OPERATE.</p></details>
+<details><summary>8. You cloned a schema that contains dynamic tables. What state are they in?</summary><p>Suspended. Resume each one with ALTER DYNAMIC TABLE … RESUME.</p></details>
+<details><summary>9. What happens after five scheduled refreshes fail in a row?</summary><p>Snowflake suspends the dynamic table automatically.</p></details>
+<details><summary>10. CURRENT_TIMESTAMP is in your SELECT list. What happens to incremental refresh?</summary><p>It forces a full refresh. Use it only in WHERE, HAVING or QUALIFY to keep incremental refresh.</p></details>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Sources: docs.snowflake.com pages on dynamic tables (overview, target lag, refresh modes, supported queries, decision guide, privileges, cost, cloning, managing, streams on dynamic tables) and the CREATE DYNAMIC TABLE reference, read Dec 13, 2026. <a href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>.</p>
+</div></footer>
+
+</body>
+</html>

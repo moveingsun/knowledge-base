@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Databricks Data Engineer Associate study guide</title>
+<meta name="description" content="A one-page study guide for the Databricks Certified Data Engineer Associate exam (version published May 4, 2026): the seven exam domains with their weights, dense tables of defaults, limits and look-alike features, a Snowflake-to-Databricks mapping, common traps, numbers to memorise and a one-week study plan. Quiz mode blurs the answers.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/databricks/data-engineer-associate/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff3621;--ort:light-dark(#c2280f,#ff6a4d);
+--ors:light-dark(#ffece8,#2b1713)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.back{display:inline-block;font-size:14px;color:var(--mut);text-decoration:none;margin-bottom:14px}
+.back:hover{color:var(--ink)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 4px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:6px 0}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.read{display:flex;flex-wrap:wrap;gap:10px 28px;margin:22px 0 18px}
+.read div{display:flex;flex-direction:column}
+.read b{font-size:clamp(24px,3vw,34px);line-height:1.05;font-weight:500}
+.read span{font-size:13px;color:var(--mut)}
+.scale{display:flex;height:64px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:var(--pan)}
+.scale a{display:flex;flex-direction:column;justify-content:center;padding:0 10px;color:var(--ink);text-decoration:none;border-right:2px solid var(--ink);overflow:hidden;white-space:nowrap}
+.scale a:last-child{border-right:0}
+.scale a b{font-size:20px;line-height:1}
+.scale a span{font-size:13px;color:var(--mut);text-overflow:ellipsis;overflow:hidden}
+.scale a:first-child{background:var(--or);color:#0d0d0d}.scale a:first-child span{color:#2a0c05}
+.scale a:focus-visible,.btn:focus-visible,.back:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.ticks{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);margin-top:6px}
+.note{font-size:13px;color:var(--mut);margin-top:10px;max-width:110ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding:8px max(5vw,16px)}
+.scroll{overflow-x:auto;display:flex;gap:4px;flex:1;scrollbar-width:none}
+.scroll a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px 10px;border-radius:4px;font-weight:500}
+.scroll a:hover{background:rgba(127,127,127,.25)}
+.btn{flex:none;min-height:44px;padding:0 14px;border-radius:6px;border:2px solid var(--or);background:transparent;color:var(--bg);font:500 14px Geist,system-ui,sans-serif;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--or);color:#0d0d0d}
+section.band:nth-of-type(even){background:var(--pan)}
+.dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:6px}
+.dh .w{font-size:clamp(24px,3vw,32px);font-weight:500;color:var(--ort)}
+.dh .s{color:var(--mut);font-size:14px;flex-basis:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:6px 0 4px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul,ol{margin:4px 0;padding-left:1.15em}
+ol{padding-left:1.4em}
+li{margin:4px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+.k{font-weight:700}
+.hi{color:var(--ort);font-weight:700}
+.trap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.trap div{border-left:3px solid var(--or);padding:4px 0 4px 12px}
+.trap b{display:block}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
+.plan div{border:2px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--pan)}
+section.band:nth-of-type(even) .plan div{background:var(--bg)}
+.plan b{display:block;font-size:17px}
+.plan span{display:block;font-size:13px;color:var(--ort);font-weight:500}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+footer ul{columns:2 320px;column-gap:36px}
+body.quiz .k{filter:blur(6px);cursor:pointer;user-select:none}
+body.quiz .k.on{filter:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}
+.scale a{padding:0 3px;min-width:30px;align-items:center}.scale a b{font-size:13px}.scale a span{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<a class="back" href="/">← Knowledge base</a>
+<h1>Databricks Data Engineer Associate study guide</h1>
+<p class="lede">Defaults, limits, syntax and look-alike features for the current exam, grouped by its seven domains, with a Snowflake-to-Databricks map for people crossing over. Basics are skipped. Turn on quiz mode to blur the answers, then tap one to check yourself.</p>
+<div class="read">
+<div><b>May 4, 2026</b><span>exam version published; guide last updated Aug 6, 2026</span></div>
+<div><b>45 q · 90 min</b><span>scored multiple choice, plus up to 10 unscored items</span></div>
+<div><b>$200</b><span>USD plus tax, online proctored or test center</span></div>
+<div><b>2 years</b><span>validity; renew with the renewal exam or the full exam</span></div>
+<div><b>Not published</b><span>passing score</span></div>
+</div>
+<div class="scale" aria-label="Exam domain weights">
+<a href="#d3" style="flex:22"><b>22%</b><span>Transformation and modeling</span></a>
+<a href="#d2" style="flex:21"><b>21%</b><span>Ingestion and loading</span></a>
+<a href="#d4" style="flex:16"><b>16%</b><span>Lakeflow Jobs</span></a>
+<a href="#d7" style="flex:15"><b>15%</b><span>Governance and security</span></a>
+<a href="#d5" style="flex:10"><b>10%</b><span>CI/CD</span></a>
+<a href="#d6" style="flex:10"><b>10%</b><span>Troubleshooting</span></a>
+<a href="#d1" style="flex:6"><b>6%</b><span>Platform</span></a>
+</div>
+<div class="ticks"><span>0</span><span>Ingestion plus transformation is 43% of the exam</span><span>100</span></div>
+<p class="note">Exam facts and the domain list come from Databricks' certification page and the exam guide PDF titled "August 2026" (exam published May 4, 2026; guide updated August 6, 2026), both read on Dec 13, 2026. Databricks does not publish a passing score and says it can change. Feature facts were checked the same day against docs.databricks.com (the AWS edition; Azure and GCP differ in small ways). Items that could not be confirmed there are marked "not confirmed" where they appear. PySpark function behaviour is standard Apache Spark API and was not re-checked line by line. Databricks asks candidates to re-read the exam guide two weeks before sitting.</p>
+</div></header>
+
+<nav class="bar"><div class="wrap">
+<div class="scroll">
+<a href="#d1">1 Platform</a><a href="#d2">2 Ingestion</a><a href="#d3">3 Transformation</a><a href="#d4">4 Jobs</a><a href="#d5">5 CI/CD</a><a href="#d6">6 Troubleshooting</a><a href="#d7">7 Governance</a><a href="#sf">From Snowflake</a><a href="#traps">Traps</a><a href="#nums">Numbers</a><a href="#plan">Study plan</a>
+</div>
+<button class="btn" id="quiz" type="button" aria-pressed="false">Quiz mode</button>
+</div></nav>
+
+<section class="band" id="d1"><div class="wrap">
+<div class="dh"><h2>1 · Databricks Intelligence Platform</h2><span class="w">6%</span><span class="s">Architecture, Delta Lake, Unity Catalog at a glance, and choosing compute by workload and cost model</span></div>
+<div class="grid">
+<div>
+<h3>Architecture in three lines</h3>
+<ul>
+<li><b>Control plane:</b> Databricks-run services (workspace UI, job scheduler, Unity Catalog).</li>
+<li><b>Classic compute plane:</b> clusters and pro/classic SQL warehouses run <span class="k">in your own cloud account</span>.</li>
+<li><b>Serverless compute plane:</b> serverless compute runs <span class="k">in a plane managed by Databricks</span>. Nothing is provisioned in your account. It needs a Unity Catalog workspace.</li>
+</ul>
+<h3>Delta Lake essentials</h3>
+<ul>
+<li>A Delta table is Parquet data files plus a transaction log (<code>_delta_log</code>). Commits are JSON; they are rolled up into <span class="k">Parquet checkpoint files</span> so readers don't replay every commit. Users don't manage checkpoints.</li>
+<li>The log gives ACID transactions, schema enforcement, time travel and an audit trail (<code>DESCRIBE HISTORY t</code>, newest first).</li>
+<li>Time travel: <code>SELECT * FROM t VERSION AS OF 12</code>, <code>TIMESTAMP AS OF '2026-12-01'</code>, or the short forms <code>t@v12</code> and <code>t@20261201000000000</code>.</li>
+<li>Undo a bad write: <code>RESTORE TABLE t TO VERSION AS OF 12</code> (needs <span class="k">MODIFY</span>). It fails if <code>VACUUM</code> already removed the files.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Setting</th><th>Default</th><th>What it controls</th></tr></thead><tbody>
+<tr><td><code>delta.logRetentionDuration</code></td><td class="k">30 days</td><td>How long table history (the log) is kept</td></tr>
+<tr><td><code>delta.deletedFileRetentionDuration</code></td><td class="k">7 days</td><td>How long removed data files survive before <code>VACUUM</code> may delete them</td></tr>
+<tr><td>Effective time travel</td><td class="k">About 7 days</td><td>A query needs both the log entry and the data files. Runtime 18.0+ blocks time travel past the file retention outright.</td></tr>
+</tbody></table></div>
+<ul>
+<li><code>VACUUM t</code> deletes data files no longer referenced and older than the threshold. It does <span class="k">not</span> touch log files; those are cleaned up automatically after checkpoints.</li>
+<li><code>VACUUM t DRY RUN</code> lists what would go. <code>FULL</code> is the default mode; <code>LITE</code> (Public Preview) uses the log instead of listing storage.</li>
+<li>A safety check blocks retention under 7 days unless you turn off <code>spark.databricks.delta.retentionDurationCheck.enabled</code>.</li>
+<li>Databricks says not to use table history as a long-term backup.</li>
+</ul>
+</div>
+<div>
+<h3>Which compute</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Compute</th><th>Use it for</th><th>Cost and lifecycle</th></tr></thead><tbody>
+<tr><td>Serverless for notebooks, jobs, pipelines</td><td class="k">Default choice for notebooks, Python/wheel/JAR/dbt job tasks and pipelines</td><td class="k">No configuration, fast start, versionless runtime, billed per use. New serverless jobs default to performance-optimized mode; standard mode is cheaper for scheduled batch.</td></tr>
+<tr><td>All-purpose compute (classic)</td><td class="k">Interactive development and shared exploration</td><td class="k">Stays up until auto-termination. Not recommended for production jobs.</td></tr>
+<tr><td>Jobs compute (job cluster, classic)</td><td class="k">Scheduled production workloads needing classic features; the only option for Spark Submit tasks</td><td class="k">Starts when the first task that uses it starts, terminates after the last one. Can be shared by tasks in one run, never across jobs or runs.</td></tr>
+<tr><td>SQL warehouse</td><td class="k">SQL, BI dashboards, SQL and dbt tasks, many concurrent users</td><td class="k">Auto-stops when idle; scales by adding clusters</td></tr>
+<tr><td>Instance pool</td><td class="k">Cutting classic cluster start time with idle, ready instances</td><td class="k">Idle pool instances cost cloud VM charges only</td></tr>
+</tbody></table></div>
+<h3>SQL warehouse types</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Serverless</th><th>Pro</th><th>Classic</th></tr></thead><tbody>
+<tr><td>Runs in</td><td class="k">Databricks' account</td><td class="k">Your account</td><td class="k">Your account</td></tr>
+<tr><td>Startup</td><td class="k">About 2–6 s</td><td class="k">About 4 min</td><td class="k">About 4 min</td></tr>
+<tr><td>Photon</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Predictive IO</td><td class="k">Yes</td><td class="k">Yes</td><td class="k">No</td></tr>
+<tr><td>Intelligent Workload Management</td><td class="k">Yes</td><td class="k">No</td><td class="k">No</td></tr>
+<tr><td>Auto stop default</td><td class="k">10 min (min 5 in UI, 1 via API)</td><td class="k">45 min (min 10)</td><td class="k">45 min (min 10)</td></tr>
+</tbody></table></div>
+<ul>
+<li>Scaling default is min 1, max 1 cluster. Plan on <span class="k">one cluster per 10 concurrent queries</span>.</li>
+<li>Bigger size = faster single query (scale up). More clusters = more concurrent users (scale out).</li>
+<li>UI default type is serverless where available. The API still defaults to classic unless you say otherwise.</li>
+</ul>
+</div>
+<div>
+<h3>Access modes (classic compute)</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Mode</th><th>Who</th><th>Supports</th></tr></thead><tbody>
+<tr><td>Standard</td><td class="k">Many users, isolated from each other</td><td class="k">Python, SQL, Scala. No R, no RDD APIs, no ML runtime, no GPU.</td></tr>
+<tr><td>Dedicated</td><td class="k">One user or one group</td><td class="k">Adds R, RDD APIs, ML runtime, GPU</td></tr>
+<tr><td>Auto (default)</td><td></td><td class="k">Picks Standard unless you choose an ML runtime, a GPU instance or a runtime below 14.3</td></tr>
+</tbody></table></div>
+<ul>
+<li>Older prep material calls Standard "Shared" and Dedicated "Single user". The docs pages read for this guide only use the new names, so the old-name mapping is from earlier documentation.</li>
+<li>Both modes work with Unity Catalog. Pick Dedicated only when Standard lacks a feature you need.</li>
+</ul>
+<h3>Other compute facts</h3>
+<ul>
+<li>Photon (vectorized engine) is on by default on current runtimes.</li>
+<li>Use the <span class="k">LTS runtime</span> for operational job compute, the newest runtime for all-purpose.</li>
+<li>Optimized autoscaling scales down after <span class="k">40 s</span> of under-use on job compute and <span class="k">150 s</span> on all-purpose.</li>
+<li>With spot instances the <span class="k">driver stays on-demand</span>.</li>
+<li>Single-node compute has no workers and can't be converted to multi-node.</li>
+<li>Serverless notebooks and jobs accept only <code>Trigger.AvailableNow</code> and <code>Trigger.Once</code> for streaming.</li>
+</ul>
+<h3>Unity Catalog in one line</h3>
+<ul>
+<li>Three-level namespace <code>catalog.schema.object</code> for tables, views, volumes, functions and models. One governance layer for access control, lineage and audit. Details in <a href="#d7" style="color:var(--ort)">domain 7</a>.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d2"><div class="wrap">
+<div class="dh"><h2>2 · Data ingestion and loading</h2><span class="w">21%</span><span class="s">Lakeflow Connect, Auto Loader, COPY INTO, Structured Streaming, JDBC and REST, semi-structured data</span></div>
+<div class="grid">
+<div>
+<h3>Which ingestion tool</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Pick</th></tr></thead><tbody>
+<tr><td>SaaS app or database (Salesforce, Workday, SQL Server, PostgreSQL) with CDC and little code</td><td class="k">Lakeflow Connect managed connector</td></tr>
+<tr><td>Files landing in cloud storage or a volume, continuously or at scale, schema may drift</td><td class="k">Auto Loader (<code>cloudFiles</code>), ideally inside a pipeline or a streaming table</td></tr>
+<tr><td>SQL-only, modest file counts, re-runnable batch load</td><td class="k"><code>COPY INTO</code> (Databricks now steers SQL users to streaming tables instead)</td></tr>
+<tr><td>Kafka or another message bus</td><td class="k">Structured Streaming source or a pipeline streaming table</td></tr>
+<tr><td>One-off local CSV</td><td class="k">File upload in the Add data UI (creates a table or lands the file in a volume)</td></tr>
+<tr><td>Source with no connector, custom API</td><td class="k">JDBC or REST client in a notebook, scheduled with Lakeflow Jobs</td></tr>
+<tr><td>Query in place, no copy, ad hoc</td><td class="k">Lakehouse Federation (read-only). Prefer ingestion for volume and low latency.</td></tr>
+<tr><td>Third-party tool already owns ingestion</td><td class="k">Partner connector via Partner Connect</td></tr>
+</tbody></table></div>
+<p>Databricks' rule: start with the most managed layer (managed connectors, then pipelines, then Structured Streaming) and drop down only when it can't do the job.</p>
+<h3>Lakeflow Connect managed connectors</h3>
+<ul>
+<li>They create ingestion pipelines that are <span class="k">governed by Unity Catalog, run on serverless compute and write to streaming tables</span>.</li>
+<li>First run loads everything selected; later runs load only changes where the source allows it.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Connector type</th><th>Pieces</th></tr></thead><tbody>
+<tr><td>SaaS and file (Salesforce, Jira, SharePoint)</td><td class="k">Connection + ingestion pipeline + destination tables</td></tr>
+<tr><td>Database CDC (SQL Server, MySQL, PostgreSQL)</td><td class="k">Connection + ingestion gateway (runs continuously) + staging storage + ingestion pipeline</td></tr>
+<tr><td>Query-based database</td><td class="k">Connection + ingestion pipeline, no gateway</td></tr>
+</tbody></table></div>
+<ul>
+<li>A <b>connection</b> is a Unity Catalog securable that stores the source credentials.</li>
+<li><b>"Standard connectors"</b> is the exam guide's term. The docs pages read for this guide don't define it; it is used here to mean the non-managed sources you read with Auto Loader, <code>read_files</code>, <code>COPY INTO</code> or Structured Streaming (cloud storage, Kafka and similar). Not confirmed word for word.</li>
+</ul>
+</div>
+<div>
+<h3>Auto Loader</h3>
+<ul>
+<li>A Structured Streaming source named <span class="k"><code>cloudFiles</code></span>. Formats: JSON, CSV, XML, Parquet, Avro, ORC, text, binary file.</li>
+<li>Tracks discovered files in <span class="k">RocksDB inside the checkpoint</span>, so each file is processed exactly once and a restart resumes where it stopped.</li>
+<li>File order is not guaranteed in any detection mode.</li>
+</ul>
+<p><code>spark.readStream.format("cloudFiles").option("cloudFiles.format","json").option("cloudFiles.schemaLocation", path).load(src)</code><br>then <code>.writeStream.option("checkpointLocation", path).trigger(availableNow=True).toTable("cat.sch.bronze")</code></p>
+<p>SQL: <code>CREATE OR REFRESH STREAMING TABLE bronze AS SELECT * FROM STREAM read_files('/Volumes/c/s/v/in', format =&gt; 'json')</code></p>
+<div class="tw"><table class="stack"><thead><tr><th>Topic</th><th>Fact</th></tr></thead><tbody>
+<tr><td>Inference sample</td><td class="k">First 50 GB or 1,000 files, whichever comes first</td></tr>
+<tr><td>Inferred types for JSON, CSV, XML</td><td class="k">All strings, unless <code>cloudFiles.inferColumnTypes = true</code></td></tr>
+<tr><td>Schema storage</td><td class="k"><code>_schemas</code> under <code>cloudFiles.schemaLocation</code> (can equal the checkpoint path; pipelines manage it for you)</td></tr>
+<tr><td>Rescued data</td><td class="k"><code>_rescued_data</code> column holds values that don't fit: unknown columns, type mismatches, case mismatches</td></tr>
+<tr><td>Hints</td><td class="k"><code>cloudFiles.schemaHints = "tags map&lt;string,string&gt;, version int"</code></td></tr>
+</tbody></table></div>
+<h3>Schema evolution modes</h3>
+<div class="tw"><table class="stack"><thead><tr><th><code>cloudFiles.schemaEvolutionMode</code></th><th>On a new column</th></tr></thead><tbody>
+<tr><td><code>addNewColumns</code></td><td class="k">Default when no schema is given. Stream fails with <code>UnknownFieldException</code>, schema is updated, restart continues. Not allowed with a provided schema.</td></tr>
+<tr><td><code>rescue</code></td><td class="k">Schema never changes, stream doesn't fail, new columns go to <code>_rescued_data</code></td></tr>
+<tr><td><code>failOnNewColumns</code></td><td class="k">Stream fails and stays failed until you change the schema or remove the file</td></tr>
+<tr><td><code>none</code></td><td class="k">Default when a schema is given. New columns are ignored and not rescued unless <code>rescuedDataColumn</code> is set.</td></tr>
+<tr><td><code>addNewColumnsWithTypeWidening</code></td><td class="k">Like addNewColumns plus safe widening such as int to long (Public Preview)</td></tr>
+</tbody></table></div>
+<h3>File detection modes</h3>
+<ul>
+<li><b>Directory listing</b> (default): lists the input path. No extra permissions. Fine for quick starts.</li>
+<li><b>File notification:</b> uses a cloud notification and queue service. Scales better.</li>
+<li><b>File events:</b> the notification variant driven by file events on a Unity Catalog <span class="k">external location</span>; no extra setup permissions; recommended over directory listing for most workloads. Needs runtime 14.3 LTS+.</li>
+<li>Switching modes across restarts keeps exactly-once.</li>
+</ul>
+</div>
+<div>
+<h3>COPY INTO</h3>
+<p><code>COPY INTO cat.sch.t FROM '/Volumes/c/s/v/in' FILEFORMAT = JSON FORMAT_OPTIONS ('multiLine' = 'true') COPY_OPTIONS ('mergeSchema' = 'true')</code></p>
+<ul>
+<li><span class="k">Retriable and idempotent</span>: files already loaded are skipped, so the same statement can be scheduled.</li>
+<li>Formats: CSV, JSON, XML, Avro, ORC, Parquet, text, binary.</li>
+<li>You can create an empty table (<code>CREATE TABLE t</code>) and let <code>mergeSchema</code> infer the schema on first load.</li>
+<li>Versus Auto Loader: COPY INTO is a SQL batch command; Auto Loader is a streaming source with schema drift handling and file-notification scale. Any "thousands vs millions of files" rule of thumb is from older docs and was not confirmed on the current page.</li>
+</ul>
+<h3>Batch, incremental, streaming</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Pattern</th><th>How</th></tr></thead><tbody>
+<tr><td>Batch (full)</td><td class="k"><code>spark.read</code> / CTAS / <code>INSERT OVERWRITE</code>; reprocesses everything</td></tr>
+<tr><td>Incremental batch</td><td class="k">Streaming source with <code>trigger(availableNow=True)</code>, <code>COPY INTO</code>, or a triggered pipeline</td></tr>
+<tr><td>Streaming</td><td class="k">Processing-time trigger or continuous pipeline; always-on compute</td></tr>
+</tbody></table></div>
+<h3>Structured Streaming triggers</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Trigger</th><th>Behavior</th></tr></thead><tbody>
+<tr><td>Unspecified</td><td class="k">Same as processingTime of 0 ms: next micro-batch starts as soon as the last ends</td></tr>
+<tr><td><code>processingTime='10 seconds'</code></td><td class="k">Fixed interval micro-batches</td></tr>
+<tr><td><code>availableNow=True</code></td><td class="k">Process everything available, then stop. Recommended for all incremental batch.</td></tr>
+<tr><td><code>once=True</code></td><td class="k">Deprecated (runtime 11.3 LTS+). Use availableNow.</td></tr>
+<tr><td><code>realTime=...</code></td><td class="k">Real-time mode, sub-second latency</td></tr>
+<tr><td><code>continuous=...</code></td><td class="k">Not supported on Databricks</td></tr>
+</tbody></table></div>
+<ul>
+<li>The <b>checkpoint</b> stores offsets and state. One checkpoint location per query; never share it. Checkpoint plus an idempotent sink (Delta) gives exactly-once.</li>
+<li>Read a table as a stream with <code>spark.readStream.table("c.s.t")</code>; write with <code>.writeStream...toTable(...)</code>.</li>
+</ul>
+</div>
+<div>
+<h3>Watermarks, windows, output modes</h3>
+<ul>
+<li><code>df.withWatermark("event_time", "10 minutes").groupBy(window("event_time", "1 hour"))</code></li>
+<li>A watermark bounds state: once event time passes the threshold, old state is dropped. Late rows inside the threshold are <span class="k">always processed</span>; rows outside it <span class="k">may be dropped</span>.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Output mode</th><th>With windowed aggregation</th></tr></thead><tbody>
+<tr><td>Append</td><td class="k">Writes a window only after the watermark passes it. Output is delayed by the threshold.</td></tr>
+<tr><td>Update</td><td class="k">Writes rows as they change; can rewrite a window as late data arrives</td></tr>
+<tr><td>Complete</td><td class="k">Rewrites the whole result every trigger and never drops state</td></tr>
+</tbody></table></div>
+<ul>
+<li>Windows: tumbling <code>window(ts, "1 hour")</code>, sliding <code>window(ts, "6 hours", "1 hour")</code>, session <code>session_window(ts, "30 minutes")</code>.</li>
+<li>Stream-stream joins: <span class="k">append mode only</span>. Outer joins <span class="k">require</span> watermarks; inner joins should have one on each side.</li>
+<li>Several watermarks: the global one is the <span class="k">minimum</span> by default.</li>
+<li><code>dropDuplicatesWithinWatermark(["id"])</code> dedupes with bounded state. Plain <code>dropDuplicates</code> on a stream grows state forever without a watermark.</li>
+</ul>
+<h3>Change data feed (CDF)</h3>
+<ul>
+<li>Enable: <code>ALTER TABLE t SET TBLPROPERTIES (delta.enableChangeDataFeed = true)</code>. Newer runtimes can provide it automatically on managed tables with row tracking.</li>
+<li>Read: <code>SELECT * FROM table_changes('t', 5)</code> or <code>.option("readChangeFeed","true").option("startingVersion", 5)</code>. Bounds are inclusive.</li>
+<li>Extra columns: <code>_change_type</code> (<span class="k">insert, update_preimage, update_postimage, delete</span>), <code>_commit_version</code>, <code>_commit_timestamp</code>.</li>
+<li>Change records live only as long as table history; <code>VACUUM</code> removes change files.</li>
+</ul>
+<h3>Semi-structured and custom sources</h3>
+<ul>
+<li>Path into JSON strings or VARIANT with a colon: <code>raw:customer.id::int</code>. <code>parse_json()</code> makes a VARIANT; <code>from_json(col, schema)</code> makes a struct.</li>
+<li>Arrays: <code>explode()</code> gives one row per element; structs use dot notation.</li>
+<li>Bronze guidance: keep most fields as string, VARIANT or binary and add source metadata such as the file name (<code>_metadata.file_path</code>).</li>
+<li>JDBC/REST in a notebook: read with <code>spark.read.format("jdbc")</code> or a Python HTTP client, keep credentials in secrets, write to a volume or straight to a Unity Catalog table, and schedule with Lakeflow Jobs.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d3"><div class="wrap">
+<div class="dh"><h2>3 · Data transformation and modeling</h2><span class="w">22%</span><span class="s">PySpark and SQL cleaning, joins, column work, dedup and aggregates, tuning parameters, gold objects, pipelines and data quality</span></div>
+<div class="grid">
+<div>
+<h3>Medallion layers</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Layer</th><th>Holds</th><th>Rule to remember</th></tr></thead><tbody>
+<tr><td>Bronze</td><td class="k">Raw, unvalidated, appended as it arrives</td><td class="k">Source of truth for replay and audit. Keep types loose.</td></tr>
+<tr><td>Silver</td><td class="k">Cleaned, typed, deduplicated, validated rows</td><td class="k">Build from bronze, not straight from ingestion. Keep at least one non-aggregated copy of each record.</td></tr>
+<tr><td>Gold</td><td class="k">Aggregated, business-level, dimensional models</td><td class="k">Shaped for BI and analytics consumers</td></tr>
+</tbody></table></div>
+<h3>Cleaning bronze into silver</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Task</th><th>PySpark</th><th>SQL</th></tr></thead><tbody>
+<tr><td>Drop null rows</td><td class="k"><code>df.dropna(subset=["id"])</code></td><td class="k"><code>WHERE id IS NOT NULL</code></td></tr>
+<tr><td>Fill nulls</td><td class="k"><code>df.fillna({"qty": 0})</code></td><td class="k"><code>coalesce(qty, 0)</code></td></tr>
+<tr><td>Fix types</td><td class="k"><code>col("ts").cast("timestamp")</code></td><td class="k"><code>CAST(ts AS TIMESTAMP)</code>, <code>try_cast</code> returns NULL instead of failing</td></tr>
+<tr><td>Dedupe</td><td class="k"><code>df.dropDuplicates(["id"])</code>; <code>distinct()</code> for whole rows</td><td class="k"><code>SELECT DISTINCT</code>, or <code>QUALIFY row_number() OVER (...) = 1</code> to keep the latest</td></tr>
+<tr><td>Write</td><td class="k"><code>df.write.mode("overwrite").saveAsTable("c.s.silver")</code></td><td class="k"><code>CREATE OR REPLACE TABLE ... AS SELECT</code></td></tr>
+<tr><td>Upsert</td><td></td><td class="k"><code>MERGE INTO t USING s ON ... WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *</code></td></tr>
+</tbody></table></div>
+<h3>Columns, rows and arrays</h3>
+<ul>
+<li>Add or replace: <code>withColumn("x", expr)</code>. Rename: <code>withColumnRenamed("a","b")</code>. Drop: <code>drop("a")</code>.</li>
+<li>Split: <code>split(col("name"), " ")</code> returns an array; pick with <code>[0]</code> or <code>getItem(0)</code>.</li>
+<li>Filter: <code>filter()</code> and <code>where()</code> are the same.</li>
+<li><code>explode()</code> <span class="k">drops rows whose array is null or empty</span>; <code>explode_outer()</code> keeps them with NULL.</li>
+<li>DataFrames are immutable and lazy: transformations build a plan, actions (<code>count</code>, <code>collect</code>, <code>write</code>) run it.</li>
+</ul>
+</div>
+<div>
+<h3>Joins and unions</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Operation</th><th>Fact</th></tr></thead><tbody>
+<tr><td>Inner, left</td><td class="k"><code>a.join(b, "id", "inner")</code>, <code>"left"</code>. Default join type is inner.</td></tr>
+<tr><td>Multiple keys</td><td class="k"><code>a.join(b, ["id","dt"])</code> keeps one copy of each key column; an expression condition keeps both</td></tr>
+<tr><td>Broadcast</td><td class="k"><code>a.join(broadcast(b), "id")</code> ships the small side to every executor and avoids a shuffle. SQL hint: <code>/*+ BROADCAST(b) */</code></td></tr>
+<tr><td>Cross</td><td class="k"><code>a.crossJoin(b)</code>: rows multiply (m × n)</td></tr>
+<tr><td>DataFrame <code>union</code> / <code>unionAll</code></td><td class="k">Same thing. Matches columns by position and keeps duplicates.</td></tr>
+<tr><td><code>unionByName</code></td><td class="k">Matches by column name; <code>allowMissingColumns=True</code> fills gaps with NULL</td></tr>
+<tr><td>SQL <code>UNION</code> vs <code>UNION ALL</code></td><td class="k"><code>UNION</code> removes duplicates, <code>UNION ALL</code> keeps them</td></tr>
+</tbody></table></div>
+<h3>Aggregates</h3>
+<ul>
+<li><code>df.groupBy("k").agg(count("*"), avg("x"), approx_count_distinct("user"))</code></li>
+<li><code>count("*")</code> counts rows; <code>count("col")</code> <span class="k">skips NULLs</span>.</li>
+<li><code>approx_count_distinct(col, rsd)</code> trades exactness for speed (HyperLogLog); default relative error <span class="k">0.05</span>.</li>
+<li><code>df.describe()</code> gives count, mean, stddev, min, max. <code>df.summary()</code> <span class="k">adds the 25%, 50% and 75% percentiles</span> and lets you pick statistics.</li>
+<li><code>mean</code> and <code>avg</code> are aliases.</li>
+</ul>
+<h3>Tuning parameters named in the guide</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>spark.sql.shuffle.partitions</code></td><td class="k">200 (<code>auto</code> lets Databricks pick)</td><td>Partitions after a shuffle in DataFrame and SQL joins and aggregations</td></tr>
+<tr><td><code>spark.default.parallelism</code></td><td class="k">Total cores on the cluster</td><td>Default partitions for RDD operations, not DataFrame shuffles</td></tr>
+<tr><td><code>spark.sql.autoBroadcastJoinThreshold</code></td><td class="k">10 MB in Apache Spark; <code>-1</code> disables</td><td>Largest table that is broadcast automatically. Databricks' adaptive threshold is 30 MB.</td></tr>
+<tr><td><code>spark.executor.memory</code>, <code>spark.driver.memory</code></td><td class="k">Set by node type</td><td>Fixed when the cluster starts; can't be changed from a running notebook</td></tr>
+</tbody></table></div>
+<ul>
+<li>Adaptive query execution (on by default) switches sort-merge joins to broadcast at run time, coalesces small shuffle partitions, splits skewed partitions <span class="k">in shuffle joins only</span>, and prunes empty relations.</li>
+<li>Skew thresholds: a partition is skewed when it is over <span class="k">5×</span> the median and over <span class="k">256 MB</span>. Target partition size <span class="k">64 MB</span>.</li>
+<li>Change one setting, then re-measure. The guide asks for exactly that habit.</li>
+<li>The 10 MB default is Apache Spark's and was not shown on the Databricks page read for this guide.</li>
+</ul>
+</div>
+<div>
+<h3>Gold objects: which one</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Object</th><th>Stored?</th><th>Refreshed how</th><th>Use when</th></tr></thead><tbody>
+<tr><td>View</td><td class="k">No, runs the query each time</td><td class="k">Always current</td><td class="k">Cheap logic, light data, or access-shaping</td></tr>
+<tr><td>Materialized view</td><td class="k">Yes</td><td class="k">On refresh (manual, schedule, or on update). Incremental when possible, on serverless.</td><td class="k">Aggregations and joins over data that also gets updates and deletes</td></tr>
+<tr><td>Streaming table</td><td class="k">Yes</td><td class="k">Each refresh appends only new source rows, exactly once</td><td class="k">Ingestion and append-only, high-volume or low-latency sources</td></tr>
+<tr><td>Table</td><td class="k">Yes</td><td class="k">Whatever your job writes (CTAS, MERGE, INSERT)</td><td class="k">Full control, custom merge logic</td></tr>
+<tr><td>Temporary view (pipeline)</td><td class="k">No</td><td class="k">On demand</td><td class="k">Intermediate step inside one pipeline; invisible outside it</td></tr>
+</tbody></table></div>
+<ul>
+<li>Materialized view results are <span class="k">as of the last refresh</span>, not live.</li>
+<li><code>CREATE MATERIALIZED VIEW mv TRIGGER ON UPDATE AS SELECT ...</code> or <code>SCHEDULE EVERY 1 hour</code> / <code>SCHEDULE CRON '...'</code>. Manual: <code>REFRESH MATERIALIZED VIEW mv</code>.</li>
+<li>Incremental MV refresh wants <span class="k">row tracking</span> on the Delta sources (<code>delta.enableRowTracking = true</code>). Otherwise it falls back to a full recompute.</li>
+<li>Streaming tables and MVs made in Databricks SQL are each backed by a system-managed <span class="k">serverless pipeline</span>.</li>
+<li>Streaming table definition change does <span class="k">not</span> recompute old rows; use <code>REFRESH STREAMING TABLE t FULL</code> for that (it truncates and reloads, risky for short-retention sources such as Kafka).</li>
+<li>No time travel on materialized views. No identity columns.</li>
+</ul>
+<h3>Declarative pipelines: names</h3>
+<ul>
+<li>The exam guide says <span class="k">Lakeflow Declarative Pipelines</span> in the outline and "Apache Spark Declarative Pipelines" in the training list. The docs title is "Spark Declarative Pipelines on Lakeflow" and the body says "Lakeflow pipelines". All of these are what was <span class="k">Delta Live Tables (DLT)</span>.</li>
+<li>Python module: <code>from pyspark import pipelines as dp</code>. The old <code>import dlt</code> still works.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Dataset</th><th>Python</th><th>SQL</th></tr></thead><tbody>
+<tr><td>Streaming table</td><td class="k"><code>@dp.table</code> returning a streaming DataFrame</td><td class="k"><code>CREATE OR REFRESH STREAMING TABLE t AS SELECT ... FROM STREAM src</code></td></tr>
+<tr><td>Materialized view</td><td class="k"><code>@dp.materialized_view</code> returning a batch DataFrame</td><td class="k"><code>CREATE OR REFRESH MATERIALIZED VIEW mv AS SELECT ...</code></td></tr>
+<tr><td>View</td><td class="k"><code>@dp.temporary_view</code></td><td class="k"><code>CREATE TEMPORARY VIEW</code></td></tr>
+<tr><td>CDC into a table</td><td class="k"><code>dp.create_auto_cdc_flow(...)</code></td><td class="k"><code>CREATE FLOW f AS AUTO CDC INTO t FROM stream(src) KEYS (id) SEQUENCE BY seq STORED AS SCD TYPE 1</code></td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Expectations (data quality in pipelines)</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Action</th><th>SQL</th><th>Python</th><th>Bad rows</th></tr></thead><tbody>
+<tr><td>Warn (default)</td><td><code>CONSTRAINT c EXPECT (x &gt; 0)</code></td><td><code>@dp.expect</code></td><td class="k">Kept in the target, counted in metrics</td></tr>
+<tr><td>Drop</td><td><code>... ON VIOLATION DROP ROW</code></td><td><code>@dp.expect_or_drop</code></td><td class="k">Dropped before the write, count logged</td></tr>
+<tr><td>Fail</td><td><code>... ON VIOLATION FAIL UPDATE</code></td><td><code>@dp.expect_or_fail</code></td><td class="k">Update fails, transaction rolled back, needs manual fix</td></tr>
+</tbody></table></div>
+<ul>
+<li>Group several in Python only: <code>@dp.expect_all({...})</code>, <code>expect_all_or_drop</code>, <code>expect_all_or_fail</code>.</li>
+<li>Metrics show in the pipeline UI and the <span class="k">event log</span>. Fail actions record no metrics.</li>
+<li>Outside pipelines use Delta constraints: <code>NOT NULL</code> and <code>ALTER TABLE t ADD CONSTRAINT c CHECK (x &gt; 0)</code>. A violating write <span class="k">fails the whole transaction</span>.</li>
+</ul>
+<h3>AUTO CDC (was APPLY CHANGES)</h3>
+<ul>
+<li>Create the target streaming table first, then the flow. <code>KEYS</code> identify the row, <code>SEQUENCE BY</code> orders events so <span class="k">out-of-order arrivals are handled</span>.</li>
+<li><code>APPLY AS DELETE WHEN op = 'DELETE'</code>, <code>COLUMNS * EXCEPT (op, seq)</code>.</li>
+<li>SCD type 1 overwrites. SCD type 2 keeps history with <code>__START_AT</code> and <code>__END_AT</code>; current row has <span class="k"><code>__END_AT</code> NULL</span>.</li>
+</ul>
+<h3>Pipeline modes and updates</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Triggered (default)</th><th>Continuous</th></tr></thead><tbody>
+<tr><td>Runs</td><td class="k">Processes what is available, then stops</td><td class="k">Keeps running until stopped</td></tr>
+<tr><td>Compute</td><td class="k">Only during the update</td><td class="k">Always on</td></tr>
+<tr><td>Fits</td><td class="k">Every 10 min, hourly, daily</td><td class="k">Freshness of about 10 s to a few minutes</td></tr>
+<tr><td>Streaming trigger used</td><td class="k">AvailableNow</td><td class="k">Processing time</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Refresh:</b> streaming tables take new rows; MVs update, incrementally if cheaper.</li>
+<li><b>Full refresh:</b> <span class="k">clears streaming table data and checkpoints</span> and reprocesses from source. Block it with <code>pipelines.reset.allowed = false</code>.</li>
+<li>Interactive "Run now" reuses the cluster (default <span class="k">2 hours</span>) and skips retries so errors show fast. Job- or API-triggered updates retry and shut the cluster down right after.</li>
+<li>Limit: <span class="k">1,000 tables per pipeline</span>.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d4"><div class="wrap">
+<div class="dh"><h2>4 · Working with Lakeflow Jobs</h2><span class="w">16%</span><span class="s">Task types and dependencies, control flow, retries, triggers, time-based versus data-driven scheduling. Formerly Databricks Workflows / Jobs.</span></div>
+<div class="grid">
+<div>
+<h3>Task types</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Task</th><th>Runs</th><th>Recommended compute</th></tr></thead><tbody>
+<tr><td>Notebook, Python script, Python wheel, JAR</td><td>Code</td><td class="k">Serverless jobs (or jobs compute)</td></tr>
+<tr><td>SQL (query, file, alert)</td><td>SQL on a warehouse</td><td class="k">Serverless SQL warehouse</td></tr>
+<tr><td>Dashboard</td><td>Refreshes a dashboard, can send a snapshot</td><td class="k">SQL warehouse</td></tr>
+<tr><td>Pipeline</td><td>Triggers a pipeline update</td><td class="k">The pipeline's own compute (serverless pipeline)</td></tr>
+<tr><td>dbt</td><td>dbt commands</td><td class="k">Serverless SQL warehouse</td></tr>
+<tr><td>Spark Submit</td><td>Legacy spark-submit</td><td class="k">Classic jobs compute only; no autoscaling</td></tr>
+<tr><td>Run Job</td><td>Another job as a task</td><td></td></tr>
+<tr><td>If/else, For each</td><td>Control flow</td><td></td></tr>
+</tbody></table></div>
+<ul>
+<li>Tasks form a <span class="k">DAG</span> through <b>Depends on</b>. Tasks with no dependency between them run in parallel.</li>
+<li>A job cluster can be shared by several tasks in the same run to save start-up time.</li>
+<li>If the pipeline is wrapped in a job, leave the pipeline in triggered mode and let the job decide when it runs.</li>
+</ul>
+<h3>Passing values</h3>
+<ul>
+<li>Job parameters: <code>{{job.parameters.env}}</code>, pushed down to every task.</li>
+<li>Task values: set with <code>dbutils.jobs.taskValues.set("k", v)</code>, read with <code>{{tasks.t1.values.k}}</code>.</li>
+<li>Bundle variables are resolved at deploy time; job parameters at run time.</li>
+</ul>
+</div>
+<div>
+<h3>Run if (dependency conditions)</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Run if</th><th>Task runs when</th><th>Otherwise marked</th></tr></thead><tbody>
+<tr><td>All succeeded (default)</td><td class="k">Every dependency ran and succeeded</td><td class="k">Upstream failed</td></tr>
+<tr><td>At least one succeeded</td><td class="k">One or more succeeded</td><td class="k">Upstream failed</td></tr>
+<tr><td>None failed</td><td class="k">Nothing failed and at least one ran</td><td class="k">Upstream failed</td></tr>
+<tr><td>All done</td><td class="k">All finished, any outcome. Use for cleanup.</td><td></td></tr>
+<tr><td>At least one failed</td><td class="k">One or more failed. Use for alert or rollback tasks.</td><td class="k">Excluded</td></tr>
+<tr><td>All failed</td><td class="k">Every dependency failed</td><td class="k">Excluded</td></tr>
+</tbody></table></div>
+<h3>Branching and looping</h3>
+<ul>
+<li><b>If/else condition task:</b> compares two operands with <span class="k"><code>==</code>, <code>!=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code></span>. Operands can be task values, job parameters or dynamic values. Downstream tasks hang off the true or false branch; the branch not taken is Excluded.</li>
+<li><b>For each task:</b> runs <span class="k">exactly one nested task</span> per element of a JSON array, a task value or a job parameter. Reference the element with <code>{{input}}</code> or <code>{{input.key}}</code>.</li>
+<li>For each concurrency default is <span class="k">1</span>. No For each inside a For each. Single iterations can't be repaired.</li>
+</ul>
+<h3>Retries, timeouts, repair</h3>
+<ul>
+<li>Most tasks <span class="k">don't retry by default</span>. Add a retry policy (count and interval). Serverless jobs auto-optimize retries; continuous jobs retry with exponential backoff.</li>
+<li><b>Timeout</b> (under metric thresholds) kills the run and marks it <span class="k">Timed Out</span>. With retries, the timeout applies to each attempt.</li>
+<li><b>Warning</b> duration threshold only raises an event or notification; the run keeps going.</li>
+<li><b>Repair run:</b> re-runs only <span class="k">failed, canceled or skipped tasks and their dependents</span>, using current job settings. Successful tasks are not re-run. Needs a job with two or more tasks. Re-run tasks start from the beginning, so non-idempotent writes can duplicate.</li>
+</ul>
+</div>
+<div>
+<h3>Triggers</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Trigger</th><th>Starts a run when</th><th>Pick it for</th></tr></thead><tbody>
+<tr><td>Scheduled</td><td class="k">The clock says so (simple interval or cron with a time zone)</td><td class="k">Data arrives on a known timetable; downstream SLAs by time</td></tr>
+<tr><td>File arrival</td><td class="k">New files land in a Unity Catalog external location or volume</td><td class="k">Irregular file drops; no compute while nothing arrives</td></tr>
+<tr><td>Table update</td><td class="k">Chosen source tables are updated</td><td class="k">Chaining off upstream tables instead of guessing a time</td></tr>
+<tr><td>Continuous</td><td class="k">The previous run ends, success or failure</td><td class="k">Always-on streaming. Can't be combined with other triggers.</td></tr>
+<tr><td>None (manual)</td><td class="k">Run now, API or an external orchestrator</td><td></td></tr>
+</tbody></table></div>
+<ul>
+<li>Also listed in docs as Beta: model update and job completion triggers.</li>
+<li>File arrival checks roughly <span class="k">every minute</span>. Needs READ on the location and CAN MANAGE on the job.</li>
+<li>Without file events on the external location: at most <span class="k">10,000 files</span> in the watched path and <span class="k">50 jobs</span> per workspace with such triggers. With file events: no file limit.</li>
+<li>Debounce options: <b>minimum time between triggers</b> (cooldown) and <b>wait after last change</b> (wait for a quiet period so a batch of files lands first).</li>
+<li>Default is <span class="k">one active run</span> per job. Extra triggered runs are skipped unless queueing is on or max concurrent runs is raised.</li>
+<li>Pausing a trigger stops new runs; active runs finish.</li>
+<li>Workspace limits: <span class="k">12,000</span> saved jobs, <span class="k">2,000</span> tasks running at once, <span class="k">10,000</span> job creations per hour.</li>
+<li>Not confirmed on the pages read: the cron dialect (older docs say Quartz) and a tasks-per-job limit.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d5"><div class="wrap">
+<div class="dh"><h2>5 · Implementing CI/CD</h2><span class="w">10%</span><span class="s">Git folders, Declarative Automation Bundles (formerly Databricks Asset Bundles), the Databricks CLI</span></div>
+<div class="grid">
+<div>
+<h3>Git folders (formerly Repos)</h3>
+<div class="tw"><table class="stack"><thead><tr><th>In the workspace UI</th><th>Not in the workspace UI</th></tr></thead><tbody>
+<tr><td class="k">Clone, create branch, switch branch, commit and push, pull, merge, rebase, reset, resolve conflicts, sparse checkout</td><td class="k">Opening and approving a pull request: do that in the Git provider</td></tr>
+</tbody></table></div>
+<ul>
+<li>Commit and push happen together (<b>Commit &amp; Push</b>); a commit message is required.</li>
+<li>Reset in the UI equals <code>git reset --hard</code> plus a force push. Rebase also force-pushes.</li>
+<li>Each developer should have <span class="k">their own Git folder and their own branch</span>. Two people sharing one folder switch branches under each other.</li>
+<li>Limits: working branch <span class="k">1,000 MB</span>, <span class="k">20,000</span> files.</li>
+<li>Typical flow: feature branch in a personal Git folder, push, pull request at the provider, merge, CI deploys a bundle to test then prod.</li>
+</ul>
+<h3>Bundle anatomy</h3>
+<ul>
+<li>A bundle is source files plus YAML that declares resources (jobs, pipelines, dashboards, and more). Root file: <span class="k"><code>databricks.yml</code></span>.</li>
+<li>Top-level mappings: <code>bundle</code>, <code>include</code>, <code>variables</code>, <code>workspace</code>, <code>artifacts</code>, <code>resources</code>, <code>targets</code>, <code>sync</code>, <code>permissions</code>, <code>run_as</code>.</li>
+<li><code>targets</code> holds per-environment overrides (dev, test, prod): workspace host, variables, resource settings. Same code, different target.</li>
+</ul>
+</div>
+<div>
+<h3>CLI commands</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Command</th><th>Does</th></tr></thead><tbody>
+<tr><td><code>databricks bundle init</code></td><td class="k">Scaffolds a bundle from a template</td></tr>
+<tr><td><code>databricks bundle validate</code></td><td class="k">Checks the configuration; <code>--output json</code> shows resolved values</td></tr>
+<tr><td><code>databricks bundle deploy -t prod</code></td><td class="k">Uploads files and creates or updates the resources in the target</td></tr>
+<tr><td><code>databricks bundle run -t dev my_job</code></td><td class="k">Runs a deployed job or pipeline</td></tr>
+<tr><td><code>databricks bundle generate</code></td><td class="k">Writes YAML for a resource that already exists in the workspace</td></tr>
+<tr><td><code>databricks bundle deployment bind</code></td><td class="k">Links that YAML to the existing resource so deploys update it</td></tr>
+<tr><td><code>databricks bundle destroy</code></td><td class="k">Deletes what the bundle deployed</td></tr>
+</tbody></table></div>
+<h3>Variables</h3>
+<ul>
+<li>Declare under <code>variables:</code> with <code>description</code> and <code>default</code>. Use as <code>${var.name}</code>.</li>
+<li>Built-in substitutions: <code>${bundle.target}</code>, <code>${bundle.name}</code>, <code>${workspace.current_user.userName}</code>, <code>${resources.jobs.my_job.id}</code>.</li>
+<li><code>lookup</code> resolves a name to an ID (cluster, warehouse, service principal and others).</li>
+<li>Precedence, highest first:</li>
+</ul>
+<ol>
+<li class="k"><code>--var="name=value"</code> on the command</li>
+<li class="k">Environment variable <code>BUNDLE_VAR_name</code></li>
+<li class="k"><code>.databricks/bundle/&lt;target&gt;/variable-overrides.json</code></li>
+<li class="k"><code>variables</code> under the target</li>
+<li class="k">Top-level <code>default</code></li>
+</ol>
+<ul>
+<li>Secrets: never in YAML. Pass through <code>BUNDLE_VAR_</code> from the CI system's secret store.</li>
+</ul>
+</div>
+<div>
+<h3>Deployment modes</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th><code>mode: development</code></th><th><code>mode: production</code></th></tr></thead><tbody>
+<tr><td>Resource names</td><td class="k">Prefixed <code>[dev &lt;username&gt;]</code>, tagged dev</td><td class="k">As declared</td></tr>
+<tr><td>Schedules and triggers</td><td class="k">Paused</td><td class="k">Active</td></tr>
+<tr><td>Concurrent runs</td><td class="k">Allowed</td><td class="k">As declared</td></tr>
+<tr><td>Pipelines</td><td class="k"><code>development: true</code></td><td class="k">Must be <code>development: false</code></td></tr>
+<tr><td>Cluster override (<code>--cluster-id</code>)</td><td class="k">Allowed</td><td class="k">Refused</td></tr>
+<tr><td>Deployment lock</td><td class="k">Off</td><td class="k">On</td></tr>
+<tr><td>Checks</td><td></td><td class="k">Git branch must match the target's <code>git.branch</code>; without a service principal <code>run_as</code>, paths can't be user-specific and <code>run_as</code> plus <code>permissions</code> must be set</td></tr>
+</tbody></table></div>
+<ul>
+<li>Production should run as a <span class="k">service principal</span>.</li>
+<li>Presets (<code>name_prefix</code>, <code>trigger_pause_status</code>, <code>tags</code>...) tune a mode; an explicit setting on a resource wins over a preset.</li>
+<li>Bundles deploy what is in your working copy. The Git history is the version history; the CI pipeline runs <code>validate</code> then <code>deploy</code>.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d6"><div class="wrap">
+<div class="dh"><h2>6 · Troubleshooting, monitoring and optimization</h2><span class="w">10%</span><span class="s">Jobs run history, task graph, Spark UI stage metrics, liquid clustering, predictive optimization, cluster failures</span></div>
+<div class="grid">
+<div>
+<h3>Reading the Lakeflow Jobs UI</h3>
+<ul>
+<li><b>Runs tab:</b> history of runs with duration; the matrix view shows each task's status per run, which is how you spot a task that started failing or slowing down.</li>
+<li>Compare the current run's duration with earlier runs to see a trend before it becomes a failure.</li>
+<li><b>Task graph:</b> a red task with grey <span class="k">Upstream failed</span> tasks behind it is the blocker. Fix the first failure, then repair.</li>
+<li>Run duration covers the first start through the last repair.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Status</th><th>Means</th></tr></thead><tbody>
+<tr><td>Timed Out</td><td class="k">Hit the task or job timeout threshold. Raise the timeout or make the task faster.</td></tr>
+<tr><td>Upstream failed</td><td class="k">A dependency failed, so this never ran</td></tr>
+<tr><td>Excluded</td><td class="k">Skipped by design: untaken if/else branch or unmet "failed" condition</td></tr>
+<tr><td>Skipped (run)</td><td class="k">A triggered run that didn't start because max concurrent runs was reached and queueing is off</td></tr>
+</tbody></table></div>
+<h3>Spark UI symptoms</h3>
+<div class="tw"><table class="stack"><thead><tr><th>You see</th><th>Cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td>One task far slower, max shuffle read many times the median</td><td class="k">Data skew</td><td class="k">Salt the key, broadcast the small side, filter the hot key; AQE fixes skew in shuffle joins only, not in groupBy</td></tr>
+<tr><td>Large shuffle read/write on a join stage</td><td class="k">Shuffle-heavy wide transformation</td><td class="k">Broadcast join, filter earlier, cluster on the join key</td></tr>
+<tr><td>Spill (memory) and spill (disk) columns filled</td><td class="k">Partitions too big for executor memory</td><td class="k">More shuffle partitions, bigger memory per core, fix skew</td></tr>
+<tr><td>Thousands of tiny tasks</td><td class="k">Too many small files or partitions</td><td class="k"><code>OPTIMIZE</code>, fewer shuffle partitions, let AQE coalesce</td></tr>
+<tr><td>Scan reads nearly every file</td><td class="k">No data skipping</td><td class="k">Liquid clustering on the filter columns</td></tr>
+</tbody></table></div>
+<p>Adding executors does not help one skewed task: it still runs alone.</p>
+</div>
+<div>
+<h3>Liquid clustering</h3>
+<ul>
+<li><code>CREATE TABLE t (...) CLUSTER BY (col1, col2)</code>; change with <code>ALTER TABLE t CLUSTER BY (col3)</code>; remove with <code>CLUSTER BY NONE</code>.</li>
+<li>Up to <span class="k">4</span> clustering keys. Keys must have statistics (Delta collects stats on the <span class="k">first 32 columns</span>).</li>
+<li><span class="k">Not compatible with partitioning or <code>ZORDER</code></span> on the same table.</li>
+<li>Changing keys rewrites nothing at once; new writes and later <code>OPTIMIZE</code> use the new keys. <code>OPTIMIZE t FULL</code> reclusters existing data.</li>
+<li><code>OPTIMIZE</code> on a clustered table is incremental. Some writes also cluster on write above a size threshold.</li>
+<li>Recommended for <span class="k">all new tables</span>, including streaming tables and materialized views. Strong fit: high-cardinality filters, skew, fast growth, changing query patterns, concurrent writers.</li>
+<li><b>Automatic liquid clustering:</b> Databricks picks keys from the query workload. Needs predictive optimization and a managed table. Usual spelling is <code>CLUSTER BY AUTO</code>; the clustering page read for this guide describes the feature but doesn't show that keyword.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Liquid clustering</th><th>Z-order</th><th>Partitioning</th></tr></thead><tbody>
+<tr><td>Declared</td><td class="k"><code>CLUSTER BY</code> on the table</td><td class="k"><code>OPTIMIZE t ZORDER BY (c)</code> each time</td><td class="k"><code>PARTITIONED BY</code> at creation</td></tr>
+<tr><td>Change keys</td><td class="k">Any time, no rewrite</td><td class="k">Re-run, rewrites</td><td class="k">Rewrite the table</td></tr>
+<tr><td>Incremental</td><td class="k">Yes</td><td class="k">No</td><td></td></tr>
+<tr><td>Status</td><td class="k">Recommended</td><td class="k">Legacy; ignored by predictive optimization</td><td class="k">Only for special cases</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Predictive optimization</h3>
+<ul>
+<li>Runs <span class="k"><code>OPTIMIZE</code>, <code>VACUUM</code> and <code>ANALYZE</code></span> for you, when it judges them worth it.</li>
+<li>Only for <span class="k">Unity Catalog managed tables</span>. Not external tables.</li>
+<li>Enabled by default; inherited account → catalog → schema → table. <code>ALTER SCHEMA s { ENABLE | DISABLE | INHERIT } PREDICTIVE OPTIMIZATION</code>.</li>
+<li>Runs on <span class="k">serverless jobs compute</span> and is billed that way.</li>
+<li>History: <code>system.storage.predictive_optimization_operations_history</code>.</li>
+<li>Its <code>VACUUM</code> honours <code>delta.deletedFileRetentionDuration</code> (7 days). Raise the property first if you need longer time travel.</li>
+<li>Does <span class="k">not</span> run <code>ZORDER</code>.</li>
+</ul>
+<h3>OPTIMIZE and deletion vectors</h3>
+<ul>
+<li><code>OPTIMIZE t</code> compacts small files (bin-packing). It is <span class="k">idempotent</span>: a second run does nothing.</li>
+<li><b>Deletion vectors:</b> <code>DELETE</code>, <code>UPDATE</code> and <code>MERGE</code> mark rows as removed in a side file instead of rewriting the Parquet file. Faster writes; readers apply the marks.</li>
+<li>Property <code>delta.enableDeletionVectors</code>. A workspace setting can auto-enable them on new tables; liquid-clustered tables get them by default.</li>
+<li>Rows are physically removed by <code>OPTIMIZE</code> or <code>REORG TABLE t APPLY (PURGE)</code>, and the old files by a later <code>VACUUM</code>.</li>
+</ul>
+<h3>Cluster and memory problems</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Problem</th><th>Usual cause</th><th>Look at or do</th></tr></thead><tbody>
+<tr><td>Cluster won't start</td><td class="k">Cloud quota or capacity, bad init script, policy or permission, network setup</td><td class="k">Compute event log and the termination reason</td></tr>
+<tr><td>Library conflict</td><td class="k">Cluster library and notebook <code>%pip</code> install pin different versions, or a library clashes with the runtime</td><td class="k">Pin versions, prefer notebook-scoped or environment libraries, restart Python</td></tr>
+<tr><td>Driver out of memory</td><td class="k"><code>collect()</code> or <code>toPandas()</code> on big data, huge broadcast</td><td class="k">Keep work distributed; write results to a table</td></tr>
+<tr><td>Executor out of memory</td><td class="k">Skewed or oversized partitions, large explode, big UDF batches</td><td class="k">More partitions, fix skew, bigger nodes</td></tr>
+</tbody></table></div>
+<p>This last table is general Spark practice written for this guide, not a list taken from one docs page.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="d7"><div class="wrap">
+<div class="dh"><h2>7 · Governance and security</h2><span class="w">15%</span><span class="s">Managed and external tables, GRANT and REVOKE, row filters, column masks, ABAC policies, plus sharing and lineage</span></div>
+<div class="grid">
+<div>
+<h3>Unity Catalog object model</h3>
+<ul>
+<li>Metastore → catalog → schema → table, view, volume, function, model.</li>
+<li>Directly under the metastore: <span class="k">storage credentials, external locations, connections, shares</span> (plus recipients and providers).</li>
+<li>Storage credential = cloud identity. External location = a path plus the credential that can reach it.</li>
+<li>Principals: <span class="k">users, groups, service principals</span>.</li>
+<li>Limits: 1,000 catalogs per metastore, 10,000 schemas per catalog, 10,000 tables per schema (raisable).</li>
+</ul>
+<h3>Managed vs external tables</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Managed</th><th>External</th></tr></thead><tbody>
+<tr><td>Create</td><td class="k"><code>CREATE TABLE c.s.t (...)</code></td><td class="k">Same plus <code>LOCATION 's3://...'</code></td></tr>
+<tr><td>Data lives</td><td class="k">In the managed storage of the schema or catalog</td><td class="k">At your path, inside a registered external location</td></tr>
+<tr><td>Formats</td><td class="k">Delta (default) or Iceberg</td><td class="k">Delta, CSV, JSON, Avro, Parquet, ORC, text</td></tr>
+<tr><td><code>DROP TABLE</code></td><td class="k">Files deleted after the recovery period (7 days by default)</td><td class="k">Metadata removed, files stay</td></tr>
+<tr><td><code>UNDROP TABLE</code></td><td class="k">Within 7 days by default</td><td class="k">Also supported</td></tr>
+<tr><td>Predictive optimization, automatic clustering</td><td class="k">Yes</td><td class="k">No</td></tr>
+<tr><td>Extra privilege to create</td><td></td><td class="k"><code>CREATE EXTERNAL TABLE</code> on the external location</td></tr>
+<tr><td>Use when</td><td class="k">Default for everything</td><td class="k">Non-Delta formats or other engines must read the files directly</td></tr>
+</tbody></table></div>
+<ul>
+<li>The drop recovery period can be set per catalog or schema: 0, or 7 to 30 days.</li>
+<li>Other engines reading external files directly bypass Unity Catalog privileges.</li>
+</ul>
+<h3>Converting between them</h3>
+<ul>
+<li>External → managed: <span class="k"><code>ALTER TABLE c.s.t SET MANAGED</code></span> (runtime 17.3 LTS+ or serverless; owner or MANAGE). Data is copied while readers and writers keep going; streams must be restarted.</li>
+<li>Roll back: <span class="k"><code>ALTER TABLE c.s.t UNSET MANAGED</code></span> within <span class="k">14 days</span>. The original external files are kept for that window.</li>
+<li>Older ways: CTAS or <code>DEEP CLONE</code> into a new table. Databricks prefers <code>SET MANAGED</code> (less downtime, rollback).</li>
+<li>No general managed → external command was found in the docs, only the rollback above.</li>
+</ul>
+</div>
+<div>
+<h3>Privileges</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Privilege</th><th>Allows</th></tr></thead><tbody>
+<tr><td><code>USE CATALOG</code>, <code>USE SCHEMA</code></td><td class="k">Passing through the container. No data access alone, but required on top of anything below.</td></tr>
+<tr><td><code>SELECT</code></td><td class="k">Read a table or view</td></tr>
+<tr><td><code>MODIFY</code></td><td class="k">Insert, update, delete</td></tr>
+<tr><td><code>CREATE TABLE</code>, <code>CREATE SCHEMA</code></td><td class="k">Create inside a schema or catalog</td></tr>
+<tr><td><code>BROWSE</code></td><td class="k">See that objects exist and read metadata, without USE privileges</td></tr>
+<tr><td><code>MANAGE</code></td><td class="k">Grant, revoke, rename, drop, transfer ownership without being owner. Does not itself include SELECT.</td></tr>
+<tr><td><code>EXECUTE</code></td><td class="k">Call a function or load a model</td></tr>
+<tr><td><code>READ VOLUME</code>, <code>WRITE VOLUME</code></td><td class="k">Files in a volume</td></tr>
+<tr><td><code>READ FILES</code>, <code>WRITE FILES</code></td><td class="k">Raw paths in an external location (prefer volumes)</td></tr>
+<tr><td><code>ALL PRIVILEGES</code></td><td class="k">Everything on the object and children except MANAGE and the external-use privileges</td></tr>
+</tbody></table></div>
+<ul>
+<li>To query a table you need <span class="k"><code>USE CATALOG</code> + <code>USE SCHEMA</code> + <code>SELECT</code></span>.</li>
+<li>Privileges <span class="k">inherit downward</span>: <code>SELECT</code> on a schema covers every current and future table in it.</li>
+<li><code>GRANT SELECT ON TABLE c.s.t TO `analysts`</code><br><code>REVOKE SELECT ON TABLE c.s.t FROM `analysts`</code><br><code>SHOW GRANTS `analysts` ON SCHEMA c.s</code></li>
+<li><code>REVOKE</code> succeeds even if nothing was granted.</li>
+<li>Who can grant: the owner, the owner of the parent catalog or schema, anyone with MANAGE, a metastore admin.</li>
+<li>Ownership: <code>ALTER TABLE t OWNER TO `group`</code>. Owners hold all privileges on the object.</li>
+<li>Grant to groups rather than to individual users.</li>
+<li><b>DENY:</b> the exam guide lists GRANT, REVOKE and DENY. The SQL reference says the <code>DENY</code> statement <span class="k">applies only to the legacy <code>hive_metastore</code> catalog and is not supported by Unity Catalog</span>. Unity Catalog has no deny-wins rule for ordinary privileges; access is the union of grants. A separate ABAC DENY policy type exists in Beta. Expect DENY as a distractor on Unity Catalog questions.</li>
+</ul>
+</div>
+<div>
+<h3>Row filters and column masks</h3>
+<ul>
+<li>Both are SQL UDFs attached to a table.</li>
+<li>Row filter: <code>ALTER TABLE t SET ROW FILTER f ON (region)</code>. The function returns a boolean; TRUE rows are visible.</li>
+<li>Column mask: <code>ALTER TABLE t ALTER COLUMN ssn SET MASK m</code>. One mask per column; return type must match or cast to the column type.</li>
+<li>Typical body: <code>CASE WHEN is_account_group_member('finance') THEN ssn ELSE '***' END</code>.</li>
+<li>Limits: not on views, no time travel on such tables, no deep or shallow clone, can't be shared through Delta Sharing.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Approach</th><th>Scope</th><th>Choose when</th></tr></thead><tbody>
+<tr><td>ABAC policy</td><td class="k">Catalog, schema or table. Applies by governed tag to every matching table.</td><td class="k">One rule across many tables, set centrally; table owners can't override it</td></tr>
+<tr><td>Table-level filter or mask</td><td class="k">One table or one column, managed by the table owner</td><td class="k">Logic specific to one table</td></tr>
+<tr><td>Dynamic view</td><td class="k">A view over base tables using group functions</td><td class="k">Sharing a curated or joined shape to people with no access to the base tables</td></tr>
+</tbody></table></div>
+<ul>
+<li>ABAC pieces: <span class="k">governed tags</span> on data, a UDF with the logic, and a policy made with <code>CREATE POLICY</code> by an owner or a MANAGE holder. Databricks recommends ABAC for consistent masking and filtering at scale. Full <code>CREATE POLICY</code> syntax is not reproduced here because it was not on the pages read.</li>
+</ul>
+<h3>Volumes</h3>
+<ul>
+<li>Governance for <span class="k">files</span> (non-tabular data). Path: <code>/Volumes/&lt;catalog&gt;/&lt;schema&gt;/&lt;volume&gt;/&lt;path&gt;</code>.</li>
+<li>Managed volume: Unity Catalog storage, files removed on drop. External volume: your path, files stay on drop.</li>
+<li>You can't register files inside a volume as a table.</li>
+<li>Good for landing zones, Auto Loader sources, checkpoints, wheels and JARs.</li>
+</ul>
+<h3>Lineage, sharing, federation</h3>
+<ul>
+<li><b>Lineage:</b> captured automatically at <span class="k">table and column level</span>, across all workspaces on the metastore. Query it in <code>system.access.table_lineage</code> and <code>column_lineage</code> (rolling <span class="k">395 days</span>). Needs BROWSE on the catalog to view. Lost on rename.</li>
+<li><b>Delta Sharing</b> (current docs call the protocol <span class="k">OpenSharing</span>): share → recipient, read-only, <span class="k">no copy</span>. Databricks-to-Databricks needs no token and can also share volumes, models and notebooks. Open sharing works with any platform using a bearer token or OIDC. Works across clouds and regions; the provider may pay egress.</li>
+<li><b>Lakehouse Federation:</b> connection + <span class="k">foreign catalog</span>, read-only, with pushdown. Query federation pushes SQL to the source over JDBC (Snowflake, PostgreSQL, BigQuery and others). Catalog federation reads the other catalog's files directly on Databricks compute.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="sf"><div class="wrap">
+<div class="dh"><h2>Coming from Snowflake</h2><span class="s">Same ideas, different defaults. The third column is where Snowflake habits give the wrong answer.</span></div>
+<div class="tw"><table class="stack"><thead><tr><th>Snowflake</th><th>Databricks</th><th>Difference that trips people up</th></tr></thead><tbody>
+<tr><td>Account → database → schema → table</td><td class="k">Metastore → catalog → schema → table</td><td class="k">"Catalog" is the database level. A metastore spans workspaces in a region. Volumes, functions and models share the same three-level name.</td></tr>
+<tr><td>Time Travel (1 day default, up to 90) plus 7-day Fail-safe</td><td class="k">Delta time travel plus <code>VACUUM</code></td><td class="k">No Fail-safe. Default reach is about 7 days (file retention), log history 30 days. Once <code>VACUUM</code> removes files they are gone. Retention is a table property, not an edition feature.</td></tr>
+<tr><td><code>AT | BEFORE (TIMESTAMP | OFFSET | STATEMENT)</code></td><td class="k"><code>VERSION AS OF n</code>, <code>TIMESTAMP AS OF ts</code></td><td class="k">Versions are integer commit numbers from <code>DESCRIBE HISTORY</code>. Recover with <code>RESTORE TABLE</code>, not a clone-and-swap.</td></tr>
+<tr><td><code>UNDROP TABLE</code> within Time Travel</td><td class="k"><code>UNDROP TABLE</code> within 7 days by default</td><td class="k">Dropping an external table never deletes files. Dropping a managed table does, after the recovery period.</td></tr>
+<tr><td>Zero-copy clone</td><td class="k"><code>SHALLOW CLONE</code> (metadata, shares files) and <code>DEEP CLONE</code> (copies data)</td><td class="k">A shallow clone depends on the source files; vacuuming the source can break it. Deep clone is a real copy.</td></tr>
+<tr><td>Virtual warehouse (XS to 6XL, 60 s minimum)</td><td class="k">SQL warehouse for SQL; clusters or serverless compute for Spark code</td><td class="k">Two compute families. Python and Scala jobs don't run on a SQL warehouse. Pro and classic warehouses take minutes to start and default to a 45-minute auto stop.</td></tr>
+<tr><td>Multi-cluster warehouse</td><td class="k">SQL warehouse scaling (min and max clusters)</td><td class="k">Same scale-out idea: about 10 concurrent queries per cluster. Not an edition-gated feature.</td></tr>
+<tr><td>Micro-partitions, automatic</td><td class="k">Parquet files you can see in your bucket</td><td class="k">File layout is your concern unless the table is managed with predictive optimization. Small files are fixed with <code>OPTIMIZE</code>.</td></tr>
+<tr><td>Clustering key + automatic clustering</td><td class="k">Liquid clustering (<code>CLUSTER BY</code>), up to 4 keys</td><td class="k">Clustering happens on <code>OPTIMIZE</code> (or predictive optimization), not as an always-on background service for every table. Don't mix with partitioning or Z-order.</td></tr>
+<tr><td>Search optimization, query acceleration</td><td class="k">No one-to-one feature</td><td class="k">Data skipping, liquid clustering, Photon and predictive IO cover the ground. Don't look for an equivalent switch in the answers.</td></tr>
+<tr><td>Result cache (24 h), warehouse cache</td><td class="k">Query result cache and disk cache on SQL warehouses</td><td class="k">Not a tested number set on this exam the way it is on SnowPro.</td></tr>
+<tr><td>Stages (<code>@~</code>, <code>@%t</code>, named, external)</td><td class="k">Volumes and external locations</td><td class="k">No per-user or per-table stage. A volume is a governed folder with its own privileges.</td></tr>
+<tr><td><code>COPY INTO</code> with 64-day load metadata</td><td class="k"><code>COPY INTO</code></td><td class="k">Also idempotent, but no <code>ON_ERROR</code> or <code>VALIDATION_MODE</code> habits to lean on, and Databricks steers you to streaming tables instead.</td></tr>
+<tr><td>Snowpipe (auto-ingest)</td><td class="k">Auto Loader, or a streaming table over <code>read_files</code></td><td class="k">Auto Loader is a streaming source you run on your compute with a checkpoint, not a pipe object. Schema drift handling and <code>_rescued_data</code> are built in.</td></tr>
+<tr><td>Snowpipe Streaming, Kafka connector</td><td class="k">Structured Streaming from Kafka into a streaming table</td><td class="k">You own trigger, checkpoint and watermark choices.</td></tr>
+<tr><td>Openflow, partner ELT</td><td class="k">Lakeflow Connect managed connectors</td><td class="k">Managed connectors land in streaming tables, on serverless, under Unity Catalog.</td></tr>
+<tr><td>Streams (offset, consumed by DML)</td><td class="k">Change data feed, or just <code>readStream</code> on a Delta table</td><td class="k">CDF has no consume-on-read offset. The reader tracks its own position in a checkpoint, so many readers are independent. An update shows as <code>update_preimage</code> + <code>update_postimage</code>, not DELETE + INSERT.</td></tr>
+<tr><td>Tasks and task graphs</td><td class="k">Lakeflow Jobs</td><td class="k">Tasks are notebooks, SQL, pipelines and more, each with its own compute. Jobs aren't schema objects and aren't created suspended. File arrival and table update triggers replace <code>SYSTEM$STREAM_HAS_DATA</code>.</td></tr>
+<tr><td>Dynamic tables with <code>TARGET_LAG</code></td><td class="k">Materialized views and streaming tables (declarative pipelines)</td><td class="k">No target lag: refresh is by schedule, on update, or a continuous pipeline. You choose MV (recompute or incremental) versus streaming table (append-only, exactly once).</td></tr>
+<tr><td>Materialized view (single table, always current)</td><td class="k">Materialized view</td><td class="k">Databricks MVs allow joins and aggregations but are only as fresh as the last refresh.</td></tr>
+<tr><td>Stored procedures plus tasks for ELT</td><td class="k">Notebooks or pipelines orchestrated by jobs</td><td class="k">Transformation logic usually lives in PySpark or SQL files in Git, not in database objects.</td></tr>
+<tr><td>VARIANT, <code>:</code> paths, <code>LATERAL FLATTEN</code></td><td class="k">VARIANT, <code>:</code> paths, <code>explode()</code></td><td class="k">Path syntax is close. Arrays are exploded with a function, and typed structs and arrays are first-class.</td></tr>
+<tr><td>RBAC: roles, role hierarchy, <code>USE ROLE</code></td><td class="k">Privileges granted to users, groups and service principals</td><td class="k">No roles and no active-role switch. All of your group memberships apply at once. Inheritance runs down the object tree (catalog → schema → table), not up a role tree.</td></tr>
+<tr><td><code>USAGE</code> on database and schema</td><td class="k"><code>USE CATALOG</code>, <code>USE SCHEMA</code></td><td class="k">Same gatekeeper idea, different words.</td></tr>
+<tr><td>Future grants</td><td class="k">Grant on the schema or catalog</td><td class="k">A schema-level <code>SELECT</code> already covers future tables. No <code>ON FUTURE</code> syntax.</td></tr>
+<tr><td>ACCOUNTADMIN, SECURITYADMIN, SYSADMIN</td><td class="k">Account admin, metastore admin, workspace admin</td><td class="k">Admin roles are assignments, not roles you assume in a session.</td></tr>
+<tr><td>Masking policy, row access policy, tag-based masking</td><td class="k">Column mask, row filter, ABAC policy on governed tags</td><td class="k">Masks and filters are plain SQL UDFs attached with <code>ALTER TABLE</code>. ABAC is the tag-driven version.</td></tr>
+<tr><td>Secure Data Sharing, listings, reader accounts</td><td class="k">Delta Sharing (OpenSharing), Marketplace</td><td class="k">An open protocol: recipients need not be on Databricks, and shares cross regions and clouds without a listing. No reader accounts.</td></tr>
+<tr><td>External tables, catalog-linked Iceberg</td><td class="k">External tables, Lakehouse Federation foreign catalogs</td><td class="k">Federation can query Snowflake itself in place, read-only.</td></tr>
+<tr><td>Resource monitors</td><td class="k">Budgets, budget policies, system billing tables</td><td class="k">No hard-suspend monitor to memorise for this exam.</td></tr>
+<tr><td>ACCOUNT_USAGE views</td><td class="k"><code>system</code> catalog tables (billing, access, lineage, storage)</td><td class="k">Lineage is built in and automatic.</td></tr>
+<tr><td>Editions gate features</td><td class="k">Features mostly depend on Unity Catalog, serverless, and managed versus external</td><td class="k">"Which edition" questions become "does this need a managed table / serverless / Unity Catalog".</td></tr>
+</tbody></table></div>
+<p class="note">Snowflake-side facts are from Snowflake's documentation as summarised on the sibling SnowPro Core page. Clone behaviour and budgets on the Databricks side are from general product knowledge and were not re-read for this guide.</p>
+</div></section>
+
+<section class="band" id="traps"><div class="wrap">
+<div class="dh"><h2>Common traps</h2><span class="s">Most wrong answers are real features that solve a different problem, or the old name for the right one</span></div>
+<div class="trap">
+<div><b>Old names in the options</b>DLT = Lakeflow Declarative Pipelines. Workflows = Lakeflow Jobs. Repos = Git folders. Asset Bundles = Declarative Automation Bundles. Shared / Single user = Standard / Dedicated. The current name is the safer pick when both appear.</div>
+<div><b>VACUUM vs log retention</b>VACUUM removes data files (7-day default). It does not delete the log (30 days). Time travel needs both, so the short one wins.</div>
+<div><b>DENY in Unity Catalog</b>The DENY statement is Hive-metastore only. For "only one group sees the full value", the answer is a column mask or ABAC policy, not a column-level DENY.</div>
+<div><b>USE CATALOG and USE SCHEMA</b>SELECT on a table is useless without both. ALL PRIVILEGES still doesn't include MANAGE.</div>
+<div><b>Dropping tables</b>Managed: files go after the recovery period. External: files stay. Converting external to managed is <code>SET MANAGED</code>; undo is <code>UNSET MANAGED</code> within 14 days, not RESTORE.</div>
+<div><b>Streaming table vs materialized view</b>Append-only source and exactly-once ingestion means streaming table. Aggregations or sources with updates and deletes means materialized view. A plain view stores nothing.</div>
+<div><b>Expectation defaults</b>With no ON VIOLATION clause the bad rows are kept and only counted. DROP ROW removes them. FAIL UPDATE stops the update.</div>
+<div><b>addNewColumns fails first</b>Auto Loader's default evolution mode stops the stream on a new column, then picks it up on restart. "Never fail, keep the data" is <code>rescue</code>.</div>
+<div><b>availableNow vs once</b>Once is deprecated. AvailableNow is the incremental batch answer and the only sensible trigger on serverless.</div>
+<div><b>File arrival vs short schedule</b>Irregular drops with no idle cost means a file arrival trigger. A 5-minute schedule starts compute even when nothing arrived. Continuous keeps compute on all day.</div>
+<div><b>Timeout vs warning threshold</b>"Timed Out" comes from the timeout setting. The warning threshold only notifies.</div>
+<div><b>Repair vs rerun</b>Repair runs only the failed and skipped tasks and what depends on them. It doesn't redo successful tasks.</div>
+<div><b>All-purpose for production</b>Scheduled jobs belong on serverless or jobs compute. All-purpose compute is for interactive work.</div>
+<div><b>Many SQL users at once</b>A serverless SQL warehouse with scaling, not a bigger all-purpose cluster.</div>
+<div><b>Skew and AQE</b>AQE splits skewed partitions in shuffle joins only. A skewed groupBy needs salting. More executors don't help one giant task.</div>
+<div><b>Liquid clustering vs Z-order vs partitions</b>They don't combine. For a new table the expected answer is liquid clustering; predictive optimization ignores Z-order.</div>
+<div><b>Predictive optimization scope</b>Managed tables only. External tables still need your own OPTIMIZE and VACUUM.</div>
+<div><b>Pull requests</b>You branch, commit and push in the Git folder. The pull request is opened in the Git provider.</div>
+<div><b>Bundle secrets and variables</b>Secrets come in through <code>BUNDLE_VAR_</code> environment variables, never YAML. <code>--var</code> beats the environment, which beats target values, which beat defaults.</div>
+<div><b>Development mode side effects</b>Schedules are paused and names get a <code>[dev user]</code> prefix. A job that "didn't run on schedule" after a dev deploy is working as designed.</div>
+<div><b>union is positional</b>DataFrame <code>union</code> matches by column position and keeps duplicates. Use <code>unionByName</code> when column order differs.</div>
+<div><b>Federation is not ingestion</b>Lakehouse Federation is read-only query in place. For volume and low latency, ingest with Lakeflow Connect.</div>
+<div><b>Read the stem for the constraint</b>"Least operational overhead" points to serverless and managed features. "Other engines read the files" points to external tables. "SQL only" points to streaming tables or COPY INTO.</div>
+</div>
+</div></section>
+
+<section class="band" id="nums"><div class="wrap">
+<div class="dh"><h2>Numbers to memorise</h2><span class="s">Every number from this page, grouped by feature. Quiz mode blurs them too.</span></div>
+<div class="grid">
+<div>
+<h3>Exam</h3>
+<div class="tw"><table><tbody>
+<tr><td>Scored questions</td><td class="k">45 (plus up to 10 unscored)</td></tr>
+<tr><td>Time</td><td class="k">90 minutes</td></tr>
+<tr><td>Fee</td><td class="k">$200</td></tr>
+<tr><td>Validity</td><td class="k">2 years</td></tr>
+<tr><td>Retake wait</td><td class="k">14 days, full fee each time</td></tr>
+<tr><td>Domain weights, in guide order</td><td class="k">6 / 21 / 22 / 16 / 10 / 10 / 15%</td></tr>
+<tr><td>Passing score</td><td class="k">Not published</td></tr>
+</tbody></table></div>
+<h3>Delta Lake</h3>
+<div class="tw"><table><tbody>
+<tr><td>Deleted file retention (VACUUM)</td><td class="k">7 days</td></tr>
+<tr><td>Log retention (history)</td><td class="k">30 days</td></tr>
+<tr><td>Dropped managed table recovery</td><td class="k">7 days default, 7–30 configurable</td></tr>
+<tr><td>SET MANAGED rollback window</td><td class="k">14 days</td></tr>
+<tr><td>Liquid clustering keys</td><td class="k">Up to 4</td></tr>
+<tr><td>Columns with stats by default</td><td class="k">First 32</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Compute</h3>
+<div class="tw"><table><tbody>
+<tr><td>Serverless SQL warehouse start</td><td class="k">2–6 seconds</td></tr>
+<tr><td>Pro or classic warehouse start</td><td class="k">About 4 minutes</td></tr>
+<tr><td>Auto stop, serverless</td><td class="k">10 min default, 5 min UI minimum</td></tr>
+<tr><td>Auto stop, pro and classic</td><td class="k">45 min default, 10 min minimum</td></tr>
+<tr><td>Concurrent queries per warehouse cluster</td><td class="k">About 10</td></tr>
+<tr><td>Autoscale down after idle</td><td class="k">40 s jobs, 150 s all-purpose</td></tr>
+<tr><td>Auto access mode picks Dedicated below runtime</td><td class="k">14.3</td></tr>
+</tbody></table></div>
+<h3>Spark tuning</h3>
+<div class="tw"><table><tbody>
+<tr><td><code>spark.sql.shuffle.partitions</code></td><td class="k">200</td></tr>
+<tr><td><code>spark.sql.autoBroadcastJoinThreshold</code></td><td class="k">10 MB (Spark default)</td></tr>
+<tr><td>Databricks adaptive broadcast threshold</td><td class="k">30 MB</td></tr>
+<tr><td>AQE advisory partition size</td><td class="k">64 MB</td></tr>
+<tr><td>AQE skew rule</td><td class="k">Over 5× median and over 256 MB</td></tr>
+<tr><td><code>approx_count_distinct</code> default error</td><td class="k">0.05</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Ingestion and streaming</h3>
+<div class="tw"><table><tbody>
+<tr><td>Auto Loader inference sample</td><td class="k">50 GB or 1,000 files</td></tr>
+<tr><td>File events mode needs runtime</td><td class="k">14.3 LTS+</td></tr>
+<tr><td>Default trigger</td><td class="k">processingTime 0 ms</td></tr>
+<tr><td>Trigger.Once deprecated since</td><td class="k">Runtime 11.3 LTS</td></tr>
+<tr><td>CDF streaming default batch</td><td class="k">1,000 files per micro-batch</td></tr>
+<tr><td>Pipeline dev cluster reuse</td><td class="k">2 hours</td></tr>
+<tr><td>Tables per pipeline</td><td class="k">1,000</td></tr>
+<tr><td>Continuous pipeline freshness</td><td class="k">About 10 s to a few minutes</td></tr>
+</tbody></table></div>
+<h3>Jobs</h3>
+<div class="tw"><table><tbody>
+<tr><td>File arrival check</td><td class="k">About every minute</td></tr>
+<tr><td>Files watched without file events</td><td class="k">10,000</td></tr>
+<tr><td>Jobs with file arrival triggers, no file events</td><td class="k">50 per workspace</td></tr>
+<tr><td>Active runs per job by default</td><td class="k">1</td></tr>
+<tr><td>For each concurrency default</td><td class="k">1</td></tr>
+<tr><td>Saved jobs per workspace</td><td class="k">12,000</td></tr>
+<tr><td>Tasks running at once per workspace</td><td class="k">2,000</td></tr>
+<tr><td>Task value referenced by For each</td><td class="k">Up to 48 KB</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Git and governance</h3>
+<div class="tw"><table><tbody>
+<tr><td>Git folder working branch</td><td class="k">1,000 MB</td></tr>
+<tr><td>Git folder files</td><td class="k">20,000</td></tr>
+<tr><td>Bundle variable sources</td><td class="k">5, <code>--var</code> highest</td></tr>
+<tr><td>Catalogs per metastore</td><td class="k">1,000</td></tr>
+<tr><td>Schemas per catalog</td><td class="k">10,000</td></tr>
+<tr><td>Tables per schema</td><td class="k">10,000</td></tr>
+<tr><td>Lineage system tables keep</td><td class="k">395 days</td></tr>
+<tr><td>Privileges to read one table</td><td class="k">3: USE CATALOG, USE SCHEMA, SELECT</td></tr>
+</tbody></table></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap">
+<div class="dh"><h2>Study plan</h2><span class="s">About a week, for an experienced data engineer who knows Snowflake and is new to Databricks. One to two hours a day, hands-on in Databricks Free Edition.</span></div>
+<div class="plan">
+<div><span>Day 1 · domains 1 and 7</span><b>Map the platform</b>Read the Snowflake table above first. Create a catalog, schema, managed table, external table and volume. Grant and revoke on each level. Run <code>DESCRIBE HISTORY</code>, time travel, <code>RESTORE</code>, <code>VACUUM DRY RUN</code>.</div>
+<div><span>Day 2 · domain 2</span><b>Ingest files three ways</b>Load the same JSON folder with <code>COPY INTO</code>, with Auto Loader in a notebook, and with a streaming table over <code>read_files</code>. Add a new column to a file and watch each one react. Try <code>rescue</code> mode.</div>
+<div><span>Day 3 · domain 3, part one</span><b>PySpark muscle memory</b>Clean a bronze table into silver: nulls, casts, dedupe, joins, union, explode, aggregates. Write each step in both PySpark and SQL. This is the largest domain and the least like Snowflake.</div>
+<div><span>Day 4 · domain 3, part two</span><b>Declarative pipelines</b>Build a bronze → silver → gold pipeline with a streaming table, a materialized view, three expectations (one per action) and an AUTO CDC flow. Run a refresh, then a full refresh, and read the event log.</div>
+<div><span>Day 5 · domains 4 and 6</span><b>Jobs and failure</b>Build a job with a notebook, a pipeline task, an if/else and a For each. Add a file arrival trigger. Make a task fail, read the task graph, repair the run. Open the Spark UI on a skewed join and find the slow task.</div>
+<div><span>Day 6 · domain 5</span><b>Git and bundles</b>Clone a repo into a Git folder, branch, commit, push, open the pull request at the provider. Then <code>bundle init</code>, <code>validate</code>, <code>deploy -t dev</code>, <code>run</code>, and deploy again with a variable override.</div>
+<div><span>Day 7 · review</span><b>Quiz mode and weak spots</b>Turn on quiz mode and go through every section and the numbers. Re-read the exam guide's outline and its ten sample questions. Re-check the guide's date in case a new version was published.</div>
+</div>
+<ul>
+<li>Coming from SnowPro, expect to spend less time on governance concepts and more on PySpark, Structured Streaming and the pipeline dataset types.</li>
+<li>Exam code is shown in SQL where possible and Python otherwise, so read PySpark fluently even if you write SQL.</li>
+<li>Official courses named in the guide: Data Ingestion with Lakeflow Connect; Deploy Workloads with Lakeflow Jobs; DevOps Essentials for Data Engineering; Build Data Pipelines with Apache Spark Declarative Pipelines; Getting started with Governance.</li>
+</ul>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Official sources, read Dec 13, 2026. This page is original study material; it contains no exam questions.</p>
+<ul>
+<li><a href="https://www.databricks.com/learn/certification/data-engineer-associate">Certification page: Data Engineer Associate</a></li>
+<li><a href="https://www.databricks.com/sites/default/files/2026-10/Databricks-Certified-Data-Engineer-Associate-Exam-Guide-August-2026.pdf">Exam guide PDF (August 2026)</a></li>
+<li><a href="https://docs.databricks.com/aws/en/delta/history">Delta table history and time travel</a></li>
+<li><a href="https://docs.databricks.com/aws/en/delta/vacuum">VACUUM</a></li>
+<li><a href="https://docs.databricks.com/aws/en/delta/optimize">OPTIMIZE</a></li>
+<li><a href="https://docs.databricks.com/aws/en/delta/clustering">Liquid clustering</a></li>
+<li><a href="https://docs.databricks.com/aws/en/delta/deletion-vectors">Deletion vectors</a></li>
+<li><a href="https://docs.databricks.com/aws/en/delta/delta-change-data-feed">Change data feed</a></li>
+<li><a href="https://docs.databricks.com/aws/en/optimizations/predictive-optimization">Predictive optimization</a></li>
+<li><a href="https://docs.databricks.com/aws/en/optimizations/aqe">Adaptive query execution</a></li>
+<li><a href="https://docs.databricks.com/aws/en/compute/configure">Compute configuration and access modes</a></li>
+<li><a href="https://docs.databricks.com/aws/en/compute/access-mode-limitations">Standard access mode limitations</a></li>
+<li><a href="https://docs.databricks.com/aws/en/compute/serverless/">Serverless compute</a></li>
+<li><a href="https://docs.databricks.com/aws/en/compute/sql-warehouse/warehouse-types">SQL warehouse types</a></li>
+<li><a href="https://docs.databricks.com/aws/en/compute/sql-warehouse/create">Create a SQL warehouse</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ingestion/overview">Ingestion overview</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/">Lakeflow Connect</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/">Auto Loader</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema">Auto Loader schema inference and evolution</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/file-detection-modes">Auto Loader file detection modes</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/copy-into/">COPY INTO</a></li>
+<li><a href="https://docs.databricks.com/aws/en/structured-streaming/triggers">Structured Streaming triggers</a></li>
+<li><a href="https://docs.databricks.com/aws/en/structured-streaming/watermarks">Watermarks</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ldp/">Spark Declarative Pipelines on Lakeflow</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ldp/concepts">Pipeline concepts</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ldp/expectations">Expectations</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ldp/cdc">AUTO CDC</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ldp/pipeline-mode">Triggered vs continuous pipelines</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ldp/updates">Pipeline updates and refresh</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ldp/developer/python-ref">Pipelines Python reference</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ldp/dbsql/streaming">Streaming tables in Databricks SQL</a></li>
+<li><a href="https://docs.databricks.com/aws/en/ldp/dbsql/materialized">Materialized views in Databricks SQL</a></li>
+<li><a href="https://docs.databricks.com/aws/en/lakehouse/medallion">Medallion architecture</a></li>
+<li><a href="https://docs.databricks.com/aws/en/jobs/configure-task">Lakeflow Jobs tasks</a></li>
+<li><a href="https://docs.databricks.com/aws/en/jobs/compute">Compute for jobs</a></li>
+<li><a href="https://docs.databricks.com/aws/en/jobs/triggers">Job triggers</a></li>
+<li><a href="https://docs.databricks.com/aws/en/jobs/file-arrival-triggers">File arrival triggers</a></li>
+<li><a href="https://docs.databricks.com/aws/en/jobs/control-flow">Job control flow</a></li>
+<li><a href="https://docs.databricks.com/aws/en/jobs/run-if">Run if conditions</a></li>
+<li><a href="https://docs.databricks.com/aws/en/jobs/for-each">For each task</a></li>
+<li><a href="https://docs.databricks.com/aws/en/jobs/repair-job-failures">Repair job runs</a></li>
+<li><a href="https://docs.databricks.com/aws/en/repos/git-operations-with-repos">Git folders operations</a></li>
+<li><a href="https://docs.databricks.com/aws/en/dev-tools/bundles/">Declarative Automation Bundles</a></li>
+<li><a href="https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes">Bundle deployment modes</a></li>
+<li><a href="https://docs.databricks.com/aws/en/dev-tools/bundles/variables">Bundle variables</a></li>
+<li><a href="https://docs.databricks.com/aws/en/data-governance/unity-catalog/">Unity Catalog</a></li>
+<li><a href="https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/privileges">Unity Catalog privileges</a></li>
+<li><a href="https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/">Grant and revoke</a></li>
+<li><a href="https://docs.databricks.com/aws/en/sql/language-manual/security-deny">DENY (Hive metastore only)</a></li>
+<li><a href="https://docs.databricks.com/aws/en/tables/managed">Managed tables</a></li>
+<li><a href="https://docs.databricks.com/aws/en/tables/external">External tables</a></li>
+<li><a href="https://docs.databricks.com/aws/en/tables/convert-external-managed">Convert external to managed</a></li>
+<li><a href="https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks/">Row filters and column masks</a></li>
+<li><a href="https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/">ABAC</a></li>
+<li><a href="https://docs.databricks.com/aws/en/volumes/">Volumes</a></li>
+<li><a href="https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-lineage">Data lineage</a></li>
+<li><a href="https://docs.databricks.com/aws/en/delta-sharing/">Delta Sharing (OpenSharing)</a></li>
+<li><a href="https://docs.databricks.com/aws/en/query-federation/">Lakehouse Federation</a></li>
+<li><a href="https://docs.databricks.com/aws/en/resources/limits">Resource limits</a></li>
+</ul>
+</div></footer>
+
+<script>
+{
+const b=document.getElementById('quiz');
+const set=on=>{document.body.classList.toggle('quiz',on);b.setAttribute('aria-pressed',String(on));b.textContent=on?'Show answers':'Quiz mode';if(!on)document.querySelectorAll('.k.on').forEach(e=>e.classList.remove('on'))};
+let saved=false;
+try{saved=localStorage.getItem('dbq')==='1'}catch(e){}
+set(saved);
+b.addEventListener('click',()=>{const on=!document.body.classList.contains('quiz');set(on);try{localStorage.setItem('dbq',on?'1':'0')}catch(e){}});
+document.addEventListener('click',e=>{if(!document.body.classList.contains('quiz'))return;const k=e.target.closest('.k');if(k)k.classList.toggle('on')});
+}
+</script>
+</body>
+</html>
