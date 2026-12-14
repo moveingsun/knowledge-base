@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System roles, explained</title>
+<meta name="description" content="What each Snowflake system-defined role does (ACCOUNTADMIN, SECURITYADMIN, USERADMIN, SYSADMIN, PUBLIC, GLOBALORGADMIN, ORGADMIN), how they nest, who can do what by default, and best practice, with a self-check.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/system-roles/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Knowledge base</a>
+<h1>System roles, explained</h1>
+<p class="lede">What each built-in Snowflake role is for, how they nest, and which one the exam expects for a given job. Read it top to bottom once, then use the self-check at the end. Facts checked against docs.snowflake.com on Dec 14, 2026.</p>
+<a class="back" href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#idea">The idea</a><a href="#tree">Hierarchy</a><a href="#roles">Each role</a><a href="#who">Who can do what</a><a href="#org">Organization roles</a><a href="#custom">Custom roles</a><a href="#practice">Best practice</a><a href="#quiz">Self-check</a>
+</div></nav>
+
+<section class="band" id="idea"><div class="wrap">
+<h2>1 · The idea in one minute</h2>
+<p class="big">Snowflake gives privileges to roles, and roles to users. A handful of roles exist in every account from the start, each with one job.</p>
+<div class="grid">
+<div>
+<h3>Access control in three lines</h3>
+<ul>
+<li><b>Privileges</b> (USAGE, SELECT, CREATE WAREHOUSE…) are granted to <b>roles</b>, never directly to users.</li>
+<li><b>Roles</b> are granted to users and to other roles. A role granted to another role passes its privileges up.</li>
+<li>Every object is <b>owned by one role</b>, by default the role that created it. The owner can grant access to it.</li>
+</ul>
+</div>
+<div>
+<h3>The system-defined roles</h3>
+<ul>
+<li><b>ACCOUNTADMIN</b>: the top of the account.</li>
+<li><b>SECURITYADMIN</b>: grants and security.</li>
+<li><b>USERADMIN</b>: users and roles.</li>
+<li><b>SYSADMIN</b>: warehouses, databases and everything in them.</li>
+<li><b>PUBLIC</b>: everyone, automatically.</li>
+<li><b>GLOBALORGADMIN</b> and <b>ORGADMIN</b>: the organization, above single accounts.</li>
+</ul>
+</div>
+</div>
+<div class="key"><b>Can they be changed?</b>System-defined roles can't be dropped, and the privileges Snowflake gave them can't be revoked. You can still grant them extra privileges, though the docs advise against it (see section 6).</div>
+</div></section>
+
+<section class="band" id="tree"><div class="wrap">
+<h2>2 · How they nest</h2>
+<p>A role higher up inherits every privilege of the roles below it. This is the tree the exam draws:</p>
+<pre><code>ACCOUNTADMIN
+├── SECURITYADMIN
+│   └── USERADMIN
+└── SYSADMIN
+    └── your custom roles   <span class="c">-- recommended: grant them here</span>
+
+PUBLIC                      <span class="c">-- granted to every user and every role</span>
+
+GLOBALORGADMIN / ORGADMIN   <span class="c">-- separate, not part of the tree</span></code></pre>
+<div class="grid">
+<div>
+<ul>
+<li><b>ACCOUNTADMIN</b> holds SECURITYADMIN and SYSADMIN, so it can do everything either can.</li>
+<li><b>SECURITYADMIN</b> holds USERADMIN, so it can also create users and roles.</li>
+<li><b>SYSADMIN</b> and <b>SECURITYADMIN</b> are siblings. SYSADMIN can't manage grants it doesn't own; SECURITYADMIN can't create warehouses.</li>
+</ul>
+</div>
+<div>
+<div class="key"><b>"Not a superuser"</b>The docs say there is no superuser in Snowflake. ACCOUNTADMIN can only reach objects through roles it holds. An object owned by a custom role that was never granted up to SYSADMIN is out of ACCOUNTADMIN's reach until someone grants that role up.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="roles"><div class="wrap">
+<h2>3 · Each role, one by one</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Role</th><th>Job</th><th>Key privileges by default</th><th>Use it for</th></tr></thead><tbody>
+<tr><td><code>ACCOUNTADMIN</code></td><td>Account administrator. Holds SYSADMIN and SECURITYADMIN, plus account-level powers</td><td>Everything below it, plus billing and usage data, account parameters, resource monitors, shares and reader accounts, integrations</td><td>Rare account-wide tasks. Not day-to-day work, not object creation, not scripts</td></tr>
+<tr><td><code>SECURITYADMIN</code></td><td>Security administrator. Manages any grant in the account</td><td><code>MANAGE GRANTS</code>, plus all of USERADMIN. Also network policies</td><td>Granting and revoking privileges on anything; security policies</td></tr>
+<tr><td><code>USERADMIN</code></td><td>User and role administrator, and nothing else</td><td><code>CREATE USER</code>, <code>CREATE ROLE</code></td><td>Creating users and roles. It manages the ones it owns</td></tr>
+<tr><td><code>SYSADMIN</code></td><td>System administrator. Builds and owns the data objects</td><td><code>CREATE WAREHOUSE</code>, <code>CREATE DATABASE</code></td><td>Warehouses, databases, schemas, tables. Parent of your custom roles</td></tr>
+<tr><td><code>PUBLIC</code></td><td>Pseudo-role every user and role has</td><td>None beyond what you grant it</td><td>Objects meant for everyone. It can own objects, which then everyone can use</td></tr>
+<tr><td><code>GLOBALORGADMIN</code></td><td>Organization administrator, in the organization account only</td><td>Account lifecycle, organization-wide usage, enabling replication</td><td>Creating and dropping accounts, organization billing</td></tr>
+<tr><td><code>ORGADMIN</code></td><td>Older organization role, used from a regular account</td><td>Create accounts, view organization usage</td><td>Being phased out for multi-account organizations, in favor of GLOBALORGADMIN</td></tr>
+</tbody></table></div>
+<div class="grid">
+<div>
+<h3>SECURITYADMIN and MANAGE GRANTS</h3>
+<ul>
+<li><code>MANAGE GRANTS</code> lets a role grant or revoke privileges on any object, as if it were the owner.</li>
+<li>It does <b>not</b> let the role create objects or read data. SECURITYADMIN can grant SELECT on a table to someone, but can't run SELECT on it without that privilege itself.</li>
+<li>In a <b>managed access schema</b>, object owners lose the right to grant. Only the schema owner or a role with MANAGE GRANTS can.</li>
+</ul>
+</div>
+<div>
+<h3>USERADMIN versus SECURITYADMIN</h3>
+<ul>
+<li>Both can create users and roles, because SECURITYADMIN inherits USERADMIN.</li>
+<li>USERADMIN can only manage users and roles it owns. SECURITYADMIN can manage any of them through MANAGE GRANTS.</li>
+<li>Docs advice: keep user and role management in USERADMIN, and keep account management and object privileges apart.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="who"><div class="wrap">
+<h2>4 · Who can do what, by default</h2>
+<p>The question "which role can…?" is the most common exam form. These are the defaults before anyone grants extra privileges. Any role higher in the tree can do the same, and a custom role can be given the named privilege instead.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Task</th><th>Lowest system role</th><th>Also</th><th>Privilege behind it</th></tr></thead><tbody>
+<tr><td>Create a user or a role</td><td class="hi">USERADMIN</td><td>SECURITYADMIN, ACCOUNTADMIN</td><td>CREATE USER, CREATE ROLE</td></tr>
+<tr><td>Grant or revoke privileges on any object</td><td class="hi">SECURITYADMIN</td><td>ACCOUNTADMIN; the owner for its own objects</td><td>MANAGE GRANTS</td></tr>
+<tr><td>Create a network policy</td><td class="hi">SECURITYADMIN</td><td>ACCOUNTADMIN</td><td>CREATE NETWORK POLICY</td></tr>
+<tr><td>Create a warehouse or a database</td><td class="hi">SYSADMIN</td><td>ACCOUNTADMIN</td><td>CREATE WAREHOUSE, CREATE DATABASE</td></tr>
+<tr><td>Create a resource monitor</td><td class="hi">ACCOUNTADMIN</td><td>A role granted the privilege</td><td>CREATE RESOURCE MONITOR</td></tr>
+<tr><td>Create a share</td><td class="hi">ACCOUNTADMIN</td><td>A role granted the privilege</td><td>CREATE SHARE</td></tr>
+<tr><td>Create and manage reader accounts</td><td class="hi">ACCOUNTADMIN</td><td>A role granted the privilege</td><td>CREATE ACCOUNT</td></tr>
+<tr><td>Create a storage, API or notification integration</td><td class="hi">ACCOUNTADMIN</td><td>A role granted the privilege</td><td>CREATE INTEGRATION</td></tr>
+<tr><td>Read <code>SNOWFLAKE.ACCOUNT_USAGE</code> (billing, query history)</td><td class="hi">ACCOUNTADMIN</td><td>Roles given IMPORTED PRIVILEGES or a SNOWFLAKE database role</td><td>See the <a href="/certifications/snowflake/metadata-views/" style="color:var(--ort)">metadata views page</a></td></tr>
+<tr><td>Create or drop accounts in the organization</td><td class="hi">GLOBALORGADMIN</td><td>ORGADMIN, while it lasts</td><td>MANAGE ACCOUNTS (assignable by GLOBALORGADMIN)</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam cue</b>"Users and roles" → USERADMIN. "Grants" or "network policy" → SECURITYADMIN. "Warehouses, databases, objects" → SYSADMIN. "Billing, resource monitors, shares, reader accounts, integrations" → ACCOUNTADMIN. "Create an account in the organization" → the organization admin role.</div>
+</div></section>
+
+<section class="band" id="org"><div class="wrap">
+<h2>5 · Organization roles</h2>
+<p>An organization groups all of a company's Snowflake accounts. Organization roles act on that group, not inside one account.</p>
+<div class="grid">
+<div>
+<h3>GLOBALORGADMIN, in the organization account</h3>
+<ul>
+<li>The <b>organization account</b> is a special account, one per organization, for organization-wide work. It needs Enterprise Edition.</li>
+<li>GLOBALORGADMIN exists only there. It creates and deletes accounts, sees organization-level usage (including query history from each account), and enables replication for accounts.</li>
+<li>It can hand account-level privileges such as MANAGE ACCOUNTS to other roles.</li>
+<li>Organization-wide usage lives in <code>SNOWFLAKE.ORGANIZATION_USAGE</code>. Some of its views are premium and cost extra.</li>
+</ul>
+</div>
+<div>
+<h3>ORGADMIN, in a regular account</h3>
+<ul>
+<li>The older way: an ORGADMIN-enabled regular account (the organization's first account has it) does organization tasks.</li>
+<li>It sits outside the normal hierarchy, so ACCOUNTADMIN doesn't inherit it.</li>
+<li>For multi-account organizations the docs say it is being phased out in favor of GLOBALORGADMIN, with at least three months' notice by email. No date is given.</li>
+<li>It is the role still used to create the organization account itself.</li>
+</ul>
+<div class="key"><b>For the exam</b>Older material only knows ORGADMIN. If an option says ORGADMIN for "create an account" or "view usage across accounts", it is right for that material.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="custom"><div class="wrap">
+<h2>6 · Custom roles and ownership</h2>
+<div class="flow" aria-label="Recommended custom role setup">
+<div><b>USERADMIN</b><span>Creates the role</span></div><i>→</i>
+<div><b>Owner or SECURITYADMIN</b><span>Grants it privileges</span></div><i>→</i>
+<div><b>Grant role to SYSADMIN</b><span>Joins the tree</span></div><i>→</i>
+<div class="o"><b>Grant role to users</b><span>They can use it</span></div>
+</div>
+<pre><code>USE ROLE USERADMIN;
+CREATE ROLE analyst;
+
+USE ROLE SECURITYADMIN;
+GRANT USAGE ON WAREHOUSE reporting_wh TO ROLE analyst;
+GRANT USAGE ON DATABASE sales TO ROLE analyst;
+GRANT USAGE ON SCHEMA sales.public TO ROLE analyst;
+GRANT SELECT ON ALL TABLES IN SCHEMA sales.public TO ROLE analyst;
+
+GRANT ROLE analyst TO ROLE SYSADMIN;   <span class="c">-- so admins can manage what it owns</span>
+GRANT ROLE analyst TO USER jane;</code></pre>
+<div class="grid">
+<div>
+<h3>Why grant custom roles to SYSADMIN</h3>
+<ul>
+<li>Objects created by a custom role are owned by that role. If the role isn't under SYSADMIN, not even ACCOUNTADMIN can modify or drop them.</li>
+<li>Docs advice: build a hierarchy of custom roles and grant the top one to SYSADMIN.</li>
+<li>Don't add privileges to system roles directly. Grant them to a custom role and grant that role to the system role, so account management and object privileges stay apart.</li>
+</ul>
+</div>
+<div>
+<h3>Roles in a session</h3>
+<ul>
+<li>A user has one <b>primary role</b> at a time (<code>USE ROLE</code>), starting with their <b>default role</b>.</li>
+<li>CREATE statements are authorized by the primary role only, and that role owns the new object.</li>
+<li><b>Secondary roles</b> (<code>USE SECONDARY ROLES ALL</code>) add their privileges for queries and DML, but not for CREATE.</li>
+<li><b>Database roles</b> live inside one database and can't be activated directly. They are granted to account roles. The SNOWFLAKE database ships with some, such as <code>OBJECT_VIEWER</code> and <code>USAGE_VIEWER</code>.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="practice"><div class="wrap">
+<h2>7 · Best practice the exam asks about</h2>
+<div class="grid">
+<div>
+<h3>ACCOUNTADMIN</h3>
+<ul>
+<li>Grant it to a <b>small number of people</b>, and to <b>at least two</b>, so one can recover the other's access without a slow support reset.</li>
+<li>Require <b>MFA</b> for every user who has it.</li>
+<li><b>Never make it a default role.</b> Give admins a lower default and have them switch when they need it.</li>
+<li>Don't create objects with it, and don't run automated scripts as it.</li>
+</ul>
+</div>
+<div>
+<h3>Everything else</h3>
+<ul>
+<li>The first user in an account gets ACCOUNTADMIN, and should create other users with USERADMIN rather than doing everything alone.</li>
+<li>Give each person and service the least privileged role that does the job.</li>
+<li>Use PUBLIC only for objects that really are for everyone.</li>
+<li>Use managed access schemas when grant decisions should be central rather than left to object owners.</li>
+</ul>
+</div>
+</div>
+<p>How people and services sign in, which is a separate topic from what their role lets them do, is covered on the <a href="/certifications/snowflake/snowpro-core/" style="color:var(--ort)">SnowPro Core cheat sheet</a>.</p>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Self-check</h2>
+<p>Answer in your head, then open each one.</p>
+<details><summary>1. Draw the default role hierarchy.</summary><p>ACCOUNTADMIN on top, with SECURITYADMIN and SYSADMIN under it, and USERADMIN under SECURITYADMIN. PUBLIC is granted to every user and role. The organization roles sit outside the tree.</p></details>
+<details><summary>2. Which roles can create a user by default?</summary><p>USERADMIN, and the roles above it: SECURITYADMIN and ACCOUNTADMIN. SYSADMIN can't.</p></details>
+<details><summary>3. Which privilege makes SECURITYADMIN special, and what doesn't it allow?</summary><p>MANAGE GRANTS: grant and revoke privileges on any object. It doesn't allow creating objects or reading data.</p></details>
+<details><summary>4. Which role should create warehouses and databases?</summary><p>SYSADMIN, or a custom role under it. Not ACCOUNTADMIN.</p></details>
+<details><summary>5. Only one system role can create a resource monitor by default. Which?</summary><p>ACCOUNTADMIN. Other roles need CREATE RESOURCE MONITOR granted to them.</p></details>
+<details><summary>6. A custom role created tables, and ACCOUNTADMIN can't drop them. Why, and what's the fix?</summary><p>The custom role owns them and isn't in the hierarchy under SYSADMIN. Grant the custom role to SYSADMIN.</p></details>
+<details><summary>7. Can you drop SYSADMIN or revoke CREATE WAREHOUSE from it?</summary><p>No. System-defined roles can't be dropped, and the privileges Snowflake granted them can't be revoked.</p></details>
+<details><summary>8. Two pieces of advice about who holds ACCOUNTADMIN?</summary><p>At least two users, kept to a small number, all with MFA. And never as anyone's default role.</p></details>
+<details><summary>9. Which role creates a new account in the organization?</summary><p>GLOBALORGADMIN in the organization account. Older material, and organizations still on the old setup, use ORGADMIN.</p></details>
+<details><summary>10. What does every user get without any grant?</summary><p>The PUBLIC role, and whatever has been granted to PUBLIC.</p></details>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Sources: docs.snowflake.com pages on access control (overview and considerations), organization administrators and the organization account, read Dec 14, 2026. Default privileges for resource monitors, shares, reader accounts, integrations and network policies follow the access control privileges reference and the exam's usual expectations. Related: <a href="/certifications/snowflake/metadata-views/">Information Schema and Account Usage, explained</a>. <a href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>.</p>
+</div></footer>
+
+</body>
+</html>

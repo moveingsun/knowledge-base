@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Information Schema and Account Usage, explained</title>
+<meta name="description" content="Snowflake INFORMATION_SCHEMA versus SNOWFLAKE.ACCOUNT_USAGE: latency, retention, dropped objects, the main views and table functions, which view answers which question, and how to grant access, with a self-check.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/metadata-views/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Knowledge base</a>
+<h1>Information Schema and Account Usage, explained</h1>
+<p class="lede">Snowflake keeps metadata about your objects and activity in two places that look alike and behave differently. This page explains both, which views live where, and how to pick. Facts checked against docs.snowflake.com on Dec 14, 2026.</p>
+<a class="back" href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#idea">The idea</a><a href="#compare">Side by side</a><a href="#is">Information Schema</a><a href="#au">Account Usage</a><a href="#views">Which view</a><a href="#access">Access</a><a href="#others">Other schemas</a><a href="#quiz">Self-check</a>
+</div></nav>
+
+<section class="band" id="idea"><div class="wrap">
+<h2>1 · The idea in one minute</h2>
+<p class="big">Information Schema is live but short-memoried and blind to dropped objects. Account Usage is delayed but keeps a year, including what was dropped.</p>
+<pre><code><span class="c">-- Information Schema: one per database, no delay, 7 days of query history</span>
+SELECT query_id, query_text, total_elapsed_time
+FROM TABLE(sales.INFORMATION_SCHEMA.QUERY_HISTORY())
+ORDER BY start_time DESC LIMIT 10;
+
+<span class="c">-- Account Usage: one per account, in the SNOWFLAKE database, up to 45 min behind, 365 days kept</span>
+SELECT query_id, query_text, total_elapsed_time
+FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
+WHERE start_time &gt; DATEADD(month, -3, CURRENT_TIMESTAMP());</code></pre>
+<div class="grid">
+<div>
+<h3>INFORMATION_SCHEMA</h3>
+<ul>
+<li>Created automatically in <b>every database</b>, read-only.</li>
+<li><b>Views</b> about that database's objects (TABLES, COLUMNS…), a few account-level views, and <b>table functions</b> for recent history.</li>
+<li>Follows the ANSI SQL standard, so its view names match other databases.</li>
+</ul>
+</div>
+<div>
+<h3>SNOWFLAKE.ACCOUNT_USAGE</h3>
+<ul>
+<li>A schema in the <b>SNOWFLAKE</b> database, a shared database Snowflake provides to every account.</li>
+<li>Views over the <b>whole account</b>: objects, queries, logins, credits, storage, access.</li>
+<li>Mostly the same view names and columns as Information Schema, plus many views it doesn't have.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap">
+<h2>2 · Side by side</h2>
+<p>This table is the exam's favourite. The first three rows come straight from the docs' own comparison.</p>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Information Schema</th><th>Account Usage</th><th>SHOW commands</th></tr></thead><tbody>
+<tr><td>Includes dropped objects</td><td>No</td><td class="hi">Yes, with a DELETED timestamp</td><td>Only with SHOW … HISTORY for some objects</td></tr>
+<tr><td>Latency</td><td class="hi">None</td><td class="hi">45 minutes to 3 hours, by view. Most are 2 hours</td><td>None</td></tr>
+<tr><td>History kept</td><td class="hi">7 days to 6 months, by view or function</td><td class="hi">1 year</td><td>Current state only</td></tr>
+<tr><td>Scope</td><td>One database (plus a few account-level views)</td><td>The whole account</td><td>The object type and scope you name</td></tr>
+<tr><td>What you see</td><td>Only objects your current role can access</td><td>Everything in the account, once you have access to the view</td><td>Only objects your current role can access</td></tr>
+<tr><td>Who can query by default</td><td>Any role, filtered by its privileges</td><td class="hi">ACCOUNTADMIN only</td><td>Any role, filtered by its privileges</td></tr>
+<tr><td>Needs a running warehouse</td><td>Yes</td><td>Yes</td><td>No, it runs in cloud services</td></tr>
+<tr><td>Query with SQL (WHERE, JOIN)</td><td>Yes</td><td>Yes</td><td>Only through RESULT_SCAN on its output</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam cue</b>"Right now", "no delay", "this database" → Information Schema or SHOW. "Last 6 months / a year", "including dropped tables", "whole account", "credits and billing" → Account Usage.</div>
+</div></section>
+
+<section class="band" id="is"><div class="wrap">
+<h2>3 · Information Schema in detail</h2>
+<div class="grid">
+<div>
+<h3>Views (object metadata, no history)</h3>
+<div class="tw"><table class="stack"><thead><tr><th>View</th><th>Shows</th></tr></thead><tbody>
+<tr><td><code>DATABASES</code>, <code>SCHEMATA</code></td><td>Databases in the account, schemas in this database</td></tr>
+<tr><td><code>TABLES</code>, <code>COLUMNS</code>, <code>VIEWS</code></td><td>Tables (with row count and bytes), their columns, view definitions</td></tr>
+<tr><td><code>TABLE_STORAGE_METRICS</code></td><td>Active, Time Travel, Fail-safe and clone bytes per table</td></tr>
+<tr><td><code>FUNCTIONS</code>, <code>PROCEDURES</code>, <code>SEQUENCES</code></td><td>UDFs, stored procedures, sequences</td></tr>
+<tr><td><code>STAGES</code>, <code>FILE FORMATS</code>, <code>PIPES</code>, <code>EXTERNAL_TABLES</code></td><td>Loading objects</td></tr>
+<tr><td><code>LOAD_HISTORY</code></td><td>COPY INTO loads, 14 days. Not Snowpipe</td></tr>
+<tr><td><code>OBJECT_PRIVILEGES</code>, <code>TABLE_PRIVILEGES</code>, <code>USAGE_PRIVILEGES</code></td><td>Grants on objects in this database</td></tr>
+<tr><td><code>APPLICABLE_ROLES</code>, <code>ENABLED_ROLES</code></td><td>Roles the current user has, and the ones active now</td></tr>
+<tr><td><code>TABLE_CONSTRAINTS</code>, <code>REFERENTIAL_CONSTRAINTS</code></td><td>Primary, unique and foreign keys (declared, not enforced)</td></tr>
+<tr><td><code>REPLICATION_DATABASES</code>, <code>REPLICATION_GROUPS</code>, <code>SHARES</code></td><td>Replication and sharing setup</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h3>Table functions (recent history)</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Table function</th><th>History kept</th></tr></thead><tbody>
+<tr><td><code>QUERY_HISTORY</code> (and <code>_BY_USER</code>, <code>_BY_WAREHOUSE</code>, <code>_BY_SESSION</code>)</td><td class="hi">7 days</td></tr>
+<tr><td><code>LOGIN_HISTORY</code>, <code>LOGIN_HISTORY_BY_USER</code></td><td>7 days</td></tr>
+<tr><td><code>TASK_HISTORY</code></td><td>7 days</td></tr>
+<tr><td><code>DYNAMIC_TABLE_REFRESH_HISTORY</code></td><td>7 days</td></tr>
+<tr><td><code>COPY_HISTORY</code> (COPY and Snowpipe)</td><td class="hi">14 days</td></tr>
+<tr><td><code>PIPE_USAGE_HISTORY</code>, <code>VALIDATE_PIPE_LOAD</code></td><td>14 days</td></tr>
+<tr><td><code>WAREHOUSE_LOAD_HISTORY</code></td><td>14 days</td></tr>
+<tr><td><code>AUTOMATIC_CLUSTERING_HISTORY</code>, <code>SEARCH_OPTIMIZATION_HISTORY</code>, <code>MATERIALIZED_VIEW_REFRESH_HISTORY</code>, <code>QUERY_ACCELERATION_HISTORY</code></td><td>14 days</td></tr>
+<tr><td><code>DATA_TRANSFER_HISTORY</code>, <code>REPLICATION_USAGE_HISTORY</code></td><td>14 days</td></tr>
+<tr><td><code>WAREHOUSE_METERING_HISTORY</code></td><td class="hi">6 months</td></tr>
+<tr><td><code>DATABASE_STORAGE_USAGE_HISTORY</code>, <code>STAGE_STORAGE_USAGE_HISTORY</code></td><td>6 months</td></tr>
+</tbody></table></div>
+<p class="c">Many usage functions return rows only for ACCOUNTADMIN or a role with MONITOR USAGE.</p>
+</div>
+</div>
+<h3>Rules for querying it</h3>
+<ul>
+<li>Name it in full, <code>mydb.INFORMATION_SCHEMA.TABLES</code>, or set the database first. Table functions go in <code>TABLE(…)</code>.</li>
+<li>Filter on schema and object names. A broad query can fail with "Information schema query returned too much data".</li>
+<li>Unquoted names are stored in upper case, so filter with <code>WHERE table_name = 'ORDERS'</code>.</li>
+<li>Results reflect only what your current role can see. Two roles can get different answers from the same query.</li>
+</ul>
+</div></section>
+
+<section class="band" id="au"><div class="wrap">
+<h2>4 · Account Usage in detail</h2>
+<div class="grid">
+<div>
+<h3>Two kinds of view</h3>
+<ul>
+<li><b>Object views</b> (TABLES, COLUMNS, USERS, ROLES, GRANTS_TO_ROLES…): current metadata for every object in the account, <b>including dropped ones</b>. A non-null <code>DELETED</code> column marks a dropped object.</li>
+<li><b>Historical views</b> (QUERY_HISTORY, LOGIN_HISTORY, WAREHOUSE_METERING_HISTORY…): activity over time, kept for <b>365 days</b>.</li>
+</ul>
+<h3>Latency</h3>
+<ul>
+<li>Data arrives late. Most views are up to <b>2 hours</b> behind. The range is 45 minutes to 3 hours.</li>
+<li><code>QUERY_HISTORY</code> is among the quickest, at 45 minutes. <code>TABLES</code>, <code>COLUMNS</code> and <code>VIEWS</code> are 90 minutes. <code>QUERY_ATTRIBUTION_HISTORY</code> can take up to 8 hours.</li>
+<li>Latencies are maximums. Check each view's page before relying on one.</li>
+</ul>
+</div>
+<div>
+<h3>Views that exist only in Account Usage</h3>
+<div class="tw"><table class="stack"><thead><tr><th>View</th><th>Answers</th></tr></thead><tbody>
+<tr><td><code>METERING_HISTORY</code>, <code>METERING_DAILY_HISTORY</code></td><td>Credits by service type; the daily view shows the cloud services adjustment</td></tr>
+<tr><td><code>QUERY_ATTRIBUTION_HISTORY</code></td><td>Warehouse compute cost per query, to attribute spend to users, roles or tags</td></tr>
+<tr><td><code>STORAGE_USAGE</code></td><td>Total account storage per day: tables, stages, Fail-safe</td></tr>
+<tr><td><code>ACCESS_HISTORY</code></td><td>Which columns each query read and wrote (Enterprise Edition)</td></tr>
+<tr><td><code>USERS</code>, <code>ROLES</code>, <code>GRANTS_TO_ROLES</code>, <code>GRANTS_TO_USERS</code></td><td>Every user, role and grant in the account</td></tr>
+<tr><td><code>SESSIONS</code></td><td>Sessions and how they authenticated</td></tr>
+<tr><td><code>POLICY_REFERENCES</code>, <code>TAG_REFERENCES</code></td><td>Where masking, row access and other policies, and tags, are applied</td></tr>
+<tr><td><code>COPY_HISTORY</code></td><td>COPY and Snowpipe loads for a year (Information Schema keeps 14 days)</td></tr>
+</tbody></table></div>
+</div>
+</div>
+<div class="key"><b>Same name, different reach</b>QUERY_HISTORY, LOGIN_HISTORY, WAREHOUSE_METERING_HISTORY, COPY_HISTORY and others exist in both. The Information Schema version is a table function that is current but short; the Account Usage version is a view that is delayed but goes back a year.</div>
+</div></section>
+
+<section class="band" id="views"><div class="wrap">
+<h2>5 · Which view answers which question</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Question</th><th>Use</th><th>Why there</th></tr></thead><tbody>
+<tr><td>What ran in the last hour?</td><td><code>INFORMATION_SCHEMA.QUERY_HISTORY()</code></td><td>No delay</td></tr>
+<tr><td>What ran three months ago?</td><td><code>ACCOUNT_USAGE.QUERY_HISTORY</code></td><td>Information Schema keeps only 7 days</td></tr>
+<tr><td>How many credits did each warehouse use last month?</td><td><code>ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY</code></td><td>Account-wide, a year of history</td></tr>
+<tr><td>What did a given role spend on compute?</td><td><code>QUERY_ATTRIBUTION_HISTORY</code> joined to <code>QUERY_HISTORY</code></td><td>Cost per query, role per query</td></tr>
+<tr><td>Who failed to log in this week?</td><td><code>LOGIN_HISTORY</code> (either)</td><td>Information Schema if it's within 7 days and you need it now</td></tr>
+<tr><td>Was a file already loaded, and did it fail?</td><td><code>COPY_HISTORY</code></td><td>Covers COPY and Snowpipe; LOAD_HISTORY misses Snowpipe</td></tr>
+<tr><td>Which tables were dropped this year?</td><td><code>ACCOUNT_USAGE.TABLES WHERE deleted IS NOT NULL</code></td><td>Only Account Usage keeps dropped objects</td></tr>
+<tr><td>How much storage does each table use, including Time Travel and Fail-safe?</td><td><code>TABLE_STORAGE_METRICS</code></td><td>Breaks bytes down by state</td></tr>
+<tr><td>Who read this sensitive column?</td><td><code>ACCOUNT_USAGE.ACCESS_HISTORY</code></td><td>Column-level lineage per query</td></tr>
+<tr><td>Which tables have a masking policy?</td><td><code>POLICY_REFERENCES</code></td><td>Lists policy assignments</td></tr>
+<tr><td>Which tables are in this schema right now?</td><td><code>SHOW TABLES</code> or <code>INFORMATION_SCHEMA.TABLES</code></td><td>Current, no warehouse for SHOW</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="access"><div class="wrap">
+<h2>6 · Giving access to Account Usage</h2>
+<p>Everyone can see that the SNOWFLAKE database exists, but its views are closed until ACCOUNTADMIN opens them. There are two ways.</p>
+<div class="grid">
+<div>
+<h3>All of it: IMPORTED PRIVILEGES</h3>
+<pre><code>USE ROLE ACCOUNTADMIN;
+GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE
+  TO ROLE platform_admin;</code></pre>
+<ul>
+<li>SNOWFLAKE is a shared (imported) database, so the grant is IMPORTED PRIVILEGES, not USAGE or SELECT.</li>
+<li>It opens every schema in it at once.</li>
+</ul>
+</div>
+<div>
+<h3>A slice: SNOWFLAKE database roles</h3>
+<pre><code>GRANT DATABASE ROLE SNOWFLAKE.USAGE_VIEWER
+  TO ROLE finance_analyst;</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Database role</th><th>Opens roughly</th></tr></thead><tbody>
+<tr><td><code>OBJECT_VIEWER</code></td><td>Object metadata views</td></tr>
+<tr><td><code>USAGE_VIEWER</code></td><td>Usage and cost views</td></tr>
+<tr><td><code>GOVERNANCE_VIEWER</code></td><td>Policy, tag and access views</td></tr>
+<tr><td><code>SECURITY_VIEWER</code></td><td>Security views such as logins</td></tr>
+</tbody></table></div>
+<p class="c">Each view's reference page says which roles can read it.</p>
+</div>
+</div>
+<p>How the roles themselves work is on <a href="/certifications/snowflake/system-roles/" style="color:var(--ort)">System roles, explained</a>.</p>
+</div></section>
+
+<section class="band" id="others"><div class="wrap">
+<h2>7 · The rest of the SNOWFLAKE database</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Schema</th><th>Holds</th></tr></thead><tbody>
+<tr><td><code>ACCOUNT_USAGE</code></td><td>This page: object metadata and usage for your account</td></tr>
+<tr><td><code>ORGANIZATION_USAGE</code></td><td>Usage across all accounts in the organization: credits, storage, logins, queries. Kept a year; some views are premium</td></tr>
+<tr><td><code>READER_ACCOUNT_USAGE</code></td><td>A small subset of Account Usage for the reader accounts you created, each row tagged with READER_ACCOUNT_NAME</td></tr>
+<tr><td><code>DATA_SHARING_USAGE</code></td><td>For providers: how consumers use your Marketplace and exchange listings</td></tr>
+<tr><td><code>BILLING</code></td><td>Billing data for reseller customers, and cost data in the FOCUS format</td></tr>
+<tr><td><code>CORE</code></td><td>System tags and system data metric functions</td></tr>
+<tr><td><code>MONITORING</code></td><td>Historical views; the docs say Information Schema's historical views will move here over time</td></tr>
+<tr><td><code>ALERT</code>, <code>NOTIFICATION</code>, <code>ML</code>, <code>TELEMETRY</code>, <code>TRUST_CENTER</code></td><td>Built-in functions and views for those features</td></tr>
+</tbody></table></div>
+<div class="key"><b>Don't confuse</b>The SNOWFLAKE database (Snowflake's own, shared into your account) with <code>SNOWFLAKE_SAMPLE_DATA</code> (sample data such as TPC-H, also shared). The SNOWFLAKE database's own INFORMATION_SCHEMA serves no purpose; the docs say so.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Self-check</h2>
+<p>Answer in your head, then open each one.</p>
+<details><summary>1. Three differences between Information Schema and Account Usage?</summary><p>Account Usage includes dropped objects, Information Schema doesn't. Account Usage lags 45 minutes to 3 hours, Information Schema has no lag. Account Usage keeps a year, Information Schema 7 days to 6 months.</p></details>
+<details><summary>2. You need every query run in the last 30 days. Which source?</summary><p>SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY. The Information Schema function only goes back 7 days.</p></details>
+<details><summary>3. A table was created ten minutes ago and doesn't show in ACCOUNT_USAGE.TABLES. Is something wrong?</summary><p>No. That view can be up to 90 minutes behind. Use SHOW TABLES or INFORMATION_SCHEMA.TABLES for current state.</p></details>
+<details><summary>4. How do you find tables dropped in the last month?</summary><p>ACCOUNT_USAGE.TABLES with DELETED IS NOT NULL. Information Schema doesn't keep dropped objects.</p></details>
+<details><summary>5. A new analyst role gets "does not exist or not authorized" on ACCOUNT_USAGE views. What grant fixes it?</summary><p>GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE TO ROLE …, run as ACCOUNTADMIN. Or grant a SNOWFLAKE database role such as USAGE_VIEWER for part of it.</p></details>
+<details><summary>6. Which views tell you a role's compute cost over six months?</summary><p>QUERY_ATTRIBUTION_HISTORY for cost per query, with QUERY_HISTORY for the role that ran each query. Both in Account Usage.</p></details>
+<details><summary>7. COPY_HISTORY or LOAD_HISTORY to check Snowpipe loads?</summary><p>COPY_HISTORY. LOAD_HISTORY covers COPY INTO only, not Snowpipe.</p></details>
+<details><summary>8. Which of SHOW, Information Schema and Account Usage need a running warehouse?</summary><p>Information Schema and Account Usage queries do. SHOW commands run in cloud services and don't.</p></details>
+<details><summary>9. Where do you see credits across every account in the organization?</summary><p>SNOWFLAKE.ORGANIZATION_USAGE, for example its METERING_DAILY_HISTORY view.</p></details>
+<details><summary>10. Two roles run the same INFORMATION_SCHEMA.TABLES query and get different rows. Why?</summary><p>Information Schema returns only objects the current role has privileges on.</p></details>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Sources: docs.snowflake.com pages on the Information Schema, Account Usage (including its comparison with Information Schema), the SNOWFLAKE database and Organization Usage, read Dec 14, 2026. Retention and latency figures change; each view's own reference page is authoritative. Related: <a href="/certifications/snowflake/system-roles/">System roles, explained</a>. <a href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>.</p>
+</div></footer>
+
+</body>
+</html>
