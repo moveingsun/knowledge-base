@@ -14,6 +14,8 @@ site/
     snowflake/snowpro-core/index.html
     snowflake/dynamic-tables/index.html
     snowflake/streams-and-tasks/index.html
+    snowflake/search-optimization/index.html
+    snowflake/query-acceleration/index.html
     databricks/data-engineer-associate/index.html
     azure/ai-engineer/index.html
 wrangler.jsonc                Cloudflare Workers static-assets config

@@ -120,6 +120,8 @@ body.quiz .k.on{filter:none}
 <div class="idx">
 <a class="pg" href="/certifications/snowflake/dynamic-tables/"><b>Dynamic tables, explained</b><span>Target lag, refresh modes, when they skip or suspend, and what they can't do</span></a>
 <a class="pg" href="/certifications/snowflake/streams-and-tasks/"><b>Streams and tasks, explained</b><span>Stream offsets and types, task schedules, graphs, retries and privileges</span></a>
+<a class="pg" href="/certifications/snowflake/query-acceleration/"><b>Query acceleration, explained</b><span>Eligible queries, 2026 defaults, scale factor, finding candidates, cost</span></a>
+<a class="pg" href="/certifications/snowflake/search-optimization/"><b>Search optimization, explained</b><span>Search access paths, what it helps and can't, methods, privileges, cost, cloning</span></a>
 </div>
 <h3>On this page</h3>
 <div class="idx">
@@ -458,6 +460,7 @@ body.quiz .k.on{filter:none}
 <li>The optimizer can rewrite base-table queries to use it automatically.</li>
 </ul>
 <p>Estimate before enabling: <code>SYSTEM$ESTIMATE_QUERY_ACCELERATION</code>, <code>SYSTEM$ESTIMATE_SEARCH_OPTIMIZATION_COSTS</code>.</p>
+<p>Need the basics again? <a href="/certifications/snowflake/query-acceleration/" style="color:var(--ort)">Query acceleration, explained</a> and <a href="/certifications/snowflake/search-optimization/" style="color:var(--ort)">Search optimization, explained</a> walk through both from scratch.</p>
 </div>
 </div>
 </div></section>
@@ -526,6 +529,7 @@ body.quiz .k.on{filter:none}
 <div><b>Result cache needs no warehouse</b>But the same text, unchanged data and the right privileges. Warehouse cache dies on suspend.</div>
 <div><b>Resource monitors stop warehouses only</b>Not Snowpipe, clustering, materialized views or other serverless work.</div>
 <div><b>64 vs 14 days</b>COPY load metadata is 64 days on the table. Snowpipe history is 14 days on the pipe.</div>
+<div><b>Two different 14 days</b>Stream: Snowflake keeps an unread stream's change history up to 14 more days (MAX_DATA_EXTENSION_TIME_IN_DAYS) so it doesn't go stale. Snowpipe: it remembers loaded files for 14 days so it won't load them twice. Neither is how long your data is kept, and neither is a reason to swap Snowpipe for a task running COPY.</div>
 <div><b>Transient isn't temporary</b>Both get 1 day of Time Travel and no Fail-safe, but transient survives the session.</div>
 <div><b>Stream offsets</b>SELECT from a stream doesn't consume it. Only DML in a committed transaction does.</div>
 <div><b>Clone grants</b>Container clones keep child grants but not the container's own grants.</div>

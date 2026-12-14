@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search optimization, explained</title>
+<meta name="description" content="A from-scratch explanation of the Snowflake search optimization service: search access paths, which queries it helps, limits, setup, privileges, cost, cloning and a self-check quiz.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/search-optimization/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Knowledge base</a>
+<h1>Search optimization, explained</h1>
+<p class="lede">A from-scratch walk through the search optimization service for the SnowPro Core exam. Read it once top to bottom, then use the self-check at the end. Facts checked against docs.snowflake.com on Dec 13, 2026.</p>
+<a class="back" href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#idea">The idea</a><a href="#fit">What it helps</a><a href="#limits">What it can't</a><a href="#setup">Turn it on</a><a href="#cost">Cost</a><a href="#life">Clone and replicate</a><a href="#pick">Which tool</a><a href="#quiz">Self-check</a>
+</div></nav>
+
+<section class="band" id="idea"><div class="wrap">
+<h2>1 · The idea in one minute</h2>
+<p class="big">Search optimization builds an index-like map of which micro-partitions might hold a value, so a needle-in-a-haystack query skips almost every partition.</p>
+<div class="flow" aria-label="How search optimization works">
+<div><b>Query</b><span>WHERE id = 'A-1093'</span></div><i>→</i>
+<div class="o"><b>Search access path</b><span>Only 3 partitions might have it</span></div><i>→</i>
+<div><b>Warehouse scans</b><span>3 partitions, not 40,000</span></div>
+</div>
+<div class="grid">
+<div>
+<div class="key"><b>Search access path</b>The name of the data structure it keeps. It records which values might be in each micro-partition. Snowflake builds and maintains it for you.</div>
+<div class="key"><b>Enterprise Edition or higher</b>Like query acceleration, materialized views and multi-cluster warehouses.</div>
+</div>
+<div>
+<div class="key"><b>A table setting</b>You add it to a table, all columns or chosen ones. Query acceleration, by contrast, is set per warehouse.</div>
+<div class="key"><b>Serverless</b>The build and the upkeep run on Snowflake's compute, not your warehouse. The build runs in the background, and queries aren't sped up until it reaches 100%.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="fit"><div class="wrap">
+<h2>2 · Which queries it helps</h2>
+<div class="grid">
+<div>
+<h3>Kinds of predicate</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Kind</th><th>Example</th><th>Method</th></tr></thead><tbody>
+<tr><td>Point lookup</td><td><code>id = 'A-1093'</code>, <code>IN (…)</code></td><td>EQUALITY</td></tr>
+<tr><td>Substring and regex</td><td><code>LIKE '%error%'</code>, ILIKE, RLIKE</td><td>SUBSTRING</td></tr>
+<tr><td>Semi-structured field</td><td><code>v:user.uuid = 'x'</code>, ARRAY_CONTAINS</td><td>EQUALITY or SUBSTRING on the path</td></tr>
+<tr><td>Text and IP search</td><td><code>SEARCH(col, 'disk full')</code>, SEARCH_IP</td><td>FULL_TEXT</td></tr>
+<tr><td>Geospatial</td><td>Some GEOGRAPHY functions</td><td>GEO</td></tr>
+</tbody></table></div>
+<p>It can also help joins, scalar subqueries, and DELETE, UPDATE and MERGE that find their rows with a supported predicate.</p>
+</div>
+<div>
+<h3>Good candidates</h3>
+<ul>
+<li>The query returns <span class="hi">one or a few rows</span> (selective).</li>
+<li>It runs <span class="hi">a few seconds or longer</span> today. Sub-second queries won't gain much.</li>
+<li>At least one filter column has <span class="hi">about 100,000 or more distinct values</span>.</li>
+<li>It filters on a column <span class="hi">other than the clustering key</span>. If it already filters on the key, pruning is already good.</li>
+<li>Supported tables: standard, transient, dynamic, Iceberg and interactive.</li>
+</ul>
+<div class="key"><b>Cast on the value, not the column</b><code>c2 = 2</code> works when c2 is text. <code>CAST(c2 AS NUMBER) = 2</code> or <code>TO_DATE(v) = '2020-01-01'</code> doesn't, except NUMBER to VARCHAR and semi-structured casts.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="limits"><div class="wrap">
+<h2>3 · Where it doesn't work</h2>
+<div class="grid">
+<div>
+<ul>
+<li><b>Tables:</b> <span class="hi">not on external, hybrid or temporary tables</span>, and not on materialized views.</li>
+<li><b>Time Travel queries:</b> not sped up. It works only on current data.</li>
+<li><b>Data types:</b> not FLOAT, DECFLOAT or GEOMETRY.</li>
+<li><b>Expressions:</b> not concatenated columns or analytical expressions, and not a COLLATE that changes the column's collation.</li>
+</ul>
+</div>
+<div>
+<div class="key"><b>Exam cue</b>"Find a customer by email in a 5 TB table that's clustered by date" is search optimization. "Range filter on the clustering key" is already handled by pruning. "Whole-table aggregations" don't benefit at all.</div>
+<div class="key"><b>Policies are fine</b>It works with masking and row access policies. Shared tables keep the benefit for consumers.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="setup"><div class="wrap">
+<h2>4 · Turning it on and checking it</h2>
+<div class="grid">
+<div>
+<pre><code><span class="c">-- Whole table: EQUALITY on every eligible column</span>
+ALTER TABLE orders ADD SEARCH OPTIMIZATION;
+
+<span class="c">-- Chosen columns and methods (usually better)</span>
+ALTER TABLE orders ADD SEARCH OPTIMIZATION
+  ON EQUALITY(order_id, email), SUBSTRING(notes),
+     EQUALITY(payload:user.uuid);
+
+<span class="c">-- Check it</span>
+SHOW TABLES LIKE 'orders';  <span class="c">-- SEARCH_OPTIMIZATION = ON, _PROGRESS = 100</span>
+DESCRIBE SEARCH OPTIMIZATION ON orders;
+
+<span class="c">-- Remove one method, or all of it</span>
+ALTER TABLE orders DROP SEARCH OPTIMIZATION ON SUBSTRING(notes);
+ALTER TABLE orders DROP SEARCH OPTIMIZATION;</code></pre>
+</div>
+<div>
+<h3>Rules to know</h3>
+<ul>
+<li><b>Privileges:</b> <span class="hi">OWNERSHIP on the table plus ADD SEARCH OPTIMIZATION on its schema</span>. The same pair is needed to drop it. Querying needs only SELECT.</li>
+<li><b>No ON clause:</b> EQUALITY on all eligible columns, but not semi-structured or GEOGRAPHY columns. Columns added later are covered automatically.</li>
+<li><b>With ON:</b> columns added later aren't covered until you add them.</li>
+<li><b>Four methods:</b> EQUALITY, SUBSTRING, GEO, FULL_TEXT.</li>
+<li>In the Query Profile, a "Search Optimization Access" node shows it was used.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="cost"><div class="wrap">
+<h2>5 · What it costs</h2>
+<div class="grid">
+<div>
+<div class="tw"><table class="stack"><thead><tr><th>Cost</th><th>What drives it</th></tr></thead><tbody>
+<tr><td>Storage</td><td class="hi">Usually about 1/4 of the table's size. Up to the table's full size if every value is unique</td></tr>
+<tr><td>Build</td><td>Serverless credits, once, in the background. Can spike on tables of terabytes</td></tr>
+<tr><td>Upkeep</td><td>Serverless credits, roughly in line with how much data is added or changed. Deletes add some. Automatic clustering adds more</td></tr>
+</tbody></table></div>
+<p>Billed per second. Estimate first with <code>SYSTEM$ESTIMATE_SEARCH_OPTIMIZATION_COSTS</code>. The real cost can differ by up to 50%. Actual use is in the SEARCH_OPTIMIZATION_HISTORY view.</p>
+</div>
+<div>
+<h3>Keeping it cheap</h3>
+<ul>
+<li>Pick specific columns and methods, not the whole table.</li>
+<li>Batch DML. Deleting daily costs less than hourly.</li>
+<li>Run the estimate before SUBSTRING or semi-structured methods, which cost the most.</li>
+<li>Before reclustering a whole table, drop search optimization, recluster, then add it back.</li>
+<li>Resource monitors don't cap it, because it's serverless.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="life"><div class="wrap">
+<h2>6 · Clone, replicate, drop</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Action</th><th>What happens to search optimization</th></tr></thead><tbody>
+<tr><td>Clone a table, schema or database</td><td class="hi">Property and access paths are cloned (zero-copy). If the path wasn't at 100%, both copies pay to catch up</td></tr>
+<tr><td>CREATE TABLE … LIKE</td><td>Not copied</td></tr>
+<tr><td>Replicate to a secondary database</td><td class="hi">Property replicates. Access paths don't: they're rebuilt in the secondary, which pays for it</td></tr>
+<tr><td>Drop the table, then UNDROP</td><td>Comes back right away. The paths follow the table's retention period</td></tr>
+<tr><td>DROP SEARCH OPTIMIZATION, then add again</td><td>Full rebuild. You can't undrop the property</td></tr>
+<tr><td>Add, drop or rename a column</td><td>Path stays valid</td></tr>
+<tr><td>Change a column's default value</td><td>Path becomes invalid. Drop and re-add search optimization</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="pick"><div class="wrap">
+<h2>7 · Which tool fits</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Symptom or need</th><th>Best fit</th></tr></thead><tbody>
+<tr><td>Find a few rows by an exact ID, email or IP</td><td class="hi">Search optimization</td></tr>
+<tr><td>LIKE '%text%', regex, or SEARCH over logs</td><td class="hi">Search optimization</td></tr>
+<tr><td>Range filters on the same few columns, poor pruning</td><td>Clustering key</td></tr>
+<tr><td>A few unpredictable queries scan huge amounts of data</td><td>Query acceleration</td></tr>
+<tr><td>Same heavy aggregation on one table, run over and over</td><td>Materialized view</td></tr>
+</tbody></table></div>
+<p>Search optimization and query acceleration can run on the same query: search optimization prunes first, then query acceleration takes the scan. The other side is on <a href="/certifications/snowflake/query-acceleration/" style="color:var(--ort)">Query acceleration, explained</a>.</p>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Self-check</h2>
+<p>Answer in your head, then open each one.</p>
+<details><summary>1. What is the data structure search optimization builds called?</summary><p>The search access path.</p></details>
+<details><summary>2. Which privileges do you need to add search optimization?</summary><p>OWNERSHIP on the table and ADD SEARCH OPTIMIZATION on its schema.</p></details>
+<details><summary>3. Can you add search optimization to an external, hybrid or temporary table?</summary><p>No, none of them. Materialized views aren't supported either.</p></details>
+<details><summary>4. A query uses AT(OFFSET => -3600). Does search optimization speed it up?</summary><p>No. Time Travel queries aren't sped up. It works only on current data.</p></details>
+<details><summary>5. About how many distinct values should a filter column have to benefit?</summary><p>About 100,000 or more.</p></details>
+<details><summary>6. You run ALTER TABLE t ADD SEARCH OPTIMIZATION with no ON clause. What gets covered?</summary><p>EQUALITY on all eligible columns, not semi-structured or GEOGRAPHY. Columns added later are covered too.</p></details>
+<details><summary>7. How big is the search access path, roughly?</summary><p>Usually about a quarter of the table's size, up to the full size when values are all unique.</p></details>
+<details><summary>8. You clone a search-optimized table. Is search optimization cloned?</summary><p>Yes, the property and the access paths, zero-copy. CREATE TABLE … LIKE doesn't copy it.</p></details>
+<details><summary>9. You replicate the database. Are the access paths replicated?</summary><p>No. The property replicates, and the secondary rebuilds the paths at its own cost.</p></details>
+<details><summary>10. Point lookups on a column that isn't the clustering key are slow. Clustering, search optimization or query acceleration?</summary><p>Search optimization.</p></details>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Sources: docs.snowflake.com pages on the search optimization service, queries that benefit, enabling and disabling, working with search-optimized tables, and cost estimation, read Dec 13, 2026. <a href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>.</p>
+</div></footer>
+
+</body>
+</html>

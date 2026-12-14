@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Query acceleration, explained</title>
+<meta name="description" content="A from-scratch explanation of the Snowflake query acceleration service: eligible queries, 2026 defaults, the scale factor, finding candidates, cost and a self-check quiz.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/query-acceleration/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Knowledge base</a>
+<h1>Query acceleration, explained</h1>
+<p class="lede">A from-scratch walk through the query acceleration service (QAS) for the SnowPro Core exam. Read it once top to bottom, then use the self-check at the end. Facts checked against docs.snowflake.com on Dec 13, 2026.</p>
+<a class="back" href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#idea">The idea</a><a href="#fit">What it helps</a><a href="#setup">Turn it on</a><a href="#scale">Scale factor</a><a href="#find">Find candidates</a><a href="#cost">Cost</a><a href="#pick">Which tool</a><a href="#quiz">Self-check</a>
+</div></nav>
+
+<section class="band" id="idea"><div class="wrap">
+<h2>1 · The idea in one minute</h2>
+<p class="big">Query acceleration borrows extra serverless compute for the heavy scanning part of an outlier query, so one big query doesn't need a bigger warehouse.</p>
+<div class="flow" aria-label="How query acceleration works">
+<div><b>Query starts</b><span>On your warehouse</span></div><i>→</i>
+<div><b>Large scan found</b><span>Selective filter or aggregation</span></div><i>→</i>
+<div class="o"><b>Service takes the scan</b><span>Shared serverless compute</span></div><i>→</i>
+<div><b>Warehouse finishes</b><span>Joins, sorts, final result</span></div>
+</div>
+<div class="grid">
+<div>
+<div class="key"><b>Outliers, not everything</b>It's for the few queries that scan far more than the rest. A warehouse of the right size handles the normal ones.</div>
+<div class="key"><b>Enterprise Edition or higher</b>Like search optimization, materialized views and multi-cluster warehouses.</div>
+</div>
+<div>
+<div class="key"><b>A warehouse setting, not a table setting</b>You turn it on per warehouse. Every eligible query on that warehouse can use it. Search optimization, by contrast, is set per table.</div>
+<div class="key"><b>Speed can vary</b>It runs on shared compute, so how much it helps depends on what's free at the time.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="fit"><div class="wrap">
+<h2>2 · Which queries it helps</h2>
+<div class="grid">
+<div>
+<h3>Eligible</h3>
+<ul>
+<li><b>Large scans with a selective filter or an aggregation.</b> The service can split the scan across many partitions at once.</li>
+<li><b>Large scans that write many rows,</b> such as INSERT … SELECT and COPY INTO. Current docs also mention big UPDATE and DELETE work.</li>
+<li>Ad hoc analytics and workloads whose data volume swings a lot from day to day.</li>
+<li>There's no fixed size that counts as "large enough". Snowflake decides per query.</li>
+</ul>
+</div>
+<div>
+<h3>Not eligible, and why</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Reason</th><th>Example</th></tr></thead><tbody>
+<tr><td>Not enough partitions</td><td>A small table or a query that already prunes well. The service returns <code>NO_LARGE_ENOUGH_SCAN</code>.</td></tr>
+<tr><td>Filter not selective enough</td><td>WHERE keeps most rows, so there's nothing to cut down.</td></tr>
+<tr><td>GROUP BY with too many groups</td><td>High cardinality means little reduction.</td></tr>
+<tr><td>LIMIT</td><td>Some LIMIT queries can't be split. Snowflake now decides case by case.</td></tr>
+<tr><td>Nondeterministic functions</td><td><code>SEQ</code>, <code>RANDOM</code></td></tr>
+</tbody></table></div>
+</div>
+</div>
+<div class="key"><b>Exam cue</b>"A few unpredictable queries scan huge tables and slow everyone down" points to query acceleration. "Many users queue" points to multi-cluster. "One query spills to remote storage" points to a bigger warehouse.</div>
+</div></section>
+
+<section class="band" id="setup"><div class="wrap">
+<h2>3 · Turning it on</h2>
+<pre><code><span class="c">-- On an existing warehouse</span>
+ALTER WAREHOUSE my_wh SET ENABLE_QUERY_ACCELERATION = TRUE;
+
+<span class="c">-- Cap how much extra compute it can borrow</span>
+ALTER WAREHOUSE my_wh SET QUERY_ACCELERATION_MAX_SCALE_FACTOR = 4;
+
+<span class="c">-- At creation</span>
+CREATE WAREHOUSE etl_wh WAREHOUSE_SIZE = MEDIUM
+  ENABLE_QUERY_ACCELERATION = TRUE;</code></pre>
+<h3>What's on by default now</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Warehouse</th><th>Today (2026_06 change, now on for all)</th><th>What older material says</th></tr></thead><tbody>
+<tr><td>New standard, Gen1 single-cluster</td><td class="hi">On, scale factor 8</td><td>Off</td></tr>
+<tr><td>New standard, Gen2</td><td class="hi">On, scale factor 8</td><td>On, scale factor 2</td></tr>
+<tr><td>New multi-cluster</td><td class="hi">On, scale factor 8</td><td>On, scale factor 2</td></tr>
+<tr><td>New Snowpark-optimized</td><td>Off</td><td>Off</td></tr>
+<tr><td>Existing warehouses</td><td>Unchanged. Resizing, switching Gen1 to Gen2 or changing cluster counts doesn't turn it on or off.</td><td></td></tr>
+</tbody></table></div>
+<p>If a question doesn't mention defaults, the safe answer is that you enable it with <code>ENABLE_QUERY_ACCELERATION = TRUE</code> on the warehouse.</p>
+</div></section>
+
+<section class="band" id="scale"><div class="wrap">
+<h2>4 · The scale factor</h2>
+<p class="big">The scale factor caps extra compute as a multiple of the warehouse's own size.</p>
+<div class="flow" aria-label="Scale factor example">
+<div><b>Warehouse</b><span>Medium = 4 credits / hr</span></div><i>×</i>
+<div><b>Scale factor</b><span>5</span></div><i>=</i>
+<div class="o"><b>Extra compute cap</b><span>Up to 20 more credits / hr</span></div>
+</div>
+<ul>
+<li><code>QUERY_ACCELERATION_MAX_SCALE_FACTOR</code> default is <span class="hi">8</span>.</li>
+<li><span class="hi">0 means no cap.</span> Queries borrow as much as they need and is available. It doesn't mean off.</li>
+<li>It's an upper limit, not a fixed amount. The service only uses what it needs.</li>
+<li>It applies to the whole warehouse, across all clusters of a multi-cluster warehouse.</li>
+<li>To see what factor a query would have used, check <code>upper_limit_scale_factor</code> in the eligible view or <code>QUERY_ACCELERATION_UPPER_LIMIT_SCALE_FACTOR</code> in QUERY_HISTORY.</li>
+</ul>
+</div></section>
+
+<section class="band" id="find"><div class="wrap">
+<h2>5 · Finding candidates and checking it worked</h2>
+<div class="grid">
+<div>
+<h3>Before you turn it on</h3>
+<pre><code><span class="c">-- One past query: would it qualify, and how fast?</span>
+SELECT SYSTEM$ESTIMATE_QUERY_ACCELERATION('&lt;query_id&gt;');
+
+<span class="c">-- Which warehouses would gain the most</span>
+SELECT warehouse_name,
+       SUM(eligible_query_acceleration_time) AS secs
+FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_ACCELERATION_ELIGIBLE
+WHERE start_time &gt; DATEADD(day, -7, CURRENT_TIMESTAMP())
+GROUP BY 1 ORDER BY secs DESC;</code></pre>
+<ul>
+<li>The estimate function returns estimated run times for several scale factors, or an <code>ineligibleReason</code>.</li>
+<li>Reading ACCOUNT_USAGE needs ACCOUNTADMIN or a role with IMPORTED PRIVILEGES on the SNOWFLAKE database.</li>
+</ul>
+</div>
+<div>
+<h3>After it's on</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Where</th><th>What to look for</th></tr></thead><tbody>
+<tr><td>Query Profile</td><td>"Query Acceleration" section: partitions scanned by service, scans selected for acceleration</td></tr>
+<tr><td>TableScan operator</td><td>Partitions scanned by service</td></tr>
+<tr><td>ACCOUNT_USAGE.QUERY_HISTORY</td><td><code>QUERY_ACCELERATION_BYTES_SCANNED</code>, <code>…_PARTITIONS_SCANNED</code>, <code>…_UPPER_LIMIT_SCALE_FACTOR</code></td></tr>
+<tr><td>QUERY_ACCELERATION_HISTORY</td><td>Credits used, per warehouse (ACCOUNT_USAGE view or INFORMATION_SCHEMA table function)</td></tr>
+</tbody></table></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="cost"><div class="wrap">
+<h2>6 · What it costs</h2>
+<div class="grid">
+<div>
+<ul>
+<li><span class="hi">Serverless credits, billed per second, only while the service is working.</span> Billed separately from the warehouse.</li>
+<li>Same price whether one query or many use it at the same moment.</li>
+<li>The scale factor is your cost control. Resource monitors cover warehouses only, so they don't cap this serverless spend.</li>
+<li>Snowsight: Admin » Cost management » Consumption, service type Query Acceleration.</li>
+</ul>
+</div>
+<div>
+<div class="key"><b>Why not just a bigger warehouse?</b>A bigger warehouse costs more for every query, every minute it runs. Query acceleration adds compute only for the scans that need it.</div>
+<div class="key"><b>Works with search optimization</b>Search optimization prunes partitions first. Query acceleration then takes the scan of what's left. One doesn't replace the other.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="pick"><div class="wrap">
+<h2>7 · Which tool fits</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Symptom or need</th><th>Best fit</th></tr></thead><tbody>
+<tr><td>A few unpredictable queries scan huge amounts of data</td><td class="hi">Query acceleration</td></tr>
+<tr><td>Find a few rows by an exact ID, or a LIKE '%text%' search</td><td>Search optimization</td></tr>
+<tr><td>Big table, range filters on the same few columns, poor pruning</td><td>Clustering key</td></tr>
+<tr><td>Same heavy aggregation on one table, run over and over</td><td>Materialized view</td></tr>
+<tr><td>Many users, queries queue</td><td>Multi-cluster warehouse (scale out)</td></tr>
+<tr><td>One complex query spills to disk</td><td>Bigger warehouse (scale up)</td></tr>
+</tbody></table></div>
+<p>The other side is on <a href="/certifications/snowflake/search-optimization/" style="color:var(--ort)">Search optimization, explained</a>.</p>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Self-check</h2>
+<p>Answer in your head, then open each one.</p>
+<details><summary>1. Which edition do you need for query acceleration?</summary><p>Enterprise Edition or higher.</p></details>
+<details><summary>2. Is query acceleration set on a table or on a warehouse?</summary><p>On a warehouse, with ENABLE_QUERY_ACCELERATION = TRUE.</p></details>
+<details><summary>3. What's the default QUERY_ACCELERATION_MAX_SCALE_FACTOR, and what does 0 mean?</summary><p>8. Zero means no upper limit, not off.</p></details>
+<details><summary>4. A Medium warehouse has scale factor 3. How many extra credits per hour can the service use at most?</summary><p>12. Medium is 4 credits per hour, times 3.</p></details>
+<details><summary>5. Name two reasons a query isn't eligible.</summary><p>Any two of: not enough partitions to scan, a filter that isn't selective, too many GROUP BY groups, a LIMIT that blocks it, or nondeterministic functions like RANDOM or SEQ.</p></details>
+<details><summary>6. How do you check whether a past query would have benefited?</summary><p>SYSTEM$ESTIMATE_QUERY_ACCELERATION with the query ID, or the ACCOUNT_USAGE.QUERY_ACCELERATION_ELIGIBLE view.</p></details>
+<details><summary>7. How is query acceleration billed?</summary><p>Serverless credits, per second, only while it's in use, separate from the warehouse. See QUERY_ACCELERATION_HISTORY.</p></details>
+<details><summary>8. Can a resource monitor stop query acceleration spend?</summary><p>No. Resource monitors cover warehouse credits only. Use the scale factor to cap it.</p></details>
+<details><summary>9. Users report queuing on a busy dashboard warehouse. Query acceleration or multi-cluster?</summary><p>Multi-cluster. Queuing is a concurrency problem. Query acceleration helps single queries with big scans.</p></details>
+<details><summary>10. Can search optimization and query acceleration work on the same query?</summary><p>Yes. Search optimization prunes partitions first, then query acceleration takes eligible scan work.</p></details>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Sources: docs.snowflake.com pages "Using the Query Acceleration Service (QAS)" and the 2026_06 behavior change "Enable QAS by default for all warehouse types with scale factor 8", read Dec 13, 2026. <a href="/certifications/snowflake/snowpro-core/">Back to the SnowPro Core cheat sheet</a>.</p>
+</div></footer>
+
+</body>
+</html>
