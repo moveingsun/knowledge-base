@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Databricks primer for Snowflake people</title>
+<meta name="description" content="Databricks explained for someone who knows Snowflake: Delta Lake, compute and Spark, Unity Catalog, ingestion, Lakeflow pipelines and jobs, Azure Databricks, the AI products, a Snowflake-to-Databricks map, and the Data Engineer Associate exam.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/databricks/primer-for-snowflake-users/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff3621;--ort:light-dark(#c2280f,#ff6a4d);
+--ors:light-dark(#ffece8,#2b1713)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul,ol{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Knowledge base</a>
+<h1>Databricks primer for Snowflake people</h1>
+<p class="lede">Databricks is Spark plus a managed platform around it. Your data sits as open files (Delta or Iceberg) in your own cloud storage, and Databricks brings compute to those files. Snowflake stores data in its own managed format and hides the storage. That one difference explains most of what follows. Product names as Microsoft Learn shows them in December 2026.</p>
+<a class="back" href="/certifications/databricks/data-engineer-associate/">Then go to the Data Engineer Associate guide</a>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#picture">Big picture</a><a href="#delta">Delta Lake</a><a href="#compute">Compute and Spark</a><a href="#uc">Unity Catalog</a><a href="#ingest">Medallion and ingestion</a><a href="#pipelines">Pipelines and jobs</a><a href="#azure">On Azure</a><a href="#ai">AI side</a><a href="#map">Cheat sheet</a><a href="#exam">Associate exam</a>
+</div></nav>
+
+<section class="band" id="picture"><div class="wrap">
+<h2>1 · The big picture</h2>
+<div class="grid">
+<div>
+<ul>
+<li><b>Lakehouse:</b> one copy of data in open-format files on object storage (ADLS on Azure), with warehouse features (ACID, schemas, governance, SQL) layered on top.</li>
+<li><b>Two ways to work:</b> data engineers mostly write Python or SQL in notebooks that run on Spark. Analysts mostly write SQL on SQL warehouses. Both hit the same tables.</li>
+<li><b>Control plane vs compute plane:</b> Databricks runs the web app, job scheduler and catalog. Classic clusters and your storage live in (or are billed through) your cloud account. Serverless compute runs in Databricks' account instead.</li>
+<li><b>Billing:</b> you pay DBUs (Databricks Units) per hour of compute. On classic compute you also pay the cloud VM and storage costs. Think of DBUs as Snowflake credits, sometimes with a VM bill on top.</li>
+</ul>
+</div>
+<div>
+<div class="key"><b>The mental shift</b>You choose more: cluster types, file layout, Spark settings. In return you get open files, Python-first pipelines and one platform for ML.</div>
+<div class="flow">
+<div><b>Storage</b><span>Your ADLS / S3</span></div><i>←</i>
+<div class="o"><b>Table format</b><span>Delta (or Iceberg)</span></div><i>←</i>
+<div><b>Compute</b><span>Spark, Photon, SQL warehouses</span></div>
+</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="delta"><div class="wrap">
+<h2>2 · Delta Lake: the table format</h2>
+<p class="big">A Delta table is a folder of Parquet files plus a <code>_delta_log</code> folder of JSON commit files. The log is what turns loose files into a real table.</p>
+<p>Every table you create on Databricks is Delta unless you say otherwise.</p>
+<div class="grid">
+<div>
+<ul>
+<li><b>ACID:</b> each write adds one commit to the log, so readers never see half a write. Concurrent writers use optimistic concurrency, as Snowflake does behind the scenes.</li>
+<li><b>Time travel:</b> <code>SELECT * FROM t VERSION AS OF 12</code> or <code>TIMESTAMP AS OF '2026-12-01'</code>. <code>DESCRIBE HISTORY t</code> lists versions, and <code>RESTORE TABLE t TO VERSION AS OF 12</code> rolls back. Same idea as Snowflake's <code>AT(OFFSET =&gt;)</code> and <code>UNDROP</code>.</li>
+<li><b>VACUUM:</b> deletes data files no longer referenced, by default those older than 7 days. After a VACUUM you can't time travel past that window. Snowflake does this cleanup for you.</li>
+<li><b>MERGE INTO:</b> the upsert workhorse, same syntax family as Snowflake's MERGE.</li>
+<li><b>Schema enforcement and evolution:</b> writes with the wrong columns fail unless you allow evolution (<code>mergeSchema</code>).</li>
+</ul>
+</div>
+<div>
+<ul>
+<li><b>Layout and speed:</b> <code>OPTIMIZE</code> compacts small files. <b>Liquid clustering</b> (<code>CLUSTER BY</code>) replaces old partitioning and Z-ORDER, and is the current advice for new tables.</li>
+<li><b>Predictive optimization</b> runs OPTIMIZE and VACUUM automatically on Unity Catalog managed tables. It's the closest thing to Snowflake's automatic clustering.</li>
+<li><b>Change Data Feed:</b> a row-level change log you can read downstream, like a Snowflake stream on a table.</li>
+<li><b>Deletion vectors:</b> deletes and updates mark rows instead of rewriting whole files, which makes MERGE cheaper.</li>
+<li><b>UniForm:</b> exposes Delta tables to Iceberg readers, so a Snowflake account can read Databricks tables without copying them.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="compute"><div class="wrap">
+<h2>3 · Compute, notebooks and Spark</h2>
+<p>In Snowflake you pick a warehouse size. In Databricks you pick a compute type, and the type decides cost, start time and what code can run.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Compute</th><th>Runs</th><th>When to use</th><th>Snowflake feel</th></tr></thead><tbody>
+<tr><td>All-purpose (classic) cluster</td><td>Notebooks, Python, SQL, ML</td><td>Interactive development, shared by a team</td><td>A warehouse you leave on while you work</td></tr>
+<tr><td>Job cluster</td><td>One job run, then shuts down</td><td>Scheduled production pipelines; cheaper DBU rate</td><td>A warehouse that exists only for a task</td></tr>
+<tr><td>SQL warehouse (pro or serverless)</td><td>SQL only, with Photon</td><td>BI tools, dashboards, analysts, Genie</td><td>The closest match to a Snowflake warehouse</td></tr>
+<tr><td>Serverless compute for notebooks, jobs and pipelines</td><td>Python and SQL</td><td>Fast start, no cluster settings; Databricks manages the VMs</td><td>Snowflake's default experience</td></tr>
+</tbody></table></div>
+<div class="grid">
+<div>
+<h3>Terms on every cluster screen</h3>
+<ul>
+<li><b>Databricks Runtime (DBR):</b> the Spark version plus libraries. LTS versions are the safe picks.</li>
+<li><b>Photon:</b> Databricks' C++ query engine that speeds up SQL and DataFrame work.</li>
+<li><b>Access mode:</b> standard (formerly shared: many users, Unity Catalog enforced) or dedicated (formerly single user). The exam likes this distinction.</li>
+<li><b>Autoscaling and auto-termination:</b> min/max workers and idle shutdown, like multi-cluster scaling and auto-suspend.</li>
+<li><b>Cluster policies and instance pools:</b> admins cap what users can spin up; pools keep warm VMs for faster starts.</li>
+</ul>
+</div>
+<div>
+<h3>Spark in five ideas</h3>
+<ol>
+<li>A <b>DataFrame</b> is a distributed table. A <code>spark.sql("…")</code> query and PySpark code produce the same plan.</li>
+<li><b>Lazy evaluation:</b> transformations (<code>filter</code>, <code>select</code>, <code>join</code>) build a plan. Only actions (<code>count</code>, <code>write</code>, <code>display</code>) run it.</li>
+<li>A <b>driver</b> plans the work. <b>Executors</b> on worker nodes process <b>partitions</b> of data in parallel.</li>
+<li>A <b>shuffle</b> moves data between executors for joins and aggregations. It's the usual cause of slowness. <code>spark.sql.shuffle.partitions</code> and broadcast joins are the main levers.</li>
+<li>The <b>Spark UI</b> shows stages and tasks. Look for skew (one huge task), spill (memory overflow to disk) and big shuffles.</li>
+</ol>
+</div>
+</div>
+<h3>A typical PySpark cell</h3>
+<pre><code>from pyspark.sql import functions as F
+
+orders = spark.read.table("main.sales.orders_bronze")
+clean = (orders
+    .filter(F.col("amount") &gt; 0)
+    .dropDuplicates(["order_id"])
+    .withColumn("order_date", F.to_date("order_ts")))
+clean.write.mode("overwrite").saveAsTable("main.sales.orders_silver")</code></pre>
+<p><b>Notebooks</b> mix Python, SQL, Scala and Markdown cells (<code>%sql</code>, <code>%python</code>, <code>%md</code>), share state within one cluster session, and live in Git folders (formerly Repos) for version control. <code>display(df)</code> gives a table and quick charts. They're like Snowflake Notebooks, but here they're the main tool rather than a side feature.</p>
+</div></section>
+
+<section class="band" id="uc"><div class="wrap">
+<h2>4 · Unity Catalog: governance</h2>
+<p class="big">Unity Catalog (UC) is the one place for permissions, lineage and discovery across every workspace in a region.</p>
+<p>It does what Snowflake's RBAC plus Horizon does, but it also governs files, models and functions.</p>
+<div class="grid">
+<div>
+<ul>
+<li><b>Three-level names:</b> <code>catalog.schema.table</code>, like Snowflake's <code>database.schema.table</code>. One <b>metastore</b> per region sits above the catalogs and is attached to workspaces.</li>
+<li><b>Securable objects:</b> catalogs, schemas, tables, views, materialized views, volumes, functions, models and connections.</li>
+<li><b>Managed vs external tables:</b> managed tables keep data in UC-owned storage and get predictive optimization; <code>DROP</code> deletes the data. External tables point at your own path; <code>DROP</code> removes only the metadata. A frequent exam question.</li>
+<li><b>Volumes:</b> governed folders for non-table files (CSV drops, PDFs, images), addressed as <code>/Volumes/catalog/schema/volume/path</code>. Think of a Snowflake stage that UC governs.</li>
+<li><b>Storage credentials and external locations:</b> how UC reaches cloud storage. On Azure the credential is usually a managed identity through an Access Connector for Azure Databricks.</li>
+</ul>
+</div>
+<div>
+<ul>
+<li><b>Privileges:</b> <code>GRANT SELECT ON TABLE main.sales.orders TO `analysts`</code>, plus <code>REVOKE</code> and <code>DENY</code>. You also need <code>USE CATALOG</code> and <code>USE SCHEMA</code> on the parents, which catches people coming from Snowflake.</li>
+<li><b>Fine-grained control:</b> row filters and column masks (functions attached to a table), and ABAC policies that apply masks by tag. Same purpose as Snowflake row access and masking policies.</li>
+<li><b>Lineage, audit and tags:</b> table and column lineage is captured automatically from queries and notebooks. System tables (<code>system.access.audit</code>, <code>system.billing.usage</code>) are like Snowflake's <code>ACCOUNT_USAGE</code>.</li>
+<li><b>Sharing and federation:</b> Delta Sharing shares data across accounts, even to non-Databricks readers. Lakehouse Federation queries external databases (including Snowflake) in place.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="ingest"><div class="wrap">
+<h2>5 · Medallion layers and ingestion</h2>
+<p>Medallion is a naming habit, not a product: raw data lands in bronze, gets cleaned into silver, and is shaped for use in gold. Most Snowflake shops already do this as RAW, STAGING and MART schemas.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Layer</th><th>What it holds</th><th>Typical work</th></tr></thead><tbody>
+<tr><td>Bronze</td><td>Raw data as it arrived, plus load metadata (file name, load time)</td><td>Append only; keep everything so you can replay</td></tr>
+<tr><td>Silver</td><td>Cleaned, typed, deduplicated, conformed records</td><td>Filters, joins, <code>MERGE</code> for CDC, data quality rules</td></tr>
+<tr><td>Gold</td><td>Business-ready aggregates, facts and dimensions</td><td>Materialized views and tables that dashboards, Genie and ML read</td></tr>
+</tbody></table></div>
+<div class="grid">
+<div>
+<h3>Ways to get data in</h3>
+<ul>
+<li><b>Auto Loader:</b> <code>spark.readStream.format("cloudFiles")</code> watches a folder or volume and loads only new files, tracking what it has seen in a checkpoint. It infers and evolves schema, and puts unexpected fields in a <code>_rescued_data</code> column. The closest Snowflake match is Snowpipe.</li>
+<li><b>COPY INTO:</b> a SQL command that loads new files from a path into a table, skipping files already loaded. Same name and idea as in Snowflake. Good for thousands of files; Auto Loader scales to millions.</li>
+<li><b>Lakeflow Connect:</b> managed connectors (Salesforce, SQL Server, Workday, ServiceNow and others) that handle CDC and schema changes, like Snowflake's native connectors or Openflow.</li>
+<li><b>Upload and SQL:</b> small files can be uploaded through the UI, or read directly with <code>read_files()</code> in SQL.</li>
+<li><b>Streaming sources:</b> Kafka, Azure Event Hubs and similar, read with Structured Streaming.</li>
+</ul>
+</div>
+<div>
+<h3>Auto Loader in a few lines</h3>
+<pre><code>(spark.readStream.format("cloudFiles")
+    .option("cloudFiles.format", "json")
+    .option("cloudFiles.schemaLocation",
+            "/Volumes/main/raw/_schemas/orders")
+    .load("/Volumes/main/raw/landing/orders")
+  .writeStream
+    .option("checkpointLocation",
+            "/Volumes/main/raw/_checkpoints/orders")
+    .trigger(availableNow=True)
+    .toTable("main.sales.orders_bronze"))</code></pre>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="pipelines"><div class="wrap">
+<h2>6 · Pipelines, jobs and streaming</h2>
+<p class="big">Declarative pipelines say what tables should exist. Jobs say when, and in what order, things run.</p>
+<p>Snowflake's nearest pair is Dynamic Tables plus Tasks.</p>
+<h3>Declarative pipelines (formerly Delta Live Tables)</h3>
+<p>The name has moved twice. Delta Live Tables became <b>Lakeflow Declarative Pipelines</b>, and the current docs call it <b>Lakeflow pipelines</b>, built on open-source <b>Apache Spark Declarative Pipelines</b>. The exam guide and older courses may still say DLT. It's all the same product, and old <code>import dlt</code> code still runs.</p>
+<div class="grid">
+<div>
+<ul>
+<li>You declare tables in SQL or Python. The pipeline works out the order, retries and incremental refresh.</li>
+<li><b>Streaming tables</b> process each new row once (good for bronze and silver ingestion). <b>Materialized views</b> recompute results, incrementally when possible (good for gold). Compare with Snowflake Dynamic Tables.</li>
+<li><b>Expectations</b> are data quality rules on a table: warn (keep bad rows and count them), drop the row, or fail the update.</li>
+<li><b>AUTO CDC</b> (formerly APPLY CHANGES) turns a change feed into SCD Type 1 or Type 2 tables without hand-written MERGE logic.</li>
+<li>Run modes: <b>triggered</b> (process what's new, then stop) or <b>continuous</b>. <b>Development</b> mode keeps compute warm while you iterate.</li>
+</ul>
+</div>
+<div>
+<pre><code>CREATE OR REFRESH STREAMING TABLE orders_silver (
+  CONSTRAINT valid_amount EXPECT (amount &gt; 0)
+    ON VIOLATION DROP ROW
+) AS SELECT * FROM STREAM(orders_bronze);</code></pre>
+<p>In Python the new module is <code>from pyspark import pipelines as dp</code>, with <code>@dp.table</code> and <code>@dp.materialized_view</code>.</p>
+</div>
+</div>
+<div class="grid">
+<div>
+<h3>Lakeflow Jobs (formerly Workflows)</h3>
+<p>A job is a DAG of tasks with a trigger. It's the orchestrator, like Snowflake task graphs, or Airflow inside the platform.</p>
+<ul>
+<li><b>Task types:</b> notebook, Python script or wheel, SQL query, dashboard refresh, pipeline, dbt, and running another job.</li>
+<li><b>Control flow:</b> dependencies, retries, timeouts, if/else conditions, for-each loops, and task values to pass small results between tasks.</li>
+<li><b>Triggers:</b> schedule (cron), file arrival in a location, table update, or continuous.</li>
+<li><b>Monitoring:</b> run history, task-level logs, the DAG view, alerts by email or webhook.</li>
+</ul>
+</div>
+<div>
+<h3>Structured Streaming</h3>
+<p>Spark treats a stream as a table that keeps growing, so streaming code looks like batch code with <code>readStream</code> and <code>writeStream</code>.</p>
+<ul>
+<li><b>Checkpoint:</b> a folder that records progress. It's what gives exactly-once results after a restart. Each stream needs its own.</li>
+<li><b>Triggers:</b> <code>availableNow=True</code> processes everything new and stops, the usual pattern for scheduled incremental jobs. A processing-time trigger runs every N seconds; real-time mode is for low latency.</li>
+<li><b>Output modes:</b> append, update, complete. <b>Watermarks</b> bound how late data can arrive in windowed aggregations.</li>
+</ul>
+<h3>CI/CD</h3>
+<p><b>Git folders</b> (formerly Repos) connect notebooks to GitHub or Azure DevOps. <b>Declarative Automation Bundles</b> (formerly Databricks Asset Bundles) define jobs and pipelines as YAML with per-environment targets, deployed with <code>databricks bundle validate</code> and <code>databricks bundle deploy</code>. Think of it as Terraform for a Databricks project.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="azure"><div class="wrap">
+<h2>7 · Databricks on Azure</h2>
+<p>Azure Databricks is a first-party Azure service, sold and billed through your Azure subscription, so it plugs into the Azure pieces you already use. Microsoft hosts its docs on Microsoft Learn, and they match the AWS docs almost line for line.</p>
+<div class="grid">
+<div>
+<ul>
+<li><b>Workspace as an Azure resource:</b> creating one also creates a locked managed resource group where classic cluster VMs run.</li>
+<li><b>Identity:</b> Microsoft Entra ID for sign-in, SCIM or automatic identity sync for users and groups, and service principals for jobs and CI/CD.</li>
+<li><b>Storage:</b> ADLS Gen2 holds the data. Unity Catalog reaches it through an <b>Access Connector for Azure Databricks</b> (a managed identity) wrapped in a storage credential and external location.</li>
+<li><b>Networking:</b> VNet injection puts clusters in your own virtual network. Private Link keeps traffic off the public internet. Serverless uses network connectivity configurations.</li>
+</ul>
+</div>
+<div>
+<ul>
+<li><b>Secrets:</b> secret scopes, which can be backed by Azure Key Vault.</li>
+<li><b>Neighbors:</b> Azure Data Factory can trigger notebooks and jobs; Event Hubs feeds streaming; Power BI connects to SQL warehouses (and can publish semantic models straight from UC); Azure Monitor receives diagnostic logs.</li>
+<li><b>AI overlap with Microsoft Foundry:</b> both serve models and build agents. A common split is Databricks for agents grounded in lakehouse data and Foundry for app-facing agents, with Databricks able to call Azure OpenAI models as external models. See the <a href="/certifications/azure/ai-engineer/" style="color:var(--ort)">AI-103 guide</a>.</li>
+</ul>
+</div>
+</div>
+<div class="key"><b>Running Snowflake and Databricks side by side</b>The usual integration questions are about how the two share data: Delta tables exposed to Snowflake as Iceberg through UniForm, Lakehouse Federation querying Snowflake from Databricks, or one platform owning ingestion and the other owning serving.</div>
+</div></section>
+
+<section class="band" id="ai"><div class="wrap">
+<h2>8 · The AI side, briefly</h2>
+<p>The "Mosaic AI" brand is fading from the docs; current pages name the products directly.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Product</th><th>What it does</th><th>Snowflake twin</th></tr></thead><tbody>
+<tr><td>Genie Agents (formerly Genie spaces)</td><td>A data team picks UC tables or metric views and adds instructions, sample SQL and verified answers. Business users ask in plain English and Genie writes SQL on a SQL warehouse</td><td>Cortex Analyst with semantic views</td></tr>
+<tr><td>Genie One</td><td>The business-user front door to Genie Agents, dashboards and other data assets</td><td>Snowflake Intelligence</td></tr>
+<tr><td>Genie Code</td><td>The in-workspace coding and data assistant for notebooks, SQL and dashboards</td><td>—</td></tr>
+<tr><td>AI/BI dashboards</td><td>Built-in dashboards on SQL warehouses</td><td>Snowsight dashboards, Streamlit</td></tr>
+<tr><td>Agent Bricks</td><td>Build, evaluate and deploy agents, with MLflow tracing and evaluation, AI Search for retrieval over a managed index, and Lakebase (managed Postgres) for agent memory</td><td>Cortex Agents, Cortex Search</td></tr>
+<tr><td>Model Serving</td><td>REST endpoints on serverless CPU or GPU for your own MLflow-packaged models and custom LLMs</td><td>Snowpark Container Services, Model Registry</td></tr>
+<tr><td>Unity Gateway</td><td>Governed access to Databricks-hosted and external LLMs, MCP servers and skills, with UC-style permissions and logging</td><td>—</td></tr>
+<tr><td>AI Functions</td><td>Call models from SQL, for example <code>ai_query</code>, plus classify, extract and summarize functions</td><td>Cortex AISQL</td></tr>
+</tbody></table></div>
+<div class="key"><b>How to think about Genie</b>Genie works well when the gold layer is clean and the business terms are encoded once (metric views, instructions, verified queries). It struggles on raw or ambiguous schemas, so the data platform work is what makes it trustworthy. Governance comes free because queries run as the user under Unity Catalog permissions. The same holds for Cortex Analyst.</div>
+</div></section>
+
+<section class="band" id="map"><div class="wrap">
+<h2>9 · Snowflake to Databricks cheat sheet</h2>
+<p>Most Snowflake ideas have a Databricks twin. The biggest gap is that Databricks exposes the files and the Spark engine underneath.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Snowflake</th><th>Databricks</th><th>Note</th></tr></thead><tbody>
+<tr><td>Account</td><td>Account plus one or more workspaces</td><td>Workspaces share one UC metastore per region</td></tr>
+<tr><td>Virtual warehouse</td><td>SQL warehouse (SQL) or cluster/serverless (Python)</td><td>Clusters have runtimes and access modes</td></tr>
+<tr><td>Credits</td><td>DBUs</td><td>Plus VM costs on classic compute</td></tr>
+<tr><td>database.schema.table</td><td>catalog.schema.table</td><td>Unity Catalog</td></tr>
+<tr><td>Micro-partitions, automatic clustering</td><td>Delta files, liquid clustering, predictive optimization</td><td></td></tr>
+<tr><td>Time Travel, UNDROP</td><td>Delta time travel, <code>RESTORE</code>, <code>UNDROP</code></td><td>VACUUM limits how far back you can go</td></tr>
+<tr><td>Zero-copy clone</td><td><code>SHALLOW CLONE</code> / <code>DEEP CLONE</code></td><td></td></tr>
+<tr><td>Internal / external stage</td><td>Volume / external location</td><td></td></tr>
+<tr><td>Snowpipe</td><td>Auto Loader</td><td></td></tr>
+<tr><td>COPY INTO</td><td>COPY INTO</td><td></td></tr>
+<tr><td>Streams</td><td>Change Data Feed</td><td></td></tr>
+<tr><td>Tasks, task graphs</td><td>Lakeflow Jobs</td><td></td></tr>
+<tr><td>Dynamic Tables</td><td>Lakeflow pipelines (streaming tables, materialized views)</td><td></td></tr>
+<tr><td>Snowpark</td><td>PySpark / Spark SQL</td><td>Spark is the native engine, not an add-on</td></tr>
+<tr><td>Snowflake Notebooks</td><td>Databricks notebooks</td><td></td></tr>
+<tr><td>RBAC roles and grants</td><td>UC grants to users, groups, service principals</td><td>No role hierarchy; grant to groups</td></tr>
+<tr><td>Row access / masking policies</td><td>Row filters, column masks, ABAC policies</td><td></td></tr>
+<tr><td>ACCOUNT_USAGE views</td><td>System tables</td><td></td></tr>
+<tr><td>Secure data sharing / Marketplace</td><td>Delta Sharing / Databricks Marketplace</td><td></td></tr>
+<tr><td>Native connectors, Openflow</td><td>Lakeflow Connect</td><td></td></tr>
+<tr><td>Cortex Analyst, semantic views</td><td>Genie Agents, metric views</td><td></td></tr>
+<tr><td>Cortex AISQL</td><td>AI Functions (<code>ai_query</code> and others)</td><td></td></tr>
+<tr><td>Cortex Agents / Search</td><td>Agent Bricks / AI Search</td><td></td></tr>
+<tr><td>Snowflake ML, Model Registry</td><td>MLflow, Models in UC, Model Serving</td><td></td></tr>
+<tr><td>Iceberg tables</td><td>Delta with UniForm, or managed Iceberg</td><td></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="exam"><div class="wrap">
+<h2>10 · Data Engineer Associate exam</h2>
+<p>The current guide (published May 4, 2026, updated August 6, 2026) has 45 scored multiple-choice questions in 90 minutes, costs $200, and is valid for 2 years. Ingestion and transformation together are 43% of the score, so hands-on PySpark and SQL practice pays off most.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Section</th><th>Weight</th><th>What it asks about</th></tr></thead><tbody>
+<tr><td>Data Transformation and Modeling</td><td class="hi">22%</td><td>Bronze to silver cleaning, joins (incl. broadcast), explode, dedup, aggregations, <code>spark.sql.shuffle.partitions</code>, gold objects (MVs, views, streaming tables), quality rules</td></tr>
+<tr><td>Data Ingestion and Loading</td><td class="hi">21%</td><td>Batch vs streaming vs incremental, COPY INTO, Auto Loader, Lakeflow Connect, JDBC/REST, semi-structured data</td></tr>
+<tr><td>Working with Lakeflow Jobs</td><td>16%</td><td>Retries, if/else, loops, task types, schedule vs file-arrival vs table-update triggers</td></tr>
+<tr><td>Governance and Security</td><td>15%</td><td>Managed vs external tables, GRANT/REVOKE/DENY, row filters and column masks, ABAC</td></tr>
+<tr><td>Implementing CI/CD</td><td>10%</td><td>Git folders, Declarative Automation Bundles (variables, targets, deploy), Databricks CLI</td></tr>
+<tr><td>Troubleshooting, Monitoring and Optimization</td><td>10%</td><td>Job run history, Spark UI (skew, shuffle, spill), liquid clustering, predictive optimization, cluster and library failures</td></tr>
+<tr><td>Databricks Intelligence Platform</td><td>6%</td><td>Architecture, Delta Lake, UC, choosing compute types and their cost</td></tr>
+</tbody></table></div>
+<ul>
+<li>No prerequisites; Databricks suggests about six months of hands-on use. A free trial or the Free Edition is enough to practice everything above.</li>
+<li>Many courses were recorded before the 2026 renames. Map old names as you go: DLT = Lakeflow pipelines, Workflows = Lakeflow Jobs, Repos = Git folders, Asset Bundles = Declarative Automation Bundles, APPLY CHANGES = AUTO CDC.</li>
+<li>Databricks asks you to recheck the guide two weeks before your exam date, since it revises the exam a few times a year.</li>
+</ul>
+<p>The full study guide with traps and a quiz is on <a href="/certifications/databricks/data-engineer-associate/" style="color:var(--ort)">Data Engineer Associate</a>.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Sources: Databricks Certified Data Engineer Associate exam guide (August 2026); Microsoft Learn pages on data engineering on Azure Databricks, what happened to Delta Live Tables, AI/BI and Genie One release notes 2026, Genie, the generative AI guide, Model Serving, and Unity Catalog managed identities on Azure. Product names change often; the docs are authoritative. Related: <a href="/certifications/databricks/data-engineer-associate/">Data Engineer Associate guide</a>.</p>
+</div></footer>
+
+</body>
+</html>

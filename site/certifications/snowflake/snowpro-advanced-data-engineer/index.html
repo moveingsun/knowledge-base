@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnowPro Advanced: Data Engineer (DEA-C02) primer</title>
+<meta name="description" content="A primer for the SnowPro Advanced Data Engineer exam (DEA-C02): format, cost, domain weights, what goes beyond Core in data movement, performance, storage, governance and transformation, and a three-week study plan.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-data-engineer/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul,ol{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Knowledge base</a>
+<h1>SnowPro Advanced: Data Engineer (DEA-C02) primer</h1>
+<p class="lede">DEA-C02 is a 65-question, $375 exam. You can sit it only while your SnowPro Core certification is active, and passing it extends Core too. It covers the same ground as Core in more depth, and leans heavily toward pipelines and code. Exam facts checked against learn.snowflake.com in December 2026.</p>
+<a class="back" href="/certifications/snowflake/snowpro-core/">Start with the SnowPro Core cheat sheet</a>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#glance">Exam at a glance</a><a href="#domains">Domains</a><a href="#movement">Data movement</a><a href="#perf">Performance</a><a href="#storage">Storage</a><a href="#gov">Governance</a><a href="#transform">Transformation</a><a href="#gaps">Gaps after Core</a><a href="#plan">Study plan</a><a href="#resources">Resources</a>
+</div></nav>
+
+<section class="band" id="glance"><div class="wrap">
+<h2>1 · Exam at a glance</h2>
+<div class="grid">
+<div>
+<div class="tw"><table class="stack"><thead><tr><th>Item</th><th>Detail</th></tr></thead><tbody>
+<tr><td>Exam code</td><td>DEA-C02 (launched Feb 18, 2025; replaced DEA-C01)</td></tr>
+<tr><td>Cost</td><td>$375 per attempt (Core is $175)</td></tr>
+<tr><td>Questions</td><td>65: multiple choice, multiple select and interactive (drag and drop, matching)</td></tr>
+<tr><td>Time</td><td>115 minutes (from a third-party guide; Snowflake's public pages don't state it)</td></tr>
+<tr><td>Passing score</td><td>750 on a 0 to 1000 scale</td></tr>
+<tr><td>Prerequisite</td><td>An active SnowPro Core certification</td></tr>
+<tr><td>Recommended experience</td><td>2+ years of hands-on data engineering in production</td></tr>
+<tr><td>Delivery</td><td>Pearson VUE, test center or online proctored</td></tr>
+<tr><td>Retakes</td><td>7-day wait after a fail, at most 4 retakes in 12 months</td></tr>
+<tr><td>Validity</td><td>2 years</td></tr>
+<tr><td>Practice exam</td><td>DEA-P02 from Snowflake: 40 questions in 65 minutes</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<div class="key"><b>Passing extends Core</b>Snowflake's FAQ says your Core status rolls up to the expiry date of your latest SnowPro Advanced certification. Pass DEA-C02 in mid-2027 and Core runs to mid-2029, so you skip the $88 Core recert. Later, the DEA recert exam (DEA-R02, $188) renews both.</div>
+<div class="key"><b>Which Advanced track</b>There are five: Architect, Data Engineer, Administrator, Data Scientist and Data Analyst. Data Engineer suits people who build pipelines and write code. Architect is the nearest alternative and leans toward account design and security instead.</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="domains"><div class="wrap">
+<h2>2 · Domains and weights</h2>
+<p class="big">Data Movement and Data Transformation are just over half the exam, so pipelines and code decide the result.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Domain</th><th>Weight</th><th>What it covers</th></tr></thead><tbody>
+<tr><td>1. Data Movement</td><td class="hi">28%</td><td>Loading and ingestion errors, Snowpipe, Snowpipe Streaming, streams, tasks, dynamic tables, connectors, sharing, external, Iceberg and hybrid tables</td></tr>
+<tr><td>5. Data Transformation</td><td class="hi">25%</td><td>UDFs, external functions, stored procedures, semi-structured and unstructured data, Cortex, Snowpark, Notebooks, Git, dbt Projects</td></tr>
+<tr><td>2. Performance Optimization</td><td>19%</td><td>Query Profile troubleshooting, warehouse sizing, clustering, caching, QAS, search optimization, ACCOUNT_USAGE, resource monitors, pipeline monitoring</td></tr>
+<tr><td>3. Storage and Data Protection</td><td>14%</td><td>Time Travel and Fail-safe, replication and failover, micro-partition analysis, cloning for dev environments</td></tr>
+<tr><td>4. Data Governance</td><td>14%</td><td>Tags and classification, lineage, data quality metrics, masking and row access policies, Data Clean Rooms</td></tr>
+</tbody></table></div>
+<p class="c">These weights come from a third-party reading of the study guide as updated March 6, 2026. The August 2025 guide had Data Movement at 26% and Performance at 21%. The official guide needs a Snowflake login (it's linked from the FAQ), so check the weights there when you book.</p>
+</div></section>
+
+<section class="band" id="movement"><div class="wrap">
+<h2>3 · Data Movement (28%)</h2>
+<p class="big">Core asked what a feature is. Advanced gives you a broken or slow pipeline and asks which fix, setting or object to choose.</p>
+<p>Expect scenario questions with two plausible answers. A cost, latency or edition detail often decides between them.</p>
+<div class="grid">
+<div>
+<h3>COPY troubleshooting</h3>
+<ul>
+<li><code>VALIDATION_MODE</code> is a dry run. The <code>VALIDATE()</code> function returns the errors from a past load.</li>
+<li>Know the <code>ON_ERROR</code> choices, <code>MATCH_BY_COLUMN_NAME</code>, <code>INFER_SCHEMA</code> with <code>CREATE TABLE … USING TEMPLATE</code>, and schema evolution.</li>
+<li>Where to look: <code>COPY_HISTORY</code> and <code>LOAD_HISTORY</code>.</li>
+</ul>
+<h3>Snowpipe</h3>
+<ul>
+<li>Auto-ingest from cloud event notifications (Event Grid on Azure) versus calling the REST API.</li>
+<li><code>SYSTEM$PIPE_STATUS</code>, and <code>ALTER PIPE … REFRESH</code> for files staged in the last 7 days.</li>
+<li>Pipes keep 14 days of load history and COPY keeps 64 days, so a pipe can reload a file that COPY would skip.</li>
+</ul>
+<h3>Snowpipe Streaming</h3>
+<ul>
+<li>Loads rows, not files. Rows go through a PIPE object, with latency as low as 5 seconds, billed per uncompressed GB.</li>
+<li>Named channels load in order, exactly once, using offset tokens. Elastic channels load at least once, with no ordering.</li>
+<li>The Kafka connector can use either Snowpipe or Snowpipe Streaming.</li>
+</ul>
+</div>
+<div>
+<h3>Streams</h3>
+<ul>
+<li>Standard, append-only, and insert-only (for external and Iceberg tables).</li>
+<li>The <code>METADATA$ACTION</code>, <code>METADATA$ISUPDATE</code> and <code>METADATA$ROW_ID</code> columns.</li>
+<li>The offset moves only when a DML statement consumes the stream. A stream goes stale when retention runs out. More on <a href="/certifications/snowflake/streams-and-tasks/" style="color:var(--ort)">Streams and tasks</a>.</li>
+</ul>
+<h3>Tasks</h3>
+<ul>
+<li>Task graphs: root, <code>AFTER</code>, finalizer task.</li>
+<li>Serverless versus warehouse tasks, <code>WHEN SYSTEM$STREAM_HAS_DATA(…)</code>, triggered tasks, retries, and auto-suspend after repeated failures.</li>
+<li>Debug with <code>TASK_HISTORY</code>.</li>
+</ul>
+<h3>Dynamic tables</h3>
+<ul>
+<li>Target lag and <code>DOWNSTREAM</code>, and the refresh modes.</li>
+<li>A dynamic table beats streams plus tasks for declarative SQL joins. It loses for procedural logic, side effects and sub-minute latency. More on <a href="/certifications/snowflake/dynamic-tables/" style="color:var(--ort)">Dynamic tables</a>.</li>
+</ul>
+</div>
+</div>
+<h3>Table types and sharing</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>Key facts</th></tr></thead><tbody>
+<tr><td>External table</td><td>Read-only. The files stay in your own storage</td></tr>
+<tr><td>Iceberg table</td><td>Snowflake catalog, or an external catalog through a catalog integration. Needs an external volume</td></tr>
+<tr><td>Hybrid table</td><td>Row store with a required primary key and enforced constraints. Built for fast single-row lookups</td></tr>
+<tr><td>Shares</td><td>Can hold secure views and secure UDFs. Know listings and reader accounts. Sharing across regions or clouds needs replication or listing auto-fulfillment</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="perf"><div class="wrap">
+<h2>4 · Performance Optimization (19%)</h2>
+<div class="grid">
+<div>
+<h3>Reading a Query Profile</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Symptom</th><th>Fix</th></tr></thead><tbody>
+<tr><td>Bytes spilled to local or remote storage</td><td>Use a larger warehouse</td></tr>
+<tr><td>Partitions scanned close to the total</td><td>Better pruning or clustering</td></tr>
+<tr><td>Join output far larger than its inputs</td><td>An exploding join: fix the join condition</td></tr>
+<tr><td>Long queued time</td><td>Add clusters with multi-cluster scaling rather than a larger size</td></tr>
+</tbody></table></div>
+<h3>Clustering health</h3>
+<p><code>SYSTEM$CLUSTERING_INFORMATION</code>, clustering depth and overlap, and when automatic clustering costs more than it saves.</p>
+</div>
+<div>
+<h3>Pick the right accelerator</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Workload</th><th>Use</th></tr></thead><tbody>
+<tr><td>Range filters on a huge table</td><td>Clustering key</td></tr>
+<tr><td>Point lookups</td><td><a href="/certifications/snowflake/search-optimization/" style="color:var(--ort)">Search optimization</a></td></tr>
+<tr><td>A repeated aggregate on one table</td><td>Materialized view</td></tr>
+<tr><td>Scan-heavy outlier queries</td><td><a href="/certifications/snowflake/query-acceleration/" style="color:var(--ort)">Query acceleration</a></td></tr>
+</tbody></table></div>
+<p class="c">Know what each one costs in serverless credits.</p>
+<h3>Monitoring</h3>
+<ul>
+<li><code>ACCOUNT_USAGE</code> (45 min to 3 hr delay, kept 1 year) versus <code>INFORMATION_SCHEMA</code> (live, 7 to 14 days). Details on <a href="/certifications/snowflake/metadata-views/" style="color:var(--ort)">Information Schema and Account Usage</a>.</li>
+<li>The main views: <code>QUERY_HISTORY</code>, <code>WAREHOUSE_METERING_HISTORY</code>, <code>PIPE_USAGE_HISTORY</code>, <code>SERVERLESS_TASK_HISTORY</code>. Resource monitors on pipelines.</li>
+<li>Snowpark-optimized warehouses are for memory-heavy Python UDFs, procedures and ML training.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="storage"><div class="wrap">
+<h2>5 · Storage and Data Protection (14%)</h2>
+<ul>
+<li><b>Recovery scenarios:</b> <code>AT</code>/<code>BEFORE</code> with <code>OFFSET</code>, <code>TIMESTAMP</code> or <code>STATEMENT</code>, and <code>UNDROP</code>. Know which table types have no Fail-safe (transient and temporary). Expect questions like "someone ran a bad MERGE an hour ago. What now?"</li>
+<li><b>Replication and failover:</b> replication groups versus failover groups (failover needs Business Critical), refresh schedules, and client redirect.</li>
+<li><b>Dev environments by cloning:</b> what a clone does to streams, tasks (they're cloned suspended), pipes and stages, and how privileges carry over.</li>
+<li><b>Micro-partition analysis:</b> <code>TABLE_STORAGE_METRICS</code> for Time Travel and Fail-safe bytes, and reading clustering output to decide whether to recluster.</li>
+</ul>
+<pre><code><span class="c">-- Undo a bad MERGE: clone the table as it was just before that statement</span>
+CREATE TABLE orders_restored CLONE orders
+  BEFORE (STATEMENT =&gt; '01b2c3d4-0000-…');</code></pre>
+</div></section>
+
+<section class="band" id="gov"><div class="wrap">
+<h2>6 · Data Governance (14%)</h2>
+<ul>
+<li><b>Tags and classification:</b> tag-based masking (one policy on a tag covers every tagged column), sensitive data classification, and tag lineage.</li>
+<li><b>Lineage:</b> <code>ACCESS_HISTORY</code> (Enterprise) and <code>OBJECT_DEPENDENCIES</code>, plus the lineage graph in Snowsight.</li>
+<li><b>Data quality:</b> data metric functions, either system ones like <code>NULL_COUNT</code> and <code>ROW_COUNT</code> or custom ones. They run on a schedule or on change, with expectations that flag violations. Enterprise Edition.</li>
+<li><b>Policies:</b> masking, row access, projection and aggregation policies, and the order they apply in. Know when to use a mapping table inside a row access policy.</li>
+<li><b>Data Clean Rooms:</b> what they protect, and when to choose one over a plain share.</li>
+</ul>
+<p>Roles and grants themselves are on <a href="/certifications/snowflake/system-roles/" style="color:var(--ort)">System roles, explained</a>.</p>
+</div></section>
+
+<section class="band" id="transform"><div class="wrap">
+<h2>7 · Data Transformation (25%)</h2>
+<div class="grid">
+<div>
+<h3>UDFs and external calls</h3>
+<ul>
+<li>SQL, JavaScript, Python, Java and Scala. Scalar versus table functions (UDTFs), vectorized Python UDFs, secure UDFs.</li>
+<li>External functions go through an API integration (Azure API Management on Azure).</li>
+<li>External access integrations with network rules and secrets are the newer way to call out.</li>
+</ul>
+<h3>Stored procedures</h3>
+<ul>
+<li>Caller's rights versus owner's rights.</li>
+<li>Snowflake Scripting blocks, <code>EXECUTE IMMEDIATE</code>, <code>RESULTSET</code> and cursors, exception handling.</li>
+</ul>
+<h3>Semi-structured</h3>
+<ul>
+<li><code>FLATTEN</code> (with <code>PATH</code>, <code>OUTER</code>, <code>RECURSIVE</code>) and <code>LATERAL</code>.</li>
+<li>Building JSON back up with <code>OBJECT_CONSTRUCT</code> and <code>ARRAY_AGG</code>, <code>TRY_</code> casts, and typed structured columns.</li>
+</ul>
+</div>
+<div>
+<h3>Unstructured</h3>
+<ul>
+<li>Directory tables, and file URL versus scoped URL versus pre-signed URL. See <a href="/certifications/snowflake/directory-tables/" style="color:var(--ort)">Directory tables</a>.</li>
+<li>Reading files inside Python UDFs with <code>SnowflakeFile</code>.</li>
+</ul>
+<h3>Cortex AI functions</h3>
+<p>Calling <code>AI_COMPLETE</code>, <code>AI_CLASSIFY</code>, <code>AI_EXTRACT</code> and similar functions inside SQL pipelines, and the privileges they need.</p>
+<h3>Snowpark</h3>
+<p>DataFrames are lazy: nothing runs until an action such as <code>collect()</code> or <code>save_as_table()</code>. Work is pushed down to SQL, and packages come from the Anaconda channel.</p>
+<h3>Dev workflow</h3>
+<p>Snowflake Notebooks, Git repository objects, and dbt Projects on Snowflake: <code>CREATE DBT PROJECT</code>, then <code>EXECUTE DBT PROJECT</code>, scheduled by a task.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="gaps"><div class="wrap">
+<h2>8 · Where Core leaves gaps</h2>
+<p>Core prep and everyday Snowflake work cover roughly a third of this exam. The rest is features many teams don't run in production. Adjust the middle column to what you actually use.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Area</th><th>Usually familiar</th><th>Study on purpose</th></tr></thead><tbody>
+<tr><td>Loading and stages</td><td>Stages, COPY, warehouse sizing</td><td><code>VALIDATE()</code>, <code>VALIDATION_MODE</code>, schema evolution, Snowpipe REST vs auto-ingest</td></tr>
+<tr><td>Streaming</td><td>Little, unless you run Kafka or event feeds</td><td>Snowpipe Streaming channels and offsets, Kafka connector modes</td></tr>
+<tr><td>Pipelines</td><td>Tasks and SQL transforms</td><td>Stream types and staleness, task graphs and finalizers, dynamic table refresh modes</td></tr>
+<tr><td>Table formats</td><td>Standard tables</td><td>Iceberg catalogs and external volumes, hybrid tables, external tables</td></tr>
+<tr><td>Python and code</td><td>Python, DataFrames</td><td>Python UDTFs, vectorized UDFs, caller vs owner rights, Snowflake Scripting</td></tr>
+<tr><td>AI in SQL</td><td>Cortex functions</td><td>Cortex privileges and cost; unstructured file URLs and <code>SnowflakeFile</code></td></tr>
+<tr><td>Performance</td><td>Query Profile, warehouse sizing</td><td>Choosing clustering vs search optimization vs MV vs QAS, <code>ACCOUNT_USAGE</code> view names</td></tr>
+<tr><td>Protection</td><td>Time Travel basics from Core</td><td>Replication vs failover groups, clone behavior for streams, tasks and pipes</td></tr>
+<tr><td>Governance</td><td>Roles and grants</td><td>Tag-based masking, classification, data metric functions, projection and aggregation policies, clean rooms</td></tr>
+<tr><td>Dev workflow</td><td>Git, CI/CD habits</td><td>Git repository objects, Notebooks, dbt Projects on Snowflake</td></tr>
+</tbody></table></div>
+<div class="key"><b>Usual biggest gaps</b>Streaming, Iceberg and hybrid tables, and the governance features that need Enterprise or Business Critical edition.</div>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap">
+<h2>9 · Suggested study plan</h2>
+<p>Plan on about three weeks of evenings. That's longer than Core, because the questions are scenarios, not definitions. The order follows the weights.</p>
+<div class="flow">
+<div><b>Days 1–2</b><span>Baseline</span><br>Get the official study guide, take DEA-P02 cold, mark every miss by domain.</div><i>→</i>
+<div><b>Week 1</b><span>Data Movement</span><br>One small pipeline in a trial account: stage, Snowpipe auto-ingest, stream, task graph, then the same logic as a dynamic table. Add a Snowpipe Streaming test from Python.</div><i>→</i>
+<div><b>Week 2</b><span>Transformation</span><br>A Python UDTF, a vectorized UDF, a caller's-rights and an owner's-rights procedure, a <code>FLATTEN</code> round trip, a tiny dbt project.</div><i>→</i>
+<div><b>Week 3</b><span>Perf, protection, governance</span><br>Read Query Profiles for spilling and pruning, run <code>SYSTEM$CLUSTERING_INFORMATION</code>, set up tag-based masking and a data metric function, sketch replication vs failover.</div><i>→</i>
+<div class="o"><b>Last 3 days</b><span>Review</span><br>A second practice exam, then targeted review of the misses. Book once you score well.</div>
+</div>
+</div></section>
+
+<section class="band" id="resources"><div class="wrap">
+<h2>10 · Official prep resources</h2>
+<ul>
+<li><a href="https://learn.snowflake.com/en/certifications/snowpro-advanced-dataengineer-C02" style="color:var(--ort)">DEA-C02 certification page</a>: registration and the skills the exam tests.</li>
+<li><a href="https://learn.snowflake.com/en/pages/snowpro-dataengineer-C02-FAQs" style="color:var(--ort)">DEA-C02 FAQ</a>: format, the C01 to C02 changes, and the link to the study guide (login needed).</li>
+<li><b>DEA-P02 practice exam:</b> Snowflake's own, 40 questions in 65 minutes, sold on the certification site.</li>
+<li><b>Snowflake University and Learning Tracks:</b> the on-demand courses the certification page points to.</li>
+<li><a href="https://learn.snowflake.com/courses/course-v1:snowflake+CERT-FAQ+A/about" style="color:var(--ort)">SnowPro FAQs</a>: prices, recert fees and how Core rolls up with Advanced.</li>
+<li>Docs pages worth reading in full: <a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview" style="color:var(--ort)">Snowpipe Streaming</a>, <a href="https://docs.snowflake.com/en/user-guide/data-engineering/dbt-projects-on-snowflake" style="color:var(--ort)">dbt Projects on Snowflake</a>, <a href="https://docs.snowflake.com/en/user-guide/data-quality-intro" style="color:var(--ort)">data quality and data metric functions</a>.</li>
+</ul>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p>Sources: Snowflake's DEA-C02 FAQ and certification page, SnowPro FAQs, program policies and continuing education pages (learn.snowflake.com); third-party guides from NicheeLab (115 minutes, March 2026 weights) and Shuttendou on note.com (August 2025 weights); Snowflake docs on Snowpipe Streaming, dbt Projects and data quality. Exam details change, so check the official page before you book. Related: <a href="/certifications/snowflake/snowpro-core/">SnowPro Core cheat sheet</a>.</p>
+</div></footer>
+
+</body>
+</html>
