@@ -77,7 +77,7 @@ footer a{color:var(--ort)}
 </div></header>
 
 <nav class="bar" aria-label="Sections"><div class="wrap">
-<a href="#glance">Exam at a glance</a><a href="#map">Which feature</a><a href="#functions">AI functions</a><a href="#search">Cortex Search</a><a href="#analyst">Cortex Analyst</a><a href="#agents">Agents</a><a href="#docs">Documents</a><a href="#tune">Models and tuning</a><a href="#gov">Governance and cost</a><a href="#quiz">Self-check</a>
+<a href="#glance">Exam at a glance</a><a href="#map">Which feature</a><a href="#functions">AI functions</a><a href="#search">Cortex Search</a><a href="#analyst">Cortex Analyst</a><a href="#agents">Agents and CoWork</a><a href="#docs">Documents</a><a href="#tune">Models and tuning</a><a href="#gov">Governance and cost</a><a href="#quiz">Self-check</a>
 </div></nav>
 
 <section class="band" id="glance"><div class="wrap">
@@ -93,7 +93,7 @@ footer a{color:var(--ort)}
 </tbody></table></div>
 </div>
 <div>
-<div class="key"><b>What the official overview tests</b>Pick the right Cortex AI capability for a use case. Build production apps and pipelines with Cortex AI functions, Cortex Search, Cortex Analyst and document processing. Design agentic workflows with Cortex Agents. Govern, monitor and optimize: model access, RBAC, cost and observability.</div>
+<div class="key"><b>What the official overview tests</b>Pick the right Cortex AI capability for a use case. Build production apps and pipelines with Cortex AI functions, Cortex Search, Cortex Analyst, CoWork and document processing. Design agentic workflows with Cortex Agents. Govern, monitor and optimize: model access, RBAC, cost and observability.</div>
 <div class="key"><b>Names move</b>Older material says <code>SNOWFLAKE.CORTEX.COMPLETE</code>, <code>CLASSIFY_TEXT</code> and Document AI. Current docs lead with the <code>AI_*</code> functions such as <code>AI_COMPLETE</code>, <code>AI_CLASSIFY</code> and <code>AI_EXTRACT</code>. Know both.</div>
 </div>
 </div>
@@ -105,7 +105,7 @@ footer a{color:var(--ort)}
 <tr><td>Run an LLM over every row in a table: summarize, classify, translate, score sentiment</td><td>AI functions in SQL</td></tr>
 <tr><td>Answer questions from documents or text, with sources (RAG)</td><td>Cortex Search, plus <code>AI_COMPLETE</code> to write the answer</td></tr>
 <tr><td>Business users ask questions of structured tables in plain English</td><td>Cortex Analyst on a semantic view or semantic model</td></tr>
-<tr><td>One assistant that decides whether to query tables, search documents or call a tool</td><td>Cortex Agents (the engine behind Snowflake Intelligence)</td></tr>
+<tr><td>One assistant that decides whether to query tables, search documents or call a tool</td><td>Cortex Agents (the engine behind Snowflake CoWork)</td></tr>
 <tr><td>Pull fields out of PDFs, invoices or forms</td><td><code>AI_EXTRACT</code>, <code>AI_PARSE_DOCUMENT</code> (Document AI in older material)</td></tr>
 <tr><td>A smaller model that does one narrow task as well as a big one</td><td>Fine-tuning</td></tr>
 <tr><td>Similarity search you build yourself</td><td><code>VECTOR</code> data type, <code>AI_EMBED</code>, vector similarity functions</td></tr>
@@ -197,7 +197,7 @@ AS SELECT chunk_text, product, region, doc_url
 </div></section>
 
 <section class="band" id="agents"><div class="wrap">
-<h2>6 · Cortex Agents and Snowflake Intelligence</h2>
+<h2>6 · Cortex Agents and Snowflake CoWork</h2>
 <div class="flow">
 <div><b>1</b><span>Plan</span><br>The agent reads the request and picks tools.</div><i>→</i>
 <div><b>2</b><span>Use tools</span><br>Cortex Analyst for tables, Cortex Search for text, custom tools (procedures, functions) for actions.</div><i>→</i>
@@ -206,7 +206,7 @@ AS SELECT chunk_text, product, region, doc_url
 </div>
 <ul>
 <li>An <b>agent object</b> stores its instructions, the model used for orchestration, and its tools, and is governed with grants like any other object.</li>
-<li><b>Snowflake Intelligence</b> is the chat interface where business users talk to agents.</li>
+<li><b>Snowflake CoWork</b> (formerly Snowflake Intelligence, GA November 2025) is the ready-made app where business users talk to agents. It adds Deep Research reports, saved artifacts and file uploads, and it inherits your row access and masking policies.</li>
 <li><b>Observability:</b> agent runs are traced so you can see each step, tool call and the tokens used, and evaluate answer quality.</li>
 <li>Each tool runs with the user's privileges, so an agent can't reveal data the user couldn't query.</li>
 </ul>
@@ -232,7 +232,7 @@ AS SELECT chunk_text, product, region, doc_url
 <h2>8 · Models, fine-tuning and embeddings</h2>
 <ul>
 <li><b>Model choice:</b> large models reason better but cost more per token and respond more slowly. Use the smallest model that meets quality, and test on your own data.</li>
-<li><b>Fine-tuning:</b> <code>SNOWFLAKE.CORTEX.FINETUNE('CREATE', ...)</code> trains a supported base model on a query that returns <code>prompt</code> and <code>completion</code> columns. The result is a model object in a schema, called with <code>AI_COMPLETE</code> like any other model.</li>
+<li><b>Fine-tuning:</b> <code>SNOWFLAKE.CORTEX.FINETUNE('CREATE', ...)</code> trains a supported base model on a query that returns <code>prompt</code> and <code>completion</code> columns. The result is a model object in a schema, called with <code>AI_COMPLETE</code> like any other model. Snowflake has announced fine-tuning's deprecation for Q1 2027, so expect fewer questions on it.</li>
 <li><b>Embeddings and vectors:</b> store <code>AI_EMBED</code> output in a <code>VECTOR(FLOAT, n)</code> column and compare with <code>VECTOR_COSINE_SIMILARITY</code> or similar functions. Cortex Search does this for you; build it yourself only when you need control.</li>
 <li><b>Your own models:</b> the Model Registry and Snowpark Container Services host models Cortex doesn't offer.</li>
 </ul>
@@ -245,7 +245,7 @@ AS SELECT chunk_text, product, region, doc_url
 <h3>Access</h3>
 <ul>
 <li>The <code>SNOWFLAKE.CORTEX_USER</code> database role grants use of Cortex AI functions. It's granted to PUBLIC by default; revoke it and grant it to chosen roles to restrict access.</li>
-<li>The account parameter <code>CORTEX_MODELS_ALLOWLIST</code> limits which models anyone can call. Model-level RBAC lets you grant individual models to roles.</li>
+<li>The account parameter <code>CORTEX_MODELS_ALLOWLIST</code> limits which models anyone can call. Snowflake is deprecating it in favour of model-level RBAC, which grants individual models to roles through application roles. Older questions still use the allowlist.</li>
 <li><code>CORTEX_ENABLED_CROSS_REGION</code> lets requests run in another region when a model isn't offered locally. Off by default; turning it on is a data-residency decision.</li>
 <li>Prompts and responses aren't used to train models, and data stays inside Snowflake's governance boundary.</li>
 </ul>
@@ -267,7 +267,7 @@ AS SELECT chunk_text, product, region, doc_url
 <details><summary>1. Support wants answers from 20,000 PDF manuals, with links to the source. Which features?</summary><p>Parse and chunk the PDFs, index the chunks in a Cortex Search service, then pass the top results to AI_COMPLETE to write an answer that cites them.</p></details>
 <details><summary>2. Analysts want to ask "revenue by region last quarter" in plain English. What makes the answers trustworthy?</summary><p>Cortex Analyst on a well-defined semantic view or model, with verified queries for common questions.</p></details>
 <details><summary>3. Which columns must the FINETUNE training query return?</summary><p>prompt and completion.</p></details>
-<details><summary>4. How do you stop every role from calling Cortex functions?</summary><p>Revoke SNOWFLAKE.CORTEX_USER from PUBLIC and grant it only to the roles that need it. Use CORTEX_MODELS_ALLOWLIST to limit which models are allowed.</p></details>
+<details><summary>4. How do you stop every role from calling Cortex functions?</summary><p>Revoke SNOWFLAKE.CORTEX_USER from PUBLIC and grant it only to the roles that need it. Limit which models each role can use with model-level RBAC (the older CORTEX_MODELS_ALLOWLIST does this account-wide).</p></details>
 <details><summary>5. A model isn't available in your region. What setting makes it usable, and what's the trade-off?</summary><p>CORTEX_ENABLED_CROSS_REGION. Requests are processed in another region, which may conflict with data-residency rules.</p></details>
 <details><summary>6. Every row must return the same JSON fields from AI_COMPLETE. How?</summary><p>Pass a JSON schema in response_format (structured output), and keep temperature low.</p></details>
 <details><summary>7. One document is too long for the model's context window. What do you do?</summary><p>Split it into chunks, process or summarize each chunk, then combine the results, or use an aggregate function such as AI_AGG.</p></details>
