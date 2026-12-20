@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Access control and data governance · Architect study guide</title>
+<meta name="description" content="RBAC design with functional and access roles, database and secondary roles, user-based and discretionary access, secure views, governance policies, edition features and data quality monitoring.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-architect/access-control-governance/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-architect/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Architect study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 2 of 11 · Domain 1 · 27%</p>
+<h1>Access control and data governance</h1>
+<p class="lede">RBAC design with functional and access roles, database and secondary roles, user-based and discretionary access, secure views, governance policies, edition features and data quality monitoring.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#rbac-foundations">How Snowflake access control works</a><a href="#role-design">Designing roles: functional, access and database roles</a><a href="#sessions-ubac">Secondary roles, PUBLIC and user-based access</a><a href="#dac-ownership">Discretionary access, ownership and storage integrations</a><a href="#governance-policies">Secure views and governance policies</a><a href="#compliance-editions">Compliance, auditing and edition features</a><a href="#data-quality">Data quality monitoring</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="rbac-foundations"><div class="wrap">
+<h2>How Snowflake access control works</h2>
+<p>Snowflake decides every request by one rule: access is denied unless a grant allows it. There is no super-user that skips the check. Even <code>ACCOUNTADMIN</code> can only touch an object if it, or a role below it in the hierarchy, holds a privilege on that object. An architect's job is to arrange grants so that the right people get access with as few grants as possible, and so that the arrangement is still clear two years later.</p>
+
+<h3>Three models working together</h3>
+<p>Snowflake combines three access control models. You will meet all three in exam scenarios, often in the same question.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Model</th><th>Core idea</th><th>Where it shows up</th></tr></thead><tbody>
+<tr><td>Role-based (RBAC)</td><td>Privileges go to roles. Roles go to users or to other roles.</td><td>The normal way to grant almost everything.</td></tr>
+<tr><td>Discretionary (DAC)</td><td>Every object has an owner, and the owner decides who else gets access.</td><td>The <code>OWNERSHIP</code> privilege, and grants made by object owners.</td></tr>
+<tr><td>User-based (UBAC)</td><td>Privileges go straight to a user with no role in between.</td><td><code>GRANT ... TO USER</code>, mainly for person-to-person sharing of apps and files.</td></tr>
+</tbody></table></div>
+
+<h3>Securable objects and ownership</h3>
+<p>A <span class="hi">securable object</span> is anything you can grant access on: a warehouse, a database, a schema, a table, a stage, a Streamlit app, a workspace, and so on. Objects sit in containers: the account holds databases, warehouses, users, roles and integrations; a database holds schemas; a schema holds tables, views, functions, stages and the rest. To use a schema object you need privileges on the object and <code>USAGE</code> on its database and schema.</p>
+<p>Each object has exactly one owner role, by default the role that created it (the session's primary role at the time). The owner holds <code>OWNERSHIP</code>, which includes every privilege on the object and the right to grant them. Ownership moves with <code>GRANT OWNERSHIP ... COPY CURRENT GRANTS</code> or <code>REVOKE CURRENT GRANTS</code>.</p>
+
+<h3>Role hierarchy and privilege inheritance</h3>
+<p>When you grant role A to role B, B inherits everything A can do. Privileges flow up the hierarchy, never down. A user who holds role B can therefore use A's privileges without switching to A. Two details trip people up:</p>
+<ul>
+<li>Owning a role is not the same as holding it. The role that owns role A (usually <code>USERADMIN</code>) can grant and drop A, but does not inherit A's privileges.</li>
+<li>A role created by a custom role is not visible to <code>SYSADMIN</code> unless it is granted into the <code>SYSADMIN</code> tree. Objects owned by an orphaned custom role cannot be altered or dropped even by <code>ACCOUNTADMIN</code> until that role is granted upward.</li>
+</ul>
+
+<h3>System-defined roles</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Role</th><th>What it is for</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>GLOBALORGADMIN</code></td><td>Organization-level work from the organization account.</td><td>Replacing <code>ORGADMIN</code> over time. Covered in "Accounts, organizations and parameters".</td></tr>
+<tr><td><code>ACCOUNTADMIN</code></td><td>Top role. Contains <code>SYSADMIN</code> and <code>SECURITYADMIN</code>. Billing, account parameters, stopping any query.</td><td>Not a superuser. Give to few people, at least two, all with MFA. Never a default role.</td></tr>
+<tr><td><code>SECURITYADMIN</code></td><td>Holds global <code>MANAGE GRANTS</code>, so it can grant or revoke any privilege.</td><td>Inherits <code>USERADMIN</code>.</td></tr>
+<tr><td><code>USERADMIN</code></td><td>Holds <code>CREATE USER</code> and <code>CREATE ROLE</code>.</td><td>Owns the users and roles it creates.</td></tr>
+<tr><td><code>SYSADMIN</code></td><td>Creates warehouses, databases and other objects.</td><td>All custom role trees should end here.</td></tr>
+<tr><td><code>PUBLIC</code></td><td>Pseudo-role every user and every role holds automatically.</td><td>Anything granted to or owned by <code>PUBLIC</code> is open to everyone in the account.</td></tr>
+</tbody></table></div>
+<p>Other role kinds exist beside account roles: database roles (next section), application roles used by Native Apps, instance roles for class instances such as Cortex ML models, service roles for container service endpoints, and Snowflake-provided application roles in the <code>SNOWFLAKE</code> database (for example the data quality roles described later).</p>
+
+<h3>Best practices for the admin roles</h3>
+<ul>
+<li>Do not create business objects as <code>ACCOUNTADMIN</code>. They end up owned by the top role and need explicit grants before anyone else can use them.</li>
+<li>Do not grant object privileges directly to system roles. Grant them to a custom role and grant that role to the system role.</li>
+<li>Do not run automation as <code>ACCOUNTADMIN</code>. Use a role under <code>SYSADMIN</code> for objects and a <code>USERADMIN</code>-style role for provisioning.</li>
+<li>Delegate admin power narrowly. For example, grant <code>CREATE USER</code> to an HR-provisioning role, or <code>MANAGE GRANTS</code> to a security team role, instead of handing out <code>SECURITYADMIN</code>.</li>
+</ul>
+
+<div class="key"><b>Exam angles</b>A custom role was never granted to <code>SYSADMIN</code> and its tables cannot be dropped by admins: fix it by granting the role into the <code>SYSADMIN</code> hierarchy. "Who can grant any privilege on any object?" is <code>SECURITYADMIN</code> (via <code>MANAGE GRANTS</code>). "Who creates users and roles?" is <code>USERADMIN</code>. Any answer claiming <code>ACCOUNTADMIN</code> bypasses authorization is wrong.</div>
+</div></section>
+
+<section class="band" id="role-design"><div class="wrap">
+<h2>Designing roles: functional, access and database roles</h2>
+<p>Snowflake treats all account roles the same. The split between functional and access roles is a design convention, and it is the pattern Snowflake recommends for anything beyond a small account.</p>
+
+<div class="grid"><div>
+<h3>Access roles</h3>
+<p>An access role holds privileges on objects and nothing else. It describes a level of access to a set of objects, for example "read the FIN database" or "read and write the FIN database". Users are never granted access roles directly.</p>
+</div><div>
+<h3>Functional roles</h3>
+<p>A functional role matches a job: analyst, accountant, data engineer. It holds no object privileges of its own. It is a bundle of access roles. Users get functional roles. The top functional roles are granted to <code>SYSADMIN</code>.</p>
+</div></div>
+
+<div class="flow"><div><b>Objects</b><span>Tables in FIN and HR</span></div><i>→</i><div><b>Access roles</b><span>FIN_R, FIN_RW, HR_R</span></div><i>→</i><div class="o"><b>Functional roles</b><span>ANALYST, ACCOUNTANT</span></div><i>→</i><div><b>Users and SYSADMIN</b><span>People hold functional roles</span></div></div>
+
+<p>The benefit is change isolation. When a new schema appears you change one access role. When a new hire joins you grant one functional role. When a job changes you add or remove an access role from a functional role, and every user in that job changes at once.</p>
+
+<h3>Database roles as access roles</h3>
+<p>A <span class="hi">database role</span> is created inside a database and can hold privileges only on objects in that same database. This makes it a natural access role. The database owner can create and manage database roles without any account-level admin privilege, which suits a data mesh where each domain team owns its database.</p>
+<pre><code>USE ROLE fin_db_owner;
+CREATE DATABASE ROLE fin.analyst_read;
+GRANT USAGE ON SCHEMA fin.reporting TO DATABASE ROLE fin.analyst_read;
+GRANT SELECT ON ALL TABLES IN SCHEMA fin.reporting TO DATABASE ROLE fin.analyst_read;
+GRANT SELECT ON FUTURE TABLES IN SCHEMA fin.reporting TO DATABASE ROLE fin.analyst_read;
+
+-- Functional role (account role) receives the database role
+USE ROLE useradmin;
+CREATE ROLE analyst;
+GRANT DATABASE ROLE fin.analyst_read TO ROLE analyst;
+GRANT ROLE analyst TO ROLE sysadmin;</code></pre>
+<p>Rules to memorize for database roles:</p>
+<ul>
+<li>A database role cannot be activated in a session with <code>USE ROLE</code>. Users get it only through an account role.</li>
+<li>Granting a database role to an account role implicitly gives that account role <code>USAGE</code> on the database.</li>
+<li>Database roles can be granted to other database roles in the same database, building a hierarchy inside the database. An account role can never be granted to a database role.</li>
+<li>A database role can own objects inside its database, but only an account role can own the database itself.</li>
+<li>In data sharing, a provider can grant database roles to a share. The consumer then maps each one to different local roles, instead of the all-or-nothing <code>IMPORTED PRIVILEGES</code>. A database role granted to a share cannot have other database roles granted to it, and a database role that has been granted to another database role cannot be granted to a share. Sharing itself is covered in "Data sharing and the Marketplace".</li>
+<li>Use <code>IS_DATABASE_ROLE_IN_SESSION()</code> in policies on shared data, because <code>CURRENT_ROLE()</code> returns NULL in a consumer account.</li>
+</ul>
+
+<h3>Snowflake database roles for monitoring</h3>
+<p>The shared <code>SNOWFLAKE</code> database comes with database roles that give read-only slices of <code>ACCOUNT_USAGE</code>: <code>OBJECT_VIEWER</code>, <code>USAGE_VIEWER</code>, <code>GOVERNANCE_VIEWER</code> and <code>SECURITY_VIEWER</code>. Grant these to an auditor role instead of granting <code>IMPORTED PRIVILEGES</code> on the whole database.</p>
+
+<div class="key"><b>Exam angles</b>A domain team must manage its own grants without account admin rights: database roles owned by the database owner. A consumer needs different access levels to parts of one share: database roles in the share. A question that grants an account role to a database role is invalid. A user cannot run <code>USE ROLE fin.analyst_read</code>.</div>
+</div></section>
+
+<section class="band" id="sessions-ubac"><div class="wrap">
+<h2>Secondary roles, PUBLIC and user-based access</h2>
+
+<h3>Primary and secondary roles</h3>
+<p>Every session has one <span class="hi">primary role</span>. At login it is the role named in the connection (if granted to the user), otherwise the user's default role, otherwise <code>PUBLIC</code>. A session can also have any number of <span class="hi">secondary roles</span> active. For most statements Snowflake checks the privileges of all active roles together. The exception is object creation: <code>CREATE</code> privileges come only from the primary role, and the primary role becomes the owner of the new object.</p>
+<pre><code>USE ROLE analyst;               -- primary role
+USE SECONDARY ROLES ALL;        -- every other role granted to me
+SELECT CURRENT_ROLE(), CURRENT_SECONDARY_ROLES();
+
+USE SECONDARY ROLES hr_reader;  -- only a named role
+USE SECONDARY ROLES NONE;       -- primary role only
+
+ALTER USER jsmith SET DEFAULT_SECONDARY_ROLES = ('ALL');</code></pre>
+<ul>
+<li><code>ALL</code> is evaluated per statement, so a role granted mid-session takes effect without re-running the command.</li>
+<li>New users are created with <code>DEFAULT_SECONDARY_ROLES = ('ALL')</code> unless you set it to <code>()</code>. Older users may still have the old empty default.</li>
+<li>A session policy can limit secondary roles with <code>ALLOWED_SECONDARY_ROLES</code>. The default is all roles; <code>()</code> disables them. Enforcement starts at once, including in open sessions. Session policies are covered in "Encryption, network and authentication".</li>
+<li>Only account roles can be secondary roles.</li>
+</ul>
+<p>The classic use case is a cross-database join. Without secondary roles, a user who holds <code>FIN_ANALYST</code> and <code>HR_ANALYST</code> needs a third role that inherits both. With secondary roles active, the query just works. The trade-off: a hierarchy you designed to keep two data sets apart is bypassed for anyone who holds both roles, so if separation matters, do not grant both roles to the same person, or restrict secondary roles with a session policy.</p>
+<p>Use <code>IS_ROLE_IN_SESSION('ROLE_NAME')</code> in policies and secure views, not <code>CURRENT_ROLE() = 'ROLE_NAME'</code>, when you want inherited and secondary roles to count. <code>CURRENT_ROLE()</code> sees only the primary role.</p>
+
+<h3>PUBLIC compared with secondary roles</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>PUBLIC</th><th>Secondary roles</th></tr></thead><tbody>
+<tr><td>Who gets it</td><td>Every user and every role, always. It cannot be revoked.</td><td>Only the roles already granted to that user.</td></tr>
+<tr><td>Effect of a grant</td><td>A privilege granted to <code>PUBLIC</code> is open to the whole account.</td><td>Activates privileges the user already holds through other roles. Grants nothing new.</td></tr>
+<tr><td>Control</td><td>Revoke the grant from <code>PUBLIC</code>.</td><td>User default, <code>USE SECONDARY ROLES</code>, session policy.</td></tr>
+<tr><td>When to use</td><td>Truly account-wide items such as a shared utility function.</td><td>Users with several functional roles who need them together.</td></tr>
+</tbody></table></div>
+<p>If a scenario says "make this Streamlit app available to everyone", granting to <code>PUBLIC</code> works but is broad. If it says "make it available to two named colleagues", look at roles or at user grants.</p>
+
+<h3>User-based access control (UBAC)</h3>
+<p>Since the 2025_02 behavior change bundle, you can grant privileges directly to a user. Snowflake positions this for person-to-person sharing, such as one analyst sharing a Streamlit app with a colleague, not as a replacement for RBAC.</p>
+<pre><code>GRANT USAGE ON DATABASE apps TO USER jane_doe;
+GRANT USAGE ON SCHEMA apps.sales TO USER jane_doe;
+GRANT USAGE ON STREAMLIT apps.sales.pipeline_app TO USER jane_doe;
+
+SHOW GRANTS TO USER jane_doe;
+REVOKE USAGE ON STREAMLIT apps.sales.pipeline_app FROM USER jane_doe;</code></pre>
+<p>Rules and limits:</p>
+<ul>
+<li><span class="hi">Secondary roles must be ALL.</span> Today, privileges granted to a user count only when the session has all secondary roles active. A user with <code>DEFAULT_SECONDARY_ROLES = ()</code>, a single-role OAuth session, a role-restricted programmatic access token or a session policy that blocks secondary roles will not see the user grants. Bundle 2026_08 (disabled by default in December 2026) changes this so user grants apply in every session, whatever secondary roles are active; existing programmatic access tokens and OAuth authorizations pick up the change without being reissued. Until the bundle is enabled on an account, the old rule applies. Check the bundle status in the docs.</li>
+<li><code>CREATE</code> and <code>OWNERSHIP</code> cannot be granted to users. A user can never own an object.</li>
+<li>No future grants to users.</li>
+<li><code>WITH GRANT OPTION</code> is allowed, so a user can re-grant what they received.</li>
+<li>Who can grant: the object owner, a role with <code>MANAGE GRANTS</code>, or a user who holds the privilege with grant option. In a managed access schema, only the schema owner or <code>MANAGE GRANTS</code> can.</li>
+<li>To switch UBAC off for an account: <code>ALTER ACCOUNT SET DISABLE_USER_PRIVILEGE_GRANTS = TRUE</code>. This blocks new user grants but leaves existing ones in place, so revoke those separately.</li>
+<li>Audit with <code>SHOW GRANTS TO USER</code> or <code>ACCOUNT_USAGE.GRANTS_TO_ROLES</code> filtered on <code>GRANTED_TO = 'USER'</code> (the view can lag by up to two hours).</li>
+</ul>
+
+<h3>UBAC compared with RBAC</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Question</th><th>RBAC</th><th>UBAC</th></tr></thead><tbody>
+<tr><td>Scale</td><td>One grant serves everyone in a function.</td><td>One grant per user per object. Grant sprawl grows fast.</td></tr>
+<tr><td>Joiners and leavers</td><td>Grant or revoke one role, often via SCIM.</td><td>Must find and revoke each grant.</td></tr>
+<tr><td>Ad hoc sharing</td><td>Needs an admin to create or change a role.</td><td>The owner shares directly with a person.</td></tr>
+<tr><td>Ownership and creation</td><td>Supported.</td><td>Not possible.</td></tr>
+<tr><td>Session dependency</td><td>Works with any primary role that holds the privilege.</td><td>Needs secondary roles ALL (until 2026_08 is enabled).</td></tr>
+</tbody></table></div>
+
+<h3>Access methods</h3>
+<p>User and role grants can be made with SQL (<code>GRANT ... TO USER</code> or <code>TO ROLE</code>), in Snowsight (for example the share dialog of a Streamlit app, or Configure workspace for a shared workspace), and through Snowflake clients such as the Python API, Snowflake CLI or Terraform, which run the same grants underneath. The privilege model is the same whichever method you use.</p>
+
+<h3>Grants for Streamlit apps</h3>
+<p>A Streamlit app is a schema object that runs with <span class="hi">owner's rights</span>: viewers see what the owning role can see, not what they can see. Viewers need <code>USAGE</code> on the database, the schema and the app. They cannot edit it. Creating an app needs <code>CREATE STREAMLIT</code> on the schema, <code>USAGE</code> on the warehouse (and on a compute pool for the container runtime), and <code>READ</code> on the source stage. Embedding an app elsewhere needs the separate <code>EMBED</code> privilege, which even the owner must be granted explicitly. In a managed access schema, sharing from Snowsight does not grant <code>USAGE</code> automatically; the schema owner or a <code>MANAGE GRANTS</code> role must do it.</p>
+<pre><code>GRANT USAGE ON FUTURE STREAMLITS IN SCHEMA apps.sales TO ROLE sales_viewer;</code></pre>
+<p>Because the app runs as its owner, the owning role should be a narrow, purpose-built role. An app owned by a broad role exposes that role's data to every viewer.</p>
+
+<h3>Grants for workspaces and personal databases</h3>
+<p>Snowsight Workspaces hold code files (SQL, Python, notebooks, dbt projects). There are two kinds:</p>
+<ul>
+<li><b>Private workspaces</b> live in the user's <span class="hi">personal database</span> (PDB), named <code>USER$&lt;username&gt;</code> and referenced as <code>USER$</code>. The default workspace is <code>USER$.PUBLIC.DEFAULT$</code>. Snowflake creates and owns PDBs; they cannot be disabled, dropped or created by admins, and they cannot hold table data. They can hold workspaces, Git repositories, secrets, agents and a few other object types. Admins can block specific object types in PDBs with feature policies. Non-CREATE privileges on PDB objects can be granted to account roles, for example <code>GRANT READ ON WORKSPACE USER$.PUBLIC.DEFAULT$ TO ROLE reviewer</code>. When a user is dropped, the PDB is renamed and owned by the role that ran <code>DROP USER</code>.</li>
+<li><b>Shared workspaces</b> are normal schema objects in a regular database. They have one owner role and are shared with roles only, not individual users. The roles need <code>USAGE</code> on the database. Privileges are <code>READ</code>, <code>WRITE</code> (includes READ) and <code>OWNERSHIP</code>. Creating one needs <code>USAGE</code> on the database and <code>USAGE</code> plus <code>CREATE WORKSPACE</code> on the schema.</li>
+</ul>
+<pre><code>GRANT WRITE ON WORKSPACE analytics.dev.team_ws TO ROLE data_eng;
+GRANT READ  ON WORKSPACE analytics.dev.team_ws TO ROLE analyst;
+SHOW GRANTS ON WORKSPACE analytics.dev.team_ws;</code></pre>
+<p>Workspace access is access to files only. Queries run from a workspace use the person's own roles, so a reader of a shared workspace still needs data privileges to run its code.</p>
+
+<div class="key"><b>Exam angles</b>A user was granted <code>USAGE</code> on an app directly but gets "does not exist": their session does not have secondary roles ALL. A user cannot own or create through a user grant. Shared workspaces accept roles, not users. Granting to <code>PUBLIC</code> exposes to everyone; secondary roles expose nothing new. To stop new user grants account-wide, set <code>DISABLE_USER_PRIVILEGE_GRANTS</code>.</div>
+</div></section>
+
+<section class="band" id="dac-ownership"><div class="wrap">
+<h2>Discretionary access, ownership and storage integrations</h2>
+
+<h3>What the owner can do</h3>
+<p>The owning role of an object holds <code>OWNERSHIP</code>, which means it can use, alter, drop and grant privileges on the object, including to <code>PUBLIC</code>. That is discretionary access control: the owner's discretion decides who else gets in. In a large account this is a governance risk, because any table owner can quietly widen access.</p>
+
+<h3>Managed access schemas</h3>
+<p>A <span class="hi">managed access schema</span> removes grant rights from object owners. Only the schema owner or a role with <code>MANAGE GRANTS</code> can grant privileges on objects in it, including future grants. Owners still own their objects and can alter or drop them.</p>
+<pre><code>CREATE SCHEMA fin.reporting WITH MANAGED ACCESS;
+ALTER SCHEMA fin.staging ENABLE MANAGED ACCESS;</code></pre>
+<p>Use managed access wherever a central security team must approve every grant. This also matters for UBAC: owners gain no new powers from user grants, but in a regular schema they could already grant to anyone, so managed access is the control that limits both.</p>
+
+<h3>Future grants</h3>
+<p>Future grants set privileges for objects of one type that will be created later in a schema or database. <code>ON ALL</code> covers existing objects; <code>ON FUTURE</code> covers new ones, so you normally run both. Schema-level future grants take precedence over database-level ones for the same object type: if a schema has any future grant for tables, database-level future grants on tables are ignored in that schema. Future grants cannot target users.</p>
+<pre><code>GRANT SELECT ON ALL TABLES IN SCHEMA fin.reporting TO DATABASE ROLE fin.analyst_read;
+GRANT SELECT ON FUTURE TABLES IN SCHEMA fin.reporting TO DATABASE ROLE fin.analyst_read;</code></pre>
+
+<h3>Ownership and cloning</h3>
+<p>When you clone a table, schema or database, privileges on the cloned object itself are not copied. Privileges on child objects inside a cloned container are kept. Plan grants for clones used in development environments.</p>
+
+<h3>Owner's rights and caller's rights procedures</h3>
+<p>Stored procedures run with <span class="hi">owner's rights</span> by default: they use the owning role's privileges, which lets you give users a controlled action (for example "refresh this table") without granting the underlying privileges. Owner's rights procedures cannot read the caller's session variables and are restricted in what session state they can change. <span class="hi">Caller's rights</span> procedures (<code>EXECUTE AS CALLER</code>) run with the caller's privileges and session. Choose owner's rights to encapsulate privilege, caller's rights when the procedure must act as the user. Streamlit apps follow the owner's rights model in the same way.</p>
+
+<h3>Storage integrations for external data access</h3>
+<p>A <span class="hi">storage integration</span> is an account-level object that holds a cloud identity Snowflake uses to reach external storage, so stages never carry access keys. For S3 it stores an IAM role ARN; Snowflake generates one IAM user per account plus an external ID that you add to the role's trust policy. Azure and GCS integrations use a Snowflake-created service principal or service account instead.</p>
+<pre><code>CREATE STORAGE INTEGRATION s3_raw_int
+  TYPE = EXTERNAL_STAGE
+  STORAGE_PROVIDER = 'S3'
+  ENABLED = TRUE
+  STORAGE_AWS_ROLE_ARN = 'arn:aws:iam::123456789012:role/snowflake-raw'
+  STORAGE_ALLOWED_LOCATIONS = ('s3://corp-raw/landing/')
+  STORAGE_BLOCKED_LOCATIONS = ('s3://corp-raw/landing/pii/');
+
+DESC INTEGRATION s3_raw_int;   -- STORAGE_AWS_IAM_USER_ARN, STORAGE_AWS_EXTERNAL_ID
+
+GRANT USAGE ON INTEGRATION s3_raw_int TO ROLE ingest_eng;
+CREATE STAGE raw.landing.s3_stage
+  URL = 's3://corp-raw/landing/'
+  STORAGE_INTEGRATION = s3_raw_int;</code></pre>
+<ul>
+<li>Creating an integration needs <code>ACCOUNTADMIN</code> or the global <code>CREATE INTEGRATION</code> privilege. This separation is the point: a cloud admin and a Snowflake admin agree on the trust once, and engineers only get <code>USAGE</code>.</li>
+<li>Creating a stage that uses it needs <code>CREATE STAGE</code> on the schema and <code>USAGE</code> on the integration. Loading or unloading through the stage needs only stage privileges (<code>USAGE</code> on an external stage).</li>
+<li><code>STORAGE_ALLOWED_LOCATIONS</code> limits which paths any stage built on it may point at; <code>STORAGE_BLOCKED_LOCATIONS</code> carves out exceptions.</li>
+<li><code>CREATE OR REPLACE</code> on an S3 integration without a fixed <code>STORAGE_AWS_EXTERNAL_ID</code> generates a new external ID and breaks the trust policy until it is updated.</li>
+<li>Revoked cloud permissions can take up to about an hour to stop working because Snowflake caches temporary credentials.</li>
+<li>Account parameters such as <code>REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION</code> force all external stages to use integrations. These belong to exfiltration controls in "Encryption, network and authentication"; external volumes for Iceberg tables are covered in "Data models, table types and the object hierarchy".</li>
+</ul>
+
+<div class="key"><b>Exam angles</b>Table owners keep granting access to <code>PUBLIC</code>: convert to managed access schemas. New tables are not visible to an access role: add future grants (and check for a schema-level future grant overriding a database-level one). An engineer must load from S3 without seeing keys: storage integration plus <code>USAGE</code> on it. A cloned database lost its top-level grants: expected behavior.</div>
+</div></section>
+
+<section class="band" id="governance-policies"><div class="wrap">
+<h2>Secure views and governance policies</h2>
+<p>RBAC decides whether a role can query an object at all. Governance policies decide what a role sees inside an object it can query. They are schema-level objects, written once and attached to many tables or views, and they apply wherever the object is queried, including through shares. Most require Enterprise Edition or higher.</p>
+
+<h3>Secure views</h3>
+<p>A normal view exposes its definition to anyone with access, and the optimizer may evaluate the user's filters before the view's filters. A clever user can use that reordering (for example a divide-by-zero error that fires only on hidden rows) to infer data the view should hide. A <span class="hi">secure view</span> blocks both: the definition is visible only to the owning role, and the optimizer will not push user predicates ahead of the view's own logic. Secure view internals are hidden from Query Profile, even for the owner, and the amount of data scanned is not shown.</p>
+<pre><code>CREATE SECURE VIEW sales.shared.v_orders AS
+  SELECT o.order_id, o.region, o.amount
+  FROM sales.core.orders o
+  JOIN sales.core.region_access a
+    ON a.region = o.region
+   AND a.account_name = CURRENT_ACCOUNT();
+
+ALTER VIEW sales.shared.v_daily SET SECURE;</code></pre>
+<ul>
+<li>Cost: secure views can be slower because some optimizations are disabled. Use them when privacy matters, not by default.</li>
+<li>Check with <code>IS_SECURE</code> in <code>SHOW VIEWS</code> or the <code>VIEWS</code> views.</li>
+<li>By default a share accepts only secure objects (secure views, secure materialized views, secure UDFs), because <code>CREATE SHARE</code> has <code>SECURE_OBJECTS_ONLY = TRUE</code> by default. Granting a non-secure view to such a share fails. Setting <code>SECURE_OBJECTS_ONLY = FALSE</code> on the share also allows non-secure views; once set to FALSE it cannot be set back to TRUE or unset. Secure views remain the recommended way to share logic. In a consumer account <code>CURRENT_ROLE()</code> and <code>CURRENT_USER()</code> return NULL, so filter on <code>CURRENT_ACCOUNT()</code> or use database roles.</li>
+<li>Sequence-generated IDs and query timing can leak information about hidden rows. Use <code>UUID_STRING()</code> or omit the column.</li>
+</ul>
+
+<h3>Masking policies (column-level security)</h3>
+<p>A <span class="hi">masking policy</span> rewrites a column's value at query time based on context, usually the role. The table stores plain data; each query sees plain, partly masked or fully masked values. A column can have only one masking policy. <span class="hi">Conditional masking</span> passes extra columns into the policy, for example to unmask an email only when a consent column is true.</p>
+<pre><code>CREATE MASKING POLICY gov.policies.mask_email AS (val STRING, consent BOOLEAN)
+RETURNS STRING -&gt;
+  CASE
+    WHEN IS_ROLE_IN_SESSION('PII_READER') THEN val
+    WHEN consent THEN REGEXP_REPLACE(val, '.+@', '*****@')
+    ELSE '*** MASKED ***'
+  END;
+
+ALTER TABLE crm.core.customers MODIFY COLUMN email
+  SET MASKING POLICY gov.policies.mask_email USING (email, marketing_consent);</code></pre>
+<p>Masking lets a privacy officer protect data even from <code>ACCOUNTADMIN</code>, because the policy, not the object owner, decides what is shown. The return type must match the input type. Policies cannot go on virtual columns, and a masked column cannot be used to build a materialized view. External tokenization uses the same policy mechanism, calling an external function to detokenize for authorized roles.</p>
+<p>Three ways to run policy management are commonly described:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Approach</th><th>Who writes policies</th><th>Who applies them</th></tr></thead><tbody>
+<tr><td>Centralized</td><td>Security or governance team</td><td>Security or governance team</td></tr>
+<tr><td>Hybrid</td><td>Security or governance team</td><td>Object owners or data stewards</td></tr>
+<tr><td>Decentralized</td><td>Individual teams</td><td>Individual teams</td></tr>
+</tbody></table></div>
+<p>Privileges: <code>CREATE MASKING POLICY</code> on a schema to create; to attach, either the global <code>APPLY MASKING POLICY</code> privilege (centralized), or <code>APPLY</code> on the policy plus ownership of the table (hybrid). Audit with <code>ACCOUNT_USAGE.POLICY_REFERENCES</code> and <code>MASKING_POLICIES</code>.</p>
+
+<h3>Row access policies (row-level security)</h3>
+<p>A <span class="hi">row access policy</span> returns TRUE or FALSE for each row, and only TRUE rows are returned. The policy body runs with the policy owner's privileges, so it can read a mapping table (for example manager to region) that querying users cannot see. A table or view can have one row access policy. When both kinds exist, Snowflake applies the row access policy first, then masking. A column cannot appear in both a row access policy signature and a masking policy signature.</p>
+<pre><code>CREATE ROW ACCESS POLICY gov.policies.rap_region AS (region STRING)
+RETURNS BOOLEAN -&gt;
+  IS_ROLE_IN_SESSION('SALES_ADMIN')
+  OR EXISTS (SELECT 1 FROM gov.mapping.region_managers m
+             WHERE m.manager_role = CURRENT_ROLE() AND m.region = region);
+
+ALTER TABLE sales.core.orders ADD ROW ACCESS POLICY gov.policies.rap_region ON (region);</code></pre>
+<p>Row access policies filter <code>SELECT</code>, <code>UPDATE</code>, <code>DELETE</code> and <code>MERGE</code>, but not <code>INSERT</code>. They cannot be attached to streams (streams respect the base table's policy). Mapping-table lookups add query cost; keep the body simple and keep the mapping table in the same database as the protected table.</p>
+
+<h3>Object tags and tag-based masking</h3>
+<p>A <span class="hi">tag</span> is a schema-level object that holds a string value you attach to accounts, databases, schemas, tables, columns, warehouses and other objects. Tags are inherited down the object hierarchy: a tag on a schema applies to its tables and columns unless overridden. Use them for cost attribution and for classifying sensitivity. Restrict values with <code>ALLOWED_VALUES</code>. Creating and setting tags works in all editions; tag-based masking and automatic tag propagation need Enterprise or higher. Limit: 50 tags per object, and 50 distinct tags across all columns of one table.</p>
+<p><span class="hi">Tag-based masking</span> attaches masking policies to a tag, one per data type. Any column carrying the tag, directly or by inheritance, is masked by the policy whose type matches. This scales governance: tag a column <code>PII</code> and it is protected, including new tables created in a tagged schema. Inside the policy, <code>SYSTEM$GET_TAG_ON_CURRENT_COLUMN</code> can branch on the tag value.</p>
+<pre><code>CREATE TAG gov.tags.pii ALLOWED_VALUES 'email', 'ssn', 'phone';
+ALTER TAG gov.tags.pii SET MASKING POLICY gov.policies.mask_string,
+                           MASKING POLICY gov.policies.mask_number;
+ALTER SCHEMA crm.core SET TAG gov.tags.pii = 'email';</code></pre>
+<ul>
+<li>A policy set directly on a column overrides a tag-based policy on that column.</li>
+<li>If two tags on one column would apply two masking policies, queries on that column fail.</li>
+<li>Masking policies cannot be put on system tags; map system classification tags to your own tags instead.</li>
+<li>Replace a tag's policy atomically with <code>SET MASKING POLICY ... FORCE</code>; unset-then-set leaves a gap.</li>
+</ul>
+
+<h3>Sensitive data classification</h3>
+<p>Classification scans columns and records two system tags: <code>SNOWFLAKE.CORE.SEMANTIC_CATEGORY</code> (what the data is, such as EMAIL or NAME) and <code>SNOWFLAKE.CORE.PRIVACY_CATEGORY</code> (IDENTIFIER, QUASI_IDENTIFIER or SENSITIVE). The current approach is <span class="hi">automatic classification</span>: you create a classification profile and set it on a database or schema, often from the Trust Center UI, and Snowflake classifies new and changed tables on its own schedule. <code>SYSTEM$CLASSIFY</code> still classifies a single object on demand. Custom classifiers add your own categories with regular expressions. Profiles can map classification results to your own tags, so tag-based masking protects newly found sensitive columns without manual work. Classification runs on serverless compute; views are excluded by default because they cost more to classify. Enterprise Edition or higher.</p>
+
+<h3>Privacy policies for collaboration</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Policy</th><th>What it forces</th><th>Typical use</th></tr></thead><tbody>
+<tr><td>Aggregation policy</td><td>Queries must aggregate into groups of at least <code>MIN_GROUP_SIZE</code> rows (or entities, with an entity key). Small groups merge into a remainder group with a NULL key.</td><td>Share customer data for analysis without exposing individuals.</td></tr>
+<tr><td>Projection policy</td><td>A column can be used in filters or joins but not returned in output.</td><td>Let a partner match on email without seeing emails.</td></tr>
+<tr><td>Join policy</td><td>Queries must join the table to another table, optionally only on allowed join keys.</td><td>Force overlap analysis instead of browsing raw rows.</td></tr>
+</tbody></table></div>
+<pre><code>CREATE AGGREGATION POLICY gov.policies.min_25 AS ()
+  RETURNS AGGREGATION_CONSTRAINT -&gt;
+  CASE WHEN IS_ROLE_IN_SESSION('DATA_OWNER') THEN NO_AGGREGATION_CONSTRAINT()
+       ELSE AGGREGATION_CONSTRAINT(MIN_GROUP_SIZE =&gt; 25) END;
+ALTER TABLE mkt.share.customers SET AGGREGATION POLICY gov.policies.min_25;
+
+CREATE PROJECTION POLICY gov.policies.no_project AS ()
+  RETURNS PROJECTION_CONSTRAINT -&gt; PROJECTION_CONSTRAINT(ALLOW =&gt; FALSE);
+ALTER TABLE mkt.share.customers MODIFY COLUMN email
+  SET PROJECTION POLICY gov.policies.no_project;</code></pre>
+<p>A join policy is written the same way and returns <code>JOIN_CONSTRAINT(JOIN_REQUIRED =&gt; TRUE)</code>; allowed join keys are set when attaching it (<code>ALTER TABLE ... SET JOIN POLICY jp1 ALLOWED JOIN KEYS (col1)</code>). A projection policy can use <code>ENFORCEMENT =&gt; 'NULLIFY'</code> to return NULLs instead of failing the query, and a projected column can still be used in <code>WHERE</code> clauses and joins (note that joining exposes the matching values from the unprotected table). Each table can have one aggregation policy and one join policy, and each column one projection policy. These policies all need Enterprise Edition or higher. Snowflake states plainly that they do not stop a determined user from inferring values through many deliberate queries, so use them with trusted partners and review access history. They are the building blocks of Snowflake Data Clean Rooms, covered in "Data sharing and the Marketplace".</p>
+
+<div class="key"><b>Exam angles</b>Hide PII from <code>ACCOUNTADMIN</code>: masking policy, not RBAC. Protect every column tagged PII including future ones: tag-based masking on a schema-level tag. Policy must honor inherited and secondary roles: <code>IS_ROLE_IN_SESSION</code>. Shared data filtered by consumer: <code>CURRENT_ACCOUNT()</code> or database roles in a secure view or row access policy. Partner may match on a column but not see it: projection policy. Only aggregates of 25 or more: aggregation policy.</div>
+</div></section>
+
+<section class="band" id="compliance-editions"><div class="wrap">
+<h2>Compliance, auditing and edition features</h2>
+<p>Governance features are packaged under the name <span class="hi">Snowflake Horizon Catalog</span>: classification, tags, policies, lineage, access history, data quality and the Trust Center. Compliance questions usually test whether you know which edition a requirement forces and which views prove that a control works.</p>
+
+<h3>Edition matrix for security and governance</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Feature</th><th>Standard</th><th>Enterprise</th><th>Business Critical</th><th>VPS</th></tr></thead><tbody>
+<tr><td>RBAC, DAC, UBAC, secure views, creating and setting tags</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Masking, row access, tag-based masking, tag propagation</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Aggregation, projection, join policies</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Sensitive data classification</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Data metric functions and data quality monitoring</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>ACCESS_HISTORY</code> view</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Time Travel retention</td><td>1 day</td><td>Up to 90 days</td><td>Up to 90 days</td><td>Up to 90 days</td></tr>
+<tr><td>Periodic rekeying</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Tri-Secret Secure, private connectivity</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>HIPAA, HITRUST, PCI DSS support</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Failover and failback</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Fully separate Snowflake environment</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+</tbody></table></div>
+<p>All editions include encryption at rest and in transit, Fail-safe and SOC 2 Type II coverage. Encryption, Tri-Secret Secure and private connectivity are covered in "Encryption, network and authentication"; failover in "Recovery, replication and business continuity". The rule for scenarios: regulated health or card data (HIPAA, PCI) means Business Critical or higher; column masking or row filtering means at least Enterprise.</p>
+
+<h3>Auditing who did what</h3>
+<ul>
+<li><code>ACCOUNT_USAGE.ACCESS_HISTORY</code> (Enterprise): which columns each query read and wrote, including through views, plus which policies were in force. It is the basis for column lineage and for proving who accessed PII.</li>
+<li><code>GRANTS_TO_ROLES</code>: privileges granted to roles and, with <code>GRANTED_TO = 'USER'</code>, directly to users. <code>GRANTS_TO_USERS</code>: which roles each user holds.</li>
+<li><code>POLICY_REFERENCES</code>, <code>TAG_REFERENCES</code>, <code>MASKING_POLICIES</code>, <code>ROW_ACCESS_POLICIES</code>: what is protected and how.</li>
+<li><code>QUERY_HISTORY</code> and <code>LOGIN_HISTORY</code>: activity and sign-ins.</li>
+</ul>
+<p>Account usage views lag (typically 45 minutes to 3 hours) and keep a year of history. Give auditors the <code>SNOWFLAKE</code> database roles such as <code>GOVERNANCE_VIEWER</code> and <code>SECURITY_VIEWER</code>.</p>
+
+<h3>Trust Center</h3>
+<p>The Trust Center in Snowsight runs scanner packages against the account, such as a security essentials package and CIS benchmark checks, and reports findings like users without MFA or overly broad grants. It is also where automatic classification is configured. Treat it as the place to evaluate account posture, not as a control itself.</p>
+
+<div class="key"><b>Exam angles</b>A customer on Standard needs row filtering: upgrade to Enterprise. Storing PHI under HIPAA: Business Critical. Prove which users read a masked column last quarter: <code>ACCESS_HISTORY</code>. Do not assume tagging alone needs Enterprise; tag-based masking does.</div>
+</div></section>
+
+<section class="band" id="data-quality"><div class="wrap">
+<h2>Data quality monitoring</h2>
+<p>Snowflake's data quality features measure tables and views on a schedule and flag problems. They need Enterprise Edition and are not available in trial or reader accounts. There are four parts: data profiling, data metric functions with expectations, anomaly detection, and the Snowsight monitoring UI.</p>
+
+<h3>Data profiling in Snowsight</h3>
+<p>Data profiling needs no setup. In Snowsight go to Catalog, Explorer, pick a table or view, open the Data Quality tab and choose Data Profile. It shows row count, last update time, NULL counts, minimum and maximum values and most common values per column. It runs ordinary queries on a warehouse you choose (by default your default warehouse), so it costs warehouse credits; an X-Small is recommended. Use it to look at data before deciding which checks to set up.</p>
+
+<h3>Data metric functions (DMFs)</h3>
+<p>A <span class="hi">data metric function</span> returns a number that describes a quality attribute. It does not decide what is good or bad. <span class="hi">System DMFs</span> live in <code>SNOWFLAKE.CORE</code> and cover completeness (<code>NULL_COUNT</code>, <code>BLANK_COUNT</code>), uniqueness (<code>DUPLICATE_COUNT</code>, <code>UNIQUE_COUNT</code>), freshness (<code>FRESHNESS</code>), volume (<code>ROW_COUNT</code>), validity (<code>ACCEPTED_VALUES</code>, format checks such as <code>INVALID_EMAIL</code>), statistics, outliers, schema changes and more; check the docs for the current list. <span class="hi">Custom DMFs</span> are created with <code>CREATE DATA METRIC FUNCTION</code> when no system DMF fits, for example a referential check across two tables.</p>
+<p>An <span class="hi">expectation</span> pairs a DMF with a pass condition. A result that fails it is an expectation violation, which the UI and the results views report.</p>
+<pre><code>-- 1. One schedule per table, shared by all its DMFs (default: hourly)
+ALTER TABLE crm.core.customers SET DATA_METRIC_SCHEDULE = 'USING CRON 0 6 * * * UTC';
+-- or '30 MINUTE', or 'TRIGGER_ON_CHANGES'
+
+-- 2. Attach DMFs, with expectations and anomaly detection
+ALTER TABLE crm.core.customers
+  ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.NULL_COUNT ON (email)
+  EXPECTATION no_null_email (VALUE = 0);
+
+ALTER TABLE crm.core.customers
+  ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.ROW_COUNT ON ()
+  ANOMALY_DETECTION = TRUE;
+
+-- 3. Ad hoc call (not billed as data quality monitoring)
+SELECT SNOWFLAKE.CORE.DUPLICATE_COUNT(SELECT customer_id FROM crm.core.customers);
+
+-- 4. Results
+SELECT * FROM SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS
+WHERE table_name = 'CUSTOMERS' ORDER BY measurement_time DESC;</code></pre>
+<p>Key facts:</p>
+<ul>
+<li>All DMFs on one table share the table's schedule. Schedule changes can take up to 10 minutes to apply to existing associations.</li>
+<li><code>TRIGGER_ON_CHANGES</code> runs DMFs after DML changes the table; reclustering does not trigger it, and it is only offered for some table types.</li>
+<li>DMFs work on standard, transient, temporary, dynamic, event, external, Iceberg and materialized tables and on views. Not on hybrid tables or streams, not on shared objects and not in reader accounts.</li>
+<li>Limit: 50,000 DMF associations per account.</li>
+<li><code>CREATE OR REPLACE</code> on a table drops its DMF associations along with the old table.</li>
+<li>Suspend one DMF with <code>MODIFY DATA METRIC FUNCTION ... SUSPEND</code>, or all of them by setting the schedule to an empty string.</li>
+</ul>
+
+<h3>Anomaly detection (preview)</h3>
+<p>Instead of a fixed expectation, anomaly detection learns a predicted range from history and flags values outside it. It is in preview at the time of writing and supports only <code>ROW_COUNT</code> (volume) and <code>FRESHNESS</code>. Frequently scheduled DMFs need at least two weeks of data before detection starts, and Snowflake recommends 60 days for confidence; infrequent or trigger-based DMFs need at least two data points. Sensitivity is LOW, MEDIUM (default) or HIGH, set with <code>MODIFY DATA METRIC FUNCTION ... SET SENSITIVITY = 'HIGH'</code>. For a schema you own, Snowsight's "Quick setup" on the data quality dashboard turns on volume and freshness anomaly detection for the whole schema. Results appear in the results views with upper and lower bounds and in the <code>DATA_QUALITY_MONITORING_ANOMALY_DETECTION_STATUS</code> view.</p>
+
+<h3>Snowsight monitoring UI and dashboard</h3>
+<p>On an object's Data Quality tab, Monitoring shows failed checks, checks grouped by quality dimension, the run schedule and, per check, the violated expectation, impacted downstream assets via lineage, run history and (for system DMFs) a "view failed records" action that calls <code>SYSTEM$DATA_METRIC_SCAN</code>. The account-level data quality dashboard lists failed checks across every object your role can see. Snowflake also runs free automatic row count and freshness checks on popular tables as a discovery aid; it recommends explicit checks for tables that matter. Notifications for failed checks can be sent through a notification integration.</p>
+
+<h3>Privileges</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Task</th><th>Needs</th></tr></thead><tbody>
+<tr><td>Create a custom DMF</td><td><code>CREATE DATA METRIC FUNCTION</code> on the schema</td></tr>
+<tr><td>Attach a DMF</td><td>Global <code>EXECUTE DATA METRIC FUNCTION</code> (given to all account roles through the <code>SNOWFLAKE.PUBLIC</code> application role, but not to database roles); <code>USAGE</code> on the DMF (system DMFs reach everyone through the <code>SNOWFLAKE.DATA_METRIC_USER</code> database role); and <code>OWNERSHIP</code> on the table, or <code>SELECT</code> plus an <code>EXECUTE AS ROLE</code> setting</td></tr>
+<tr><td>Set the table's DMF schedule</td><td><code>OWNERSHIP</code> on the table, or any table privilege plus global <code>EXECUTE DATA METRIC FUNCTION</code></td></tr>
+<tr><td>Call a DMF ad hoc</td><td><code>USAGE</code> on the DMF and <code>SELECT</code> on the table or view</td></tr>
+<tr><td>View all results (raw event table, view, dashboard)</td><td><code>SNOWFLAKE.DATA_QUALITY_MONITORING_ADMIN</code> application role</td></tr>
+<tr><td>Query the <code>DATA_QUALITY_MONITORING_RESULTS</code> view for your objects</td><td><code>SNOWFLAKE.DATA_QUALITY_MONITORING_VIEWER</code>, plus access to the table</td></tr>
+<tr><td>Call the <code>DATA_QUALITY_MONITORING_RESULTS</code> function</td><td><code>ADMIN</code>, <code>VIEWER</code> or <code>SNOWFLAKE.DATA_QUALITY_MONITORING_LOOKUP</code> (LOOKUP is granted to PUBLIC), plus access to the table</td></tr>
+</tbody></table></div>
+<p>A DMF runs as the table owner's role unless the association sets <code>EXECUTE AS ROLE</code>. That setting cannot be changed with <code>MODIFY</code>; drop and re-add the association. A custom DMF needs an explicit <code>USAGE</code> grant that includes its argument signature, for example <code>GRANT USAGE ON FUNCTION gov.dmfs.count_positive(TABLE(NUMBER)) TO ROLE data_eng</code>. Administrators can revoke <code>EXECUTE DATA METRIC FUNCTION</code> from <code>SNOWFLAKE.PUBLIC</code>, and a global privilege can never be granted to a database role, so if a database role owns the table, move ownership to an account role first.</p>
+
+<h3>Cost</h3>
+<p>Scheduled DMF runs use serverless compute billed under "Data Quality Monitoring". Creating a DMF or calling it ad hoc with <code>SELECT</code> is not billed that way (ad hoc calls use your warehouse). Frequent schedules cost more, so use the slowest schedule that meets the need, or <code>TRIGGER_ON_CHANGES</code> for tables that change rarely. Track spend in <code>DATA_QUALITY_MONITORING_USAGE_HISTORY</code> and <code>METERING_DAILY_HISTORY</code>. Data profiling uses your warehouse instead. Cost design in general is in "Designing for cost".</p>
+
+<div class="key"><b>Exam angles</b>Alert if a daily load is unusually small without picking a threshold: <code>ROW_COUNT</code> with anomaly detection (preview, needs history). Two DMFs on one table on different schedules: not possible. A role with only <code>SELECT</code> wants to attach a DMF: use <code>EXECUTE AS ROLE</code>. DMFs failing on a hybrid table or a stream: unsupported. A table recreated with <code>CREATE OR REPLACE</code> lost its checks: re-add them.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>An analyst holds FIN_ANALYST and HR_ANALYST and must join tables from the FIN and HR databases in one query. You do not want to create a combined role. What do you do?</summary><p>Have the user run with secondary roles enabled (<code>USE SECONDARY ROLES ALL</code> or <code>DEFAULT_SECONDARY_ROLES = ('ALL')</code>). Privileges from all active roles are then combined for the query. Note that any <code>CREATE</code> still uses only the primary role.</p></details>
+<details><summary>A product owner granted USAGE on a Streamlit app directly to a colleague, along with USAGE on the database and schema. The colleague signs in through a tool that uses single-role OAuth and the app is not visible. Why?</summary><p>Privileges granted to users currently apply only when the session has all secondary roles active. A single-role OAuth session does not, so the user grants are ignored. Grant the access through a role, or wait for and enable the 2026_08 behavior change that makes user grants apply in every session.</p></details>
+<details><summary>The security team wants to stop table owners from granting access to their tables, including to PUBLIC, while still letting them alter and drop their tables. What is the design?</summary><p>Create the schemas WITH MANAGED ACCESS. Only the schema owner or a role with MANAGE GRANTS can then grant privileges on objects in them. Owners keep OWNERSHIP, so they can still alter and drop.</p></details>
+<details><summary>Each domain team owns its own database and must control read and write access inside it without asking account admins. Which role type fits, and how do users receive it?</summary><p>Database roles, created and managed by the database owner, used as access roles. They cannot be activated directly, so they are granted to account (functional) roles, which are granted to users.</p></details>
+<details><summary>A company on Standard Edition must show unmasked SSNs only to a compliance role and must store PHI under HIPAA. What edition is needed?</summary><p>Business Critical. Masking policies need at least Enterprise, but HIPAA support requires Business Critical or higher, so the stricter requirement decides.</p></details>
+<details><summary>Every column tagged PII, including columns in tables created next month, must be masked for non-privileged roles. Which approach needs the least ongoing work?</summary><p>Tag-based masking: attach masking policies (one per data type) to the PII tag and set the tag at schema or database level so new tables inherit it. Pair it with automatic classification mapped to that tag to catch untagged columns.</p></details>
+<details><summary>A partner may join your customer table on hashed email to find overlap, but must never see the hashed email values or individual rows. Which policies apply?</summary><p>A projection policy on the hashed email column so it can be used in joins but not returned, and an aggregation policy on the table so results come only in groups above a minimum size. A join policy can additionally force queries to join.</p></details>
+<details><summary>You need an alert when a nightly load delivers far fewer rows than usual, but the normal volume varies by weekday. What do you configure, and what is the catch?</summary><p>Attach <code>SNOWFLAKE.CORE.ROW_COUNT</code> with <code>ANOMALY_DETECTION = TRUE</code>. It learns a predicted range instead of a fixed threshold. It is in preview and needs history, at least two weeks for frequent schedules with 60 days recommended, before it detects anomalies.</p></details>
+<details><summary>An engineer with only SELECT on a table tries to attach a DMF and fails. The table owner role is not available to them. What makes it work?</summary><p>Attach the DMF with an <code>EXECUTE AS ROLE</code> setting naming a role the engineer holds that has SELECT. Without OWNERSHIP, attaching requires SELECT plus EXECUTE AS ROLE, along with global EXECUTE DATA METRIC FUNCTION and USAGE on the DMF.</p></details>
+<details><summary>A view shared with consumer accounts uses <code>CURRENT_ROLE()</code> to filter rows and returns nothing to consumers. Why, and what is the fix?</summary><p>In a consumer account <code>CURRENT_ROLE()</code> and <code>CURRENT_USER()</code> return NULL for shared objects. Filter on <code>CURRENT_ACCOUNT()</code> against an entitlement table in a secure view, or share database roles and check them with <code>IS_DATABASE_ROLE_IN_SESSION()</code>.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-access-control-overview">Overview of Access Control</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-access-control-considerations">Access control best practices</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-access-control-configure">Configuring access control</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/grant-privilege-user">GRANT &lt;privileges&gt; ... TO USER</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/use-secondary-roles">USE SECONDARY ROLES</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/session-policies">Snowflake sessions and session policies</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/2025_02/bcr-1924">Access control: Privileges can be granted to users (2025_02)</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/2026_08/bcr-2438">User grants: Privileges granted to a user apply regardless of secondary roles (2026_08)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/parameters">Parameters</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/streamlit/object-management/privileges">Privileges for Streamlit apps</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/ui-snowsight/workspaces-shared">Shared workspaces</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/personal-databases">Personal Databases</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-s3-config-storage-integration">Configuring a Snowflake storage integration to access Amazon S3</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-secure">Working with Secure Views</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-column-ddm-intro">Understanding Dynamic Data Masking</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-row-intro">Understanding row access policies</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tag-based-masking-policies">Tag-based masking policies</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/classify-intro">Introduction to sensitive data classification</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/aggregation-policies">Aggregation policies</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/join-policies">Join policies</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/intro-editions">Snowflake editions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-intro">Introduction to data quality checks</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-working">Use SQL to set up data metric functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-system-dmfs">System data metric functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-access-control">Data quality access control</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-anomaly">Detecting anomalies in data quality</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-ui-monitor">Using Snowsight to monitor data quality</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-profile">Data profiling</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-share">CREATE SHARE (SECURE_OBJECTS_ONLY)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/object-tagging/introduction">Introduction to object tagging</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/projection-policies">Projection policies</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/alter-table">ALTER TABLE (data metric function actions)</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/accounts-parameters/">← 1. Accounts, organizations and parameters</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/security/">3. Encryption, network and authentication →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SnowPro Advanced: Architect primer</title>
-<meta name="description" content="A primer for the SnowPro Advanced Architect exam (ARA-C01, being replaced by ARA-C02): accounts and business continuity, security design, data sharing, data flow, performance, cost and DevOps, what C02 adds, and a self-check.">
+<title>SnowPro Advanced: Architect study guide (ARA-C02)</title>
+<meta name="description" content="A complete study guide for the SnowPro Advanced Architect exam, ARA-C02: accounts, security, data models, sharing, development lifecycle, recovery, data engineering, performance and cost architecture, including Cortex AI and Iceberg.">
 <link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-architect/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,6 +61,7 @@ section.band:nth-of-type(even) details{background:var(--bg)}
 summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
 details[open] summary{border-bottom:1px solid var(--line)}
 details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
 footer{font-size:13px;color:var(--mut)}
 footer a{color:var(--ort)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
@@ -71,201 +72,78 @@ footer a{color:var(--ort)}
 
 <header class="band"><div class="wrap">
 <a href="/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Knowledge base</a>
-<h1>SnowPro Advanced: Architect primer</h1>
-<p class="lede">The Architect exam asks you to design: which accounts, which security controls, how data flows in, how it's shared, and how it stays fast and affordable. Most questions describe a company and its constraints, then ask for the best design. ARA-C01 is retiring and is being replaced by ARA-C02, which adds Cortex AI, agentic workloads and open table formats. Exam facts checked against learn.snowflake.com on Dec 19, 2026.</p>
-<a class="back" href="/certifications/snowflake/snowpro-core/">Start with the SnowPro Core cheat sheet</a>
+<h1>SnowPro Advanced: Architect study guide (ARA-C02)</h1>
+<p class="lede">A complete, chapter-by-chapter guide to the ARA-C02 exam, written from Snowflake documentation so it can be your only study material. Work through the chapters in order, do each chapter&#x27;s check-yourself questions, then practise on the test site.</p>
 </div></header>
 
 <nav class="bar" aria-label="Sections"><div class="wrap">
-<a href="#glance">Exam at a glance</a><a href="#accounts">Accounts</a><a href="#security">Security</a><a href="#sharing">Sharing</a><a href="#pipelines">Data flow</a><a href="#perf">Performance</a><a href="#cost">Cost and DevOps</a><a href="#c02">What C02 adds</a><a href="#quiz">Self-check</a>
+<a href="#glance">The exam at a glance</a><a href="#domains">Domains and weights</a><a href="#chapters">Chapters</a><a href="#plan">How to study with this guide</a>
 </div></nav>
 
 <section class="band" id="glance"><div class="wrap">
-<h2>1 · Exam at a glance</h2>
+<h2>The exam at a glance</h2>
 <div class="grid">
 <div>
 <div class="tw"><table class="stack"><thead><tr><th>Item</th><th>Detail</th></tr></thead><tbody>
-<tr><td>Exam code</td><td>ARA-C01 (retiring) → ARA-C02 (replacing it). Snowflake gives no switch date on the page</td></tr>
-<tr><td>Cost</td><td>$375 per attempt, like every Advanced exam</td></tr>
-<tr><td>Format</td><td>65 questions in 115 minutes, multiple choice, multiple select and interactive (third-party guides; the official page doesn't state it)</td></tr>
-<tr><td>Passing score</td><td>750 on a 0 to 1000 scale</td></tr>
+<tr><td>Exam code</td><td>ARA-C02, which replaces ARA-C01</td></tr>
+<tr><td>Dates</td><td>ARA-C02 opened in English on December 15, 2026. ARA-C01 in English retires on February 28, 2027.</td></tr>
+<tr><td>Format</td><td>65 questions in 115 minutes</td></tr>
+<tr><td>Question style</td><td>Scenario-based. Most questions have one answer; some say "Select TWO".</td></tr>
+<tr><td>Cost</td><td>$375 per attempt</td></tr>
 <tr><td>Prerequisite</td><td>An active SnowPro Core certification</td></tr>
-<tr><td>Recommended experience</td><td>2+ years as a Snowflake architect in an enterprise production environment</td></tr>
+<tr><td>Passing score</td><td>Not published for this version. ARA-C01 used 750 on a 0 to 1000 scale.</td></tr>
+<tr><td>Who it is for</td><td>Around two years designing Snowflake systems in production: ELT, security and governance, data modeling and cost control</td></tr>
 </tbody></table></div>
 </div>
 <div>
-<div class="key"><b>What the official overview tests</b>Design an end-to-end data flow from source to consumption. Design a data architecture that meets business, security and compliance requirements. Pick Snowflake and third-party tools for performance. Design shared data sets with Marketplace and Data Exchange.</div>
-<div class="key"><b>How the questions feel</b>Two answers usually work. The right one is cheapest, simplest, most secure, or the only one the stated edition supports. Read for words like "LEAST operational overhead", "MOST cost-effective" and the edition named in the stem.</div>
+<div class="key"><b>What changed in C02</b>Domain 4 is now Performance and Cost Optimization and has a new objective on designing for cost. The exam adds Cortex AI and agentic workloads, MCP, semantic views, Iceberg and lakehouse designs, interactive tables, Gen2 and Adaptive warehouses, Snowflake Optima, WORM backups, Openflow, Workload Identity Federation, programmatic access tokens, dbt Projects, Workspaces and Snowflake CoCo.</div>
+<div class="key"><b>Think like an architect</b>Questions rarely ask for syntax. They describe a company with constraints (regions, regulators, latency, budget, teams) and ask which design meets all of them with the least complexity. Each chapter ends its topics with "Exam angles" that show which constraint decides the answer.</div>
 </div>
 </div>
 </div></section>
 
-<section class="band" id="accounts"><div class="wrap">
-<h2>2 · Accounts, regions and business continuity</h2>
+<section class="band" id="domains"><div class="wrap">
+<h2>Domains and weights</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Domain</th><th>Weight</th><th>About</th><th>Chapters</th></tr></thead><tbody>
+<tr><td>1. Accounts and security</td><td>27%</td><td>Account strategy, parameters, access control, governance, encryption, network and authentication</td><td>1, 2, 3</td></tr>
+<tr><td>2. Snowflake architecture</td><td>27%</td><td>Data models and table types, sharing, development lifecycle and AI, the object hierarchy, recovery</td><td>4, 5, 6, 7</td></tr>
+<tr><td>3. Data engineering</td><td>20%</td><td>Loading and unloading, the connector ecosystem, transformation</td><td>8, 9</td></tr>
+<tr><td>4. Performance and cost optimization</td><td>26%</td><td>Tuning tools, troubleshooting, monitoring and cost-aware design</td><td>10, 11</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="chapters"><div class="wrap">
+<h2>Chapters</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Chapter</th><th>Exam domain</th><th>What you learn</th></tr></thead><tbody><tr><td>1. <a href="/certifications/snowflake/snowpro-advanced-architect/accounts-parameters/">Accounts, organizations and parameters</a></td><td>Domain 1 · 27%</td><td>Single vs multiple accounts, organizations and ORGADMIN, environment isolation, what works across accounts, and the parameter hierarchy.</td></tr><tr><td>2. <a href="/certifications/snowflake/snowpro-advanced-architect/access-control-governance/">Access control and data governance</a></td><td>Domain 1 · 27%</td><td>RBAC design with functional and access roles, database and secondary roles, user-based and discretionary access, secure views, governance policies, edition features and data quality monitoring.</td></tr><tr><td>3. <a href="/certifications/snowflake/snowpro-advanced-architect/security/">Encryption, network and authentication</a></td><td>Domain 1 · 27%</td><td>Encryption and Tri-Secret Secure, network policies and rules, private connectivity, exfiltration controls, provisioning, and every authentication method from SSO to Workload Identity Federation and PATs.</td></tr><tr><td>4. <a href="/certifications/snowflake/snowpro-advanced-architect/data-models-tables/">Data models, table types and the object hierarchy</a></td><td>Domain 2 · 27%</td><td>Data vault, star schema, medallion and lakehouse designs, every table type and when to use it, structured and semi-structured types, semantic views, and how the object hierarchy shapes an architecture.</td></tr><tr><td>5. <a href="/certifications/snowflake/snowpro-advanced-architect/data-sharing/">Data sharing and the Marketplace</a></td><td>Domain 2 · 27%</td><td>Direct shares, listings, Cross-Cloud Auto-Fulfillment, Data Exchange, Marketplace, reader accounts, clean rooms, sharing semantic views and open table formats, and Native App sharing.</td></tr><tr><td>6. <a href="/certifications/snowflake/snowpro-advanced-architect/lifecycle-tools-ai/">Development lifecycle, tools and AI architecture</a></td><td>Domain 2 · 27%</td><td>Environments and zones, DevOps and CI/CD, Workspaces, Snowflake CLI, Terraform, CoCo, Cortex AI services and MCP in an architecture, Streamlit, Snowpark, Snowpark Container Services and Native Apps.</td></tr><tr><td>7. <a href="/certifications/snowflake/snowpro-advanced-architect/recovery-dr/">Recovery, replication and business continuity</a></td><td>Domain 2 · 27%</td><td>Time Travel, cloning, the native backup framework and WORM backups, Fail-safe, and replication, failover and client redirect for disaster recovery.</td></tr><tr><td>8. <a href="/certifications/snowflake/snowpro-advanced-architect/ingestion-ecosystem/">Loading, unloading and the connector ecosystem</a></td><td>Domain 3 · 20%</td><td>Batch loading, Snowpipe, Snowpipe Streaming, Openflow, external and Iceberg tables, schema evolution, unloading, and the connectors, drivers, APIs and Snowpark.</td></tr><tr><td>9. <a href="/certifications/snowflake/snowpro-advanced-architect/transformation/">Transforming data</a></td><td>Domain 3 · 20%</td><td>Views vs tables, dynamic tables, streams and tasks, semi-structured and time-series queries, AI functions in pipelines, dbt Projects, stored procedures and UDFs.</td></tr><tr><td>10. <a href="/certifications/snowflake/snowpro-advanced-architect/performance/">Performance tuning and troubleshooting</a></td><td>Domain 4 · 26%</td><td>Query Profile, warehouse sizing and scaling, Gen2 and Adaptive warehouses, Optima, clustering, search optimization, materialized views, caching, pruning, and monitoring and alerting.</td></tr><tr><td>11. <a href="/certifications/snowflake/snowpro-advanced-architect/cost-architecture/">Designing for cost</a></td><td>Domain 4 · 26%</td><td>Serverless vs warehouse compute, AI and ML cost drivers, workload separation, dynamic table settings, tagging and attribution, resource monitors and budgets.</td></tr></tbody></table></div>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap">
+<h2>How to study with this guide</h2>
+<div class="flow"><div><b>Week 1</b><span>Chapters 1 to 3</span></div><i>→</i><div><b>Week 2</b><span>Chapters 4 to 7</span></div><i>→</i><div><b>Week 3</b><span>Chapters 8 to 9</span></div><i>→</i><div><b>Week 4</b><span>Chapters 10 to 11</span></div><i>→</i><div class="o"><b>Week 5</b><span>Practice and review</span></div></div>
 <div class="grid">
 <div>
-<h3>One account or many</h3>
+<h3>For each chapter</h3>
 <ul>
-<li><b>Organization:</b> the parent of all your accounts. The organization administrator creates accounts, sees usage across them in <code>ORGANIZATION_USAGE</code>, and turns on replication.</li>
-<li><b>Split accounts when</b> you need a different region or cloud, a different edition, hard isolation (for example production vs development, or business units with separate billing), or a different compliance boundary.</li>
-<li><b>Keep one account when</b> databases, schemas and roles are enough to separate teams. Fewer accounts means less replication and simpler governance.</li>
-<li>An account lives in exactly one region of one cloud. Data in another region gets there only by replication or a listing.</li>
+<li>Read it once straight through for the shape of the topic.</li>
+<li>Try the SQL in a trial account. Some features need Enterprise or Business Critical edition, and each chapter says which ones.</li>
+<li>Answer the check-yourself questions before opening them.</li>
+<li>Read the "Exam angles" callouts again the day before the exam.</li>
 </ul>
 </div>
 <div>
-<h3>Replication, failover and redirect</h3>
-<div class="tw"><table class="stack"><thead><tr><th>Feature</th><th>What it does</th><th>Edition</th></tr></thead><tbody>
-<tr><td>Replication group</td><td>Read-only copies of databases, shares and account objects in another account, refreshed on a schedule</td><td>Standard and up</td></tr>
-<tr><td>Failover group</td><td>A replication group whose secondary can be promoted to primary</td><td>Business Critical</td></tr>
-<tr><td>Client redirect</td><td>A connection URL that you point at whichever account is primary, so apps don't change config</td><td>Business Critical</td></tr>
-</tbody></table></div>
-<p class="c">Account objects include users, roles, warehouses, resource monitors, integrations and network policies. Replicating them keeps a failover account usable on day one.</p>
-</div>
-</div>
-</div></section>
-
-<section class="band" id="security"><div class="wrap">
-<h2>3 · Security design</h2>
-<div class="grid">
-<div>
-<h3>Who gets in</h3>
+<h3>How the questions think</h3>
 <ul>
-<li><b>Network:</b> network policies and network rules allow or block IP ranges per account, user or integration. Private connectivity (AWS PrivateLink, Azure Private Link, GCP Private Service Connect) keeps traffic off the public internet and needs Business Critical.</li>
-<li><b>People:</b> SSO through SAML 2.0 with your identity provider, users and groups provisioned by SCIM, and MFA for password users.</li>
-<li><b>Services:</b> key-pair authentication, OAuth, or workload identity federation. Avoid passwords for service users; set <code>TYPE = SERVICE</code>.</li>
-</ul>
-<h3>What they can do</h3>
-<ul>
-<li>Build a role hierarchy that ends at SYSADMIN, so admins can manage every object. Access roles hold privileges; functional roles get access roles; users get functional roles.</li>
-<li><b>Managed access schemas:</b> only the schema owner (or a role with MANAGE GRANTS) can grant on objects inside, which stops object owners handing out access.</li>
-<li><b>Future grants</b> apply privileges to objects created later. <b>Database roles</b> package privileges inside one database, and can travel in a share.</li>
-<li>More on <a href="/certifications/snowflake/system-roles/" style="color:var(--ort)">System roles, explained</a>.</li>
-</ul>
-</div>
-<div>
-<h3>Protecting the data itself</h3>
-<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Use</th></tr></thead><tbody>
-<tr><td>Hide a column's values from some roles</td><td>Masking policy (Enterprise)</td></tr>
-<tr><td>Same masking on many columns</td><td>Tag-based masking: attach the policy to a tag</td></tr>
-<tr><td>Hide rows by region or tenant</td><td>Row access policy, often with a mapping table</td></tr>
-<tr><td>Find sensitive columns</td><td>Sensitive data classification, which sets system tags</td></tr>
-<tr><td>Allow aggregates but not raw rows</td><td>Aggregation policy</td></tr>
-<tr><td>Block a column from SELECT output but allow it in filters</td><td>Projection policy</td></tr>
-<tr><td>Customer controls the encryption key</td><td>Tri-Secret Secure (Business Critical)</td></tr>
-<tr><td>Audit who read what</td><td><code>ACCESS_HISTORY</code> in Account Usage (Enterprise)</td></tr>
-</tbody></table></div>
-<div class="key"><b>Edition is often the answer</b>Enterprise adds masking and row access policies, multi-cluster warehouses, 90-day Time Travel and ACCESS_HISTORY. Business Critical adds failover, private connectivity, Tri-Secret Secure and HIPAA/PCI support. Virtual Private Snowflake is a fully separate deployment.</div>
-</div>
-</div>
-</div></section>
-
-<section class="band" id="sharing"><div class="wrap">
-<h2>4 · Sharing data</h2>
-<div class="flow">
-<div><b>Same region</b><span>Direct share</span><br>Grant objects to a share, add the consumer account. No copy, no cost for the consumer's storage.</div><i>→</i>
-<div><b>Other region or cloud</b><span>Listing with auto-fulfillment</span><br>Or replicate the database first, then share from the copy.</div><i>→</i>
-<div><b>No Snowflake account</b><span>Reader account</span><br>The provider creates and pays for it. Read-only.</div><i>→</i>
-<div class="o"><b>Neither side may see raw rows</b><span>Data Clean Room</span><br>Approved queries only, results aggregated.</div>
-</div>
-<ul>
-<li>Share <b>secure views</b> and <b>secure UDFs</b>, not plain views, so the consumer can't see the logic or bypass filters. To give each consumer only its rows, filter the secure view on <code>CURRENT_ACCOUNT()</code> against a mapping table.</li>
-<li>Shared data is read-only for the consumer. They can't re-share it or clone it, but can create views on it in their own database.</li>
-<li>A listing adds a description, terms, usage metrics and optional payment, either privately to named accounts or publicly on the Marketplace.</li>
-<li>Data Exchange is a private group of accounts that share listings with each other.</li>
-</ul>
-</div></section>
-
-<section class="band" id="pipelines"><div class="wrap">
-<h2>5 · Designing the data flow</h2>
-<div class="tw"><table class="stack"><thead><tr><th>Situation</th><th>Usual design</th></tr></thead><tbody>
-<tr><td>Large daily files</td><td>COPY INTO on a schedule with a right-sized warehouse; files 100–250 MB compressed load best</td></tr>
-<tr><td>Files arriving all day</td><td>Snowpipe with auto-ingest from cloud event notifications</td></tr>
-<tr><td>Rows from an app or Kafka, seconds of latency</td><td>Snowpipe Streaming, or the Kafka connector in streaming mode</td></tr>
-<tr><td>Data must stay in your own storage</td><td>External tables (read-only) or Iceberg tables (read-write, open format)</td></tr>
-<tr><td>Incremental transforms, declarative SQL</td><td><a href="/certifications/snowflake/dynamic-tables/" style="color:var(--ort)">Dynamic tables</a> with a target lag</td></tr>
-<tr><td>Incremental transforms with procedural logic</td><td><a href="/certifications/snowflake/streams-and-tasks/" style="color:var(--ort)">Streams and tasks</a></td></tr>
-<tr><td>Fast single-row reads and writes for an app</td><td>Hybrid tables</td></tr>
-<tr><td>Call an external API from SQL</td><td>External access integration with a network rule and secret</td></tr>
-</tbody></table></div>
-<p>Data modeling still matters: star schemas for BI, Data Vault for auditable history from many sources, and wide denormalized tables when one workload dominates. Snowflake doesn't enforce primary or foreign keys on standard tables (only NOT NULL), so quality checks belong in the pipeline.</p>
-</div></section>
-
-<section class="band" id="perf"><div class="wrap">
-<h2>6 · Performance</h2>
-<div class="grid">
-<div>
-<h3>Warehouses</h3>
-<ul>
-<li><b>Scale up</b> (a bigger size) for complex queries that spill to disk. <b>Scale out</b> (multi-cluster, Enterprise) for many concurrent users who queue.</li>
-<li>Multi-cluster scaling policy: <b>Standard</b> starts clusters quickly to avoid queuing; <b>Economy</b> waits until a cluster would stay busy, saving credits.</li>
-<li>Separate warehouses per workload (loading, BI, data science) so one can't slow the others, and so costs are easy to attribute.</li>
-<li>Find queuing in <code>WAREHOUSE_LOAD_HISTORY</code>, and spilling in <code>QUERY_HISTORY</code> or the Query Profile.</li>
-</ul>
-<h3>Caches</h3>
-<p>The <b>result cache</b> (24 hours, reused across users when the query and data are unchanged), the <b>warehouse cache</b> (local SSD, lost on suspend), and <b>metadata</b> (answers MIN, MAX and COUNT without a warehouse).</p>
-</div>
-<div>
-<h3>Making queries read less</h3>
-<div class="tw"><table class="stack"><thead><tr><th>Problem</th><th>Feature</th></tr></thead><tbody>
-<tr><td>Range filters on a very large table scan too many partitions</td><td>Clustering key</td></tr>
-<tr><td>Point lookups or substring search on large tables</td><td><a href="/certifications/snowflake/search-optimization/" style="color:var(--ort)">Search optimization</a></td></tr>
-<tr><td>The same aggregate over one table, many times a day</td><td>Materialized view (Enterprise)</td></tr>
-<tr><td>Occasional huge scans that slow a warehouse</td><td><a href="/certifications/snowflake/query-acceleration/" style="color:var(--ort)">Query acceleration</a></td></tr>
-</tbody></table></div>
-<p class="c">All four use serverless credits in the background. Each one is worth it only when the queries it speeds up run often enough.</p>
-</div>
-</div>
-</div></section>
-
-<section class="band" id="cost"><div class="wrap">
-<h2>7 · Cost control and DevOps</h2>
-<div class="grid">
-<div>
-<ul>
-<li><b>Resource monitors</b> watch warehouse credits and can notify, suspend after running queries finish, or suspend immediately. One monitor per account plus any per warehouse; a warehouse stops when either limit is hit.</li>
-<li><b>Budgets</b> track spend, including serverless features, and alert you.</li>
-<li>Auto-suspend short (60 seconds for most), auto-resume on.</li>
-<li>Transient tables skip Fail-safe and suit staging data you can reload.</li>
-</ul>
-</div>
-<div>
-<ul>
-<li><b>Environments:</b> zero-copy clone production into development or test in seconds, without extra storage until data changes.</li>
-<li><b>Code:</b> Git repository objects, Snowflake CLI, and infrastructure as code (Terraform, schemachange or dbt) to deploy the same objects to every account.</li>
-<li><b>Metadata for monitoring</b> lives in <a href="/certifications/snowflake/metadata-views/" style="color:var(--ort)">Information Schema and Account Usage</a>.</li>
+<li>Find the deciding constraint first: region or cloud, edition, latency, freshness, who owns the data, or who pays.</li>
+<li>Prefer the native, managed feature with the fewest moving parts that meets every requirement.</li>
+<li>For "Select TWO" questions, both choices must be correct on their own. A choice that is only half right is wrong.</li>
+<li>Edition limits are a favourite trap: multi-cluster warehouses, masking and longer Time Travel need Enterprise, and Tri-Secret Secure and private connectivity need Business Critical.</li>
 </ul>
 </div>
 </div>
+<div class="key"><b>Prerequisite knowledge</b>The exam assumes everything in SnowPro Core. If anything there feels shaky, review the <a href="/certifications/snowflake/snowpro-core/">SnowPro Core cheat sheet</a> first. The <a href="/certifications/snowflake/snowpro-gen-ai/">Gen AI study guide</a> goes deeper on Cortex.</div>
 </div></section>
 
-<section class="band" id="c02"><div class="wrap">
-<h2>8 · What ARA-C02 adds</h2>
-<p>The ARA-C02 overview keeps everything above and adds three areas. If you book C02, study these too:</p>
-<ul>
-<li><b>Cortex AI and agentic workloads:</b> where Cortex AI functions, Cortex Search, Cortex Analyst, Cortex Agents and Snowflake CoWork (formerly Snowflake Intelligence) fit in an architecture, and how to govern them. See the <a href="/certifications/snowflake/snowpro-gen-ai/" style="color:var(--ort)">Gen AI primer</a>.</li>
-<li><b>Semantic layers:</b> semantic views that define business metrics once, for BI tools and Cortex Analyst.</li>
-<li><b>Open table formats:</b> Iceberg tables, catalog integrations, external volumes and the Horizon catalog, so other engines can read the same data.</li>
-</ul>
-</div></section>
 
-<section class="band" id="quiz"><div class="wrap">
-<h2>Self-check</h2>
-<p>Answer in your head, then open each one.</p>
-<details><summary>1. Apps must keep working, with no config change, if the primary region goes down. What do you need?</summary><p>Business Critical edition, a failover group for the databases and account objects, and client redirect so apps connect through a connection URL.</p></details>
-<details><summary>2. A consumer in another cloud wants your data. What's the simplest route?</summary><p>A listing with cross-cloud auto-fulfillment. The manual route is to replicate the database to an account in their region, then share from there.</p></details>
-<details><summary>3. Fifty users queue on a Medium warehouse every morning, but each query is fast. Bigger size or more clusters?</summary><p>More clusters: a multi-cluster warehouse (Enterprise). A bigger size helps slow, complex queries, not queuing.</p></details>
-<details><summary>4. Each consumer of one share should see only its own rows. How?</summary><p>A secure view that joins to a mapping table on CURRENT_ACCOUNT(), shared instead of the base table.</p></details>
-<details><summary>5. Object owners keep granting access to their tables. How do you centralize grants?</summary><p>Make the schemas managed access schemas. Only the schema owner or a role with MANAGE GRANTS can then grant.</p></details>
-<details><summary>6. The same masking rule must cover every column tagged PII, including future ones.</summary><p>Tag-based masking: assign the masking policy to the PII tag.</p></details>
-<details><summary>7. Which edition is the minimum for private connectivity and Tri-Secret Secure?</summary><p>Business Critical.</p></details>
-<details><summary>8. A warehouse at 1,000 of its 1,000-credit monitor sits under an account monitor at 4,000 of 5,000. What happens?</summary><p>The warehouse's own monitor acts (suspends, if it's set to). A warehouse stops when either its own monitor or the account monitor reaches its limit.</p></details>
-<details><summary>9. Raw files must stay in your data lake, and Spark must also write to the tables. Which table type?</summary><p>An Iceberg table, using an external catalog or Snowflake's catalog. External tables are read-only.</p></details>
-<details><summary>10. Developers need a full copy of production for testing, today, at low cost.</summary><p>A zero-copy clone of the production database. Storage grows only as the clone diverges.</p></details>
-</div></section>
-
-<footer class="band"><div class="wrap">
-<p>Sources: Snowflake's ARA-C01 and ARA-C02 certification pages and certification FAQ (learn.snowflake.com, read Dec 19, 2026); docs.snowflake.com on replication and failover, network policies, access control, data sharing and listings. The question count and time come from third-party guides; check the official study guide when you book. Related: <a href="/certifications/snowflake/snowpro-advanced-data-engineer/">DEA-C02 primer</a>, <a href="/certifications/snowflake/snowpro-core/">SnowPro Core cheat sheet</a>.</p>
-</div></footer>
-
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
 </body>
 </html>

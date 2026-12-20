@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance tuning and troubleshooting · Architect study guide</title>
+<meta name="description" content="Query Profile, warehouse sizing and scaling, Gen2 and Adaptive warehouses, Optima, clustering, search optimization, materialized views, caching, pruning, and monitoring and alerting.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-architect/performance/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-architect/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Architect study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 10 of 11 · Domain 4 · 26%</p>
+<h1>Performance tuning and troubleshooting</h1>
+<p class="lede">Query Profile, warehouse sizing and scaling, Gen2 and Adaptive warehouses, Optima, clustering, search optimization, materialized views, caching, pruning, and monitoring and alerting.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#query-profile">Reading a query: Query Profile, query insights and metadata functions</a><a href="#warehouses">Configuring virtual warehouses</a><a href="#warehouse-types">Gen1, Gen2, Adaptive and interactive warehouses, and Snowflake Optima</a><a href="#spcs">Snowpark Container Services configuration</a><a href="#clustering">Micro-partitions, pruning and clustering</a><a href="#sos-mv">Search optimization and materialized views</a><a href="#caching">Caching layers</a><a href="#monitoring">Monitoring, alerting and telemetry</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="query-profile"><div class="wrap">
+<h2>Reading a query: Query Profile, query insights and metadata functions</h2>
+<p>Every performance investigation starts with one question: where did the time go? Snowflake answers it at three levels. The <span class="hi">Query Profile</span> shows one query's execution plan. <span class="hi">Query insights</span> flag known anti-patterns automatically. <span class="hi">Metadata functions</span> let you ask the same questions in SQL, so you can script them across many queries or tables.</p>
+
+<h3>The Query Profile mental model</h3>
+<p>Open Snowsight, go to Query History, pick a query and open the Query Profile tab. The plan is a tree of <b>operators</b> (nodes). Data flows from the bottom (table scans) to the top (the result). Each node shows its share of total execution time, so the first thing to do is find the one or two most expensive nodes and ignore the rest. A complex query may be split into several <b>steps</b>, each with its own tree.</p>
+<p>The profile panels you must be able to read:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Panel or metric</th><th>What it tells you</th><th>What a bad value suggests</th></tr></thead><tbody>
+<tr><td>Most expensive nodes</td><td>Operators ranked by time</td><td>Where to focus first</td></tr>
+<tr><td>Execution time breakdown</td><td>Processing, local disk I/O, remote disk I/O, network communication, synchronization, initialization</td><td>High remote disk I/O means reading from storage (cold cache or spilling). High network means data shuffled between nodes.</td></tr>
+<tr><td>Partitions scanned vs partitions total</td><td>How well pruning worked on a TableScan</td><td>Scanned close to total on a filtered query means pruning failed</td></tr>
+<tr><td>Bytes spilled to local storage</td><td>Intermediate results did not fit in memory and went to the warehouse's SSD</td><td>Moderate slowdown; consider a larger warehouse</td></tr>
+<tr><td>Bytes spilled to remote storage</td><td>Even the SSD was full, so data went to cloud storage</td><td>Severe slowdown; size up, or reduce data processed</td></tr>
+<tr><td>Percentage scanned from cache</td><td>Share of data read from the warehouse's local disk cache</td><td>Low on repeated queries means the cache is being lost (for example frequent suspends)</td></tr>
+<tr><td>Rows in and out of a Join node</td><td>Join cardinality</td><td>Output far larger than inputs is an exploding join</td></tr>
+</tbody></table></div>
+
+<h3>Common bottlenecks and the fix for each</h3>
+<ul>
+<li><b>Exploding join.</b> A missing or incomplete join condition multiplies rows. Fix the condition; a bigger warehouse only makes a wrong query finish faster.</li>
+<li><b>Spilling.</b> Large sorts, aggregations or joins exceed memory. Size the warehouse up (more memory per query), process data in smaller batches, or filter earlier. For memory-hungry Python code, use a Snowpark-optimized warehouse.</li>
+<li><b>Poor pruning.</b> The TableScan reads most partitions. Filter on columns that align with how the data is ordered, avoid wrapping filter columns in functions, or add a clustering key or search optimization (covered below).</li>
+<li><b>UNION where UNION ALL would do.</b> UNION removes duplicates, which adds an aggregation step.</li>
+<li><b>Queuing.</b> Not visible in the operator tree but shown in query history as queued time. This is a concurrency problem: scale out, not up.</li>
+</ul>
+
+<h3>Query insights</h3>
+<p>Query insights are automatic findings Snowflake attaches to a query. They appear in the Query Insights pane of the Query Profile, with the triggering node highlighted, and in the <code>SNOWFLAKE.ACCOUNT_USAGE.QUERY_INSIGHTS</code> view for analysis at scale. Each insight has a topic, a type, a message and usually a suggested next step. Learn these by topic:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Topic</th><th>Insights (problems)</th><th>Insights (good news)</th></tr></thead><tbody>
+<tr><td>Table scan</td><td>No filter on the scan; filter that removes no rows; unselective filter; LIKE with a leading wildcard</td><td>Filter used the clustering key; search optimization used; Snowflake Optima used</td></tr>
+<tr><td>Join</td><td>Join with no condition (cross join); inefficient join condition evaluated after the join; exploding join (nested or not); Optima Planning opportunity on an older warehouse generation</td><td>Optima Planning applied a learned plan</td></tr>
+<tr><td>Aggregation and union</td><td>DISTINCT or GROUP BY that changes nothing; UNION that could be UNION ALL</td><td>-</td></tr>
+<tr><td>Warehouse</td><td>Remote spilling; queued because the warehouse was overloaded</td><td>-</td></tr>
+</tbody></table></div>
+<pre><code>-- Which warehouses suffer most from remote spilling or queuing this week?
+SELECT q.warehouse_name, i.insight_type_id, COUNT(*) AS hits
+FROM snowflake.account_usage.query_insights i
+JOIN snowflake.account_usage.query_history q USING (query_id)
+WHERE q.start_time &gt; DATEADD(day, -7, CURRENT_TIMESTAMP())
+  AND i.insight_topic = 'WAREHOUSE'
+GROUP BY 1, 2
+ORDER BY hits DESC;</code></pre>
+<p>The <code>QUERY_INSIGHTS</code> view can lag by up to 90 minutes. Queries on interactive tables run through SDKs and drivers do not collect query insights; the same queries run in Snowsight still get insights, with higher latency.</p>
+
+<h3>Metadata and diagnostic functions</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Function</th><th>Use it to</th></tr></thead><tbody>
+<tr><td><code>GET_QUERY_OPERATOR_STATS('&lt;query_id&gt;')</code></td><td>Return the Query Profile's per-operator statistics as rows, so you can script analysis</td></tr>
+<tr><td><code>EXPLAIN</code> / <code>SYSTEM$EXPLAIN_PLAN_JSON</code></td><td>See the compiled plan and partition estimates without running the query</td></tr>
+<tr><td><code>SYSTEM$CLUSTERING_INFORMATION</code>, <code>SYSTEM$CLUSTERING_DEPTH</code></td><td>Measure how well a table is clustered on given columns</td></tr>
+<tr><td><code>SYSTEM$ESTIMATE_QUERY_ACCELERATION('&lt;query_id&gt;')</code></td><td>Check whether a past query would benefit from the query acceleration service, and at which scale factor</td></tr>
+<tr><td><code>SYSTEM$ESTIMATE_SEARCH_OPTIMIZATION_COSTS</code></td><td>Estimate build and maintenance cost before adding search optimization</td></tr>
+<tr><td><code>RESULT_SCAN(LAST_QUERY_ID())</code></td><td>Query the output of a previous statement, for example the output of SHOW</td></tr>
+</tbody></table></div>
+<p>Some queries never need a warehouse at all. <code>COUNT(*)</code>, <code>MIN</code> and <code>MAX</code> on a column of a standard table can be answered from micro-partition metadata held in the cloud services layer.</p>
+<div class="key"><b>Exam angles</b>Spilling points to memory, so size up. Queuing points to concurrency, so scale out. Partitions scanned close to partitions total points to pruning, so fix the filter or the layout, not the warehouse. An exploding join is a SQL bug: no warehouse setting fixes it.</div>
+</div></section>
+
+<section class="band" id="warehouses"><div class="wrap">
+<h2>Configuring virtual warehouses</h2>
+<p>A warehouse is a cluster of compute that runs queries and DML. Its settings decide three things: how fast one query runs (size), how many queries run at once without queuing (clusters), and how much you pay while nothing runs (suspend policy).</p>
+
+<h3>Auto-suspend and auto-resume</h3>
+<p><code>AUTO_SUSPEND</code> is the idle time in seconds before the warehouse suspends. <code>AUTO_RESUME = TRUE</code> starts it again when a query arrives. Each time a standard warehouse starts, you pay for at least 60 seconds, then per second. Suspending also drops the warehouse's local disk cache.</p>
+<ul>
+<li>Short auto-suspend (around 60 seconds) suits ad hoc or loading workloads where cache reuse is low.</li>
+<li>Longer auto-suspend (around 10 minutes or more) suits BI dashboards that rerun similar queries and benefit from a warm cache.</li>
+<li>Setting auto-suspend below 60 seconds rarely saves money, because each resume bills a full minute.</li>
+<li>Interactive warehouses are different: the minimum is 3600 seconds and each resume starts a new one-hour minimum.</li>
+</ul>
+
+<h3>Scaling up and down (resizing)</h3>
+<p>Each size step roughly doubles compute and credits per hour. A larger size helps a single complex query: more memory reduces spilling and more nodes scan in parallel. It does not help a queue of small queries. You can resize a running warehouse. Queries already running finish on the old resources; queued and new queries use the new size.</p>
+<pre><code>ALTER WAREHOUSE etl_wh SET WAREHOUSE_SIZE = 'LARGE';</code></pre>
+<p>Doubling size on a query that scales well roughly halves the run time for about the same credits. If run time does not drop, the query is not compute-bound (it may be pruning-bound or blocked), and you are just paying more.</p>
+
+<h3>Scaling out and in (multi-cluster warehouses)</h3>
+<p>A multi-cluster warehouse (Enterprise Edition and above) runs between <code>MIN_CLUSTER_COUNT</code> and <code>MAX_CLUSTER_COUNT</code> clusters of the same size. It solves <span class="hi">concurrency</span>, not single-query speed. The maximum cluster count allowed depends on the warehouse size: 300 for XSMALL to MEDIUM, 160 for LARGE, 80 for XLARGE, 40 for 2XLARGE, 20 for 3XLARGE and 10 for 4XLARGE and above. Snowsight caps the setting at 10; higher values need SQL.</p>
+<ul>
+<li><b>Maximized mode:</b> min equals max (and is greater than 1). All clusters run whenever the warehouse runs. Use for steady, known high concurrency.</li>
+<li><b>Auto-scale mode:</b> min is less than max. Snowflake adds and removes clusters by load, following the scaling policy.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Scaling policy</th><th>Starts a cluster</th><th>Shuts a cluster down</th><th>Choose when</th></tr></thead><tbody>
+<tr><td><code>STANDARD</code> (default)</td><td>As soon as a query queues, or Snowflake estimates current clusters lack capacity (one extra cluster at a time when the maximum is 10 or fewer; several at once for larger maximums)</td><td>After a sustained period of low load, the least-loaded clusters shut down once their queries finish (older docs described this as 2 to 3 consecutive one-minute checks)</td><td>User-facing SLAs; queuing is unacceptable</td></tr>
+<tr><td><code>ECONOMY</code></td><td>Only when Snowflake estimates enough query load to keep a new cluster busy for at least 6 minutes</td><td>When Snowflake estimates less than 6 minutes of work remains on the least-loaded cluster, it is marked for shutdown and stops after its queries finish (older docs: 5 to 6 consecutive checks)</td><td>Batch work where some queuing is acceptable to save credits</td></tr>
+</tbody></table></div>
+<pre><code>CREATE WAREHOUSE bi_wh
+  WAREHOUSE_SIZE = 'MEDIUM'
+  MIN_CLUSTER_COUNT = 1
+  MAX_CLUSTER_COUNT = 4
+  SCALING_POLICY = 'STANDARD'
+  AUTO_SUSPEND = 600
+  AUTO_RESUME = TRUE;</code></pre>
+<p>Related parameters: <code>MAX_CONCURRENCY_LEVEL</code> (default 8) caps concurrent statements per cluster before queuing; <code>STATEMENT_QUEUED_TIMEOUT_IN_SECONDS</code> cancels statements that wait too long; <code>STATEMENT_TIMEOUT_IN_SECONDS</code> (default two days) cancels long runners. Use the timeouts to protect shared warehouses from runaway queries.</p>
+
+<h3>Query acceleration service (QAS)</h3>
+<p>QAS (Enterprise Edition and above) lends a warehouse extra serverless compute for parts of eligible queries. It targets <b>outlier</b> queries: large scans feeding a selective filter or aggregation, and large INSERT, COPY, UPDATE or DELETE operations. It helps when a few big queries slow a warehouse sized for everything else.</p>
+<ul>
+<li><code>QUERY_ACCELERATION_MAX_SCALE_FACTOR</code> caps the extra compute as a multiple of warehouse size. The default is 8; 0 means no cap. A MEDIUM (4 credits/hour) with factor 5 can lease up to 20 extra credits per hour.</li>
+<li>Ineligible: too few partitions to scan, unselective filters, a GROUP BY with very high cardinality, some LIMIT patterns, and nondeterministic functions such as <code>RANDOM</code>.</li>
+<li>Find candidates with the <code>ACCOUNT_USAGE.QUERY_ACCELERATION_ELIGIBLE</code> view or <code>SYSTEM$ESTIMATE_QUERY_ACCELERATION</code>. Track spend in <code>QUERY_ACCELERATION_HISTORY</code>; it is billed separately from warehouse credits, per second of use.</li>
+<li>New Gen2 warehouses have QAS on by default with scale factor 8. Converting a Gen1 warehouse to Gen2 does not turn it on.</li>
+</ul>
+<pre><code>ALTER WAREHOUSE bi_wh SET
+  ENABLE_QUERY_ACCELERATION = TRUE
+  QUERY_ACCELERATION_MAX_SCALE_FACTOR = 4;</code></pre>
+
+<h3>Snowpark-optimized warehouses</h3>
+<p>These give each node much more memory than a standard warehouse (the default option is 16 times the memory). Choose them for memory-heavy work: ML training in stored procedures, large Python UDFs or UDTFs, and code that loads large objects into memory. The memory and CPU architecture are set with <code>RESOURCE_CONSTRAINT</code> (options such as <code>MEMORY_1X</code>, <code>MEMORY_16X</code> and <code>MEMORY_64X</code>, with x86 variants). Larger memory options are not offered at the smallest sizes; check the docs. They cost more per hour than standard warehouses of the same size, and plain SQL gains nothing from them.</p>
+<p>Memory options: <code>MEMORY_1X</code> (up to 16 GB, from XSMALL), <code>MEMORY_16X</code> (up to 256 GB, from MEDIUM, the default) and <code>MEMORY_64X</code> (up to 1 TB, from LARGE; preview and AWS only). Each has an <code>_x86</code> variant for code that needs that CPU architecture.</p>
+<pre><code>CREATE WAREHOUSE ml_wh
+  WAREHOUSE_SIZE = 'MEDIUM'
+  WAREHOUSE_TYPE = 'SNOWPARK-OPTIMIZED'
+  RESOURCE_CONSTRAINT = 'MEMORY_16X';</code></pre>
+
+<div class="key"><b>Exam angles</b>A multi-cluster ECONOMY warehouse missing an SLA during bursts: switch to STANDARD so clusters start on the first queued query, and enable QAS for the outlier scans. Long single queries that spill: size up. Many short queries queuing: add clusters. Python ML training running out of memory: Snowpark-optimized warehouse.</div>
+</div></section>
+
+<section class="band" id="warehouse-types"><div class="wrap">
+<h2>Gen1, Gen2, Adaptive and interactive warehouses, and Snowflake Optima</h2>
+<p>Snowflake now offers several compute types. The exam expects you to pick one from a workload description and to know the trade-offs.</p>
+
+<h3>Gen2 standard warehouses</h3>
+<p>Gen2 is the next generation of the standard warehouse: faster hardware plus software improvements for table scans and for DELETE, UPDATE and MERGE. It is now the default when you omit the generation, unless your region lacks it. The per-hour credit rate is higher than Gen1 at the same size, so the saving comes from shorter run times; check the Service Consumption Table for rates and test on your own workload.</p>
+<pre><code>CREATE WAREHOUSE eng_wh WAREHOUSE_SIZE = 'LARGE' GENERATION = '2';
+-- equivalent older syntax
+ALTER WAREHOUSE old_wh SET RESOURCE_CONSTRAINT = 'STANDARD_GEN_2';</code></pre>
+<ul>
+<li>Not available for X5LARGE and X6LARGE, and not in a few regions.</li>
+<li>Converting a <b>running</b> Gen1 warehouse bills both generations during the overlap, and the warehouse cannot auto-suspend until the switch finishes. Convert while suspended to avoid this.</li>
+<li>If you replicate warehouses, every secondary region must support Gen2, or the replicated warehouse may fail to resume after failover. Snowflake does not convert it to Gen1 for you.</li>
+<li>The generation shows in <code>SHOW WAREHOUSES</code> (<code>resource_constraint</code> column), not in INFORMATION_SCHEMA. The GENERATION clause is SQL only, not Snowsight.</li>
+</ul>
+
+<h3>Adaptive warehouses (Adaptive Compute)</h3>
+<p>An Adaptive warehouse removes sizing decisions. Snowflake allocates resources per query from a compute pool dedicated to your account. You do not set size, cluster counts, scaling policy, QAS or suspend behaviour. It is generally available, requires Enterprise Edition or higher, and is in selected regions.</p>
+<pre><code>CREATE ADAPTIVE WAREHOUSE analytics_aw
+  MAX_QUERY_PERFORMANCE_LEVEL = XLARGE     -- per-query ceiling, XSMALL to X4LARGE; default XLARGE
+  QUERY_THROUGHPUT_MULTIPLIER = 2;          -- 0 = unlimited, else integer of 2 or more; default 2
+-- or: CREATE WAREHOUSE analytics_aw WAREHOUSE_TYPE = 'ADAPTIVE';
+-- convert: ALTER WAREHOUSE old_wh SET WAREHOUSE_TYPE = 'ADAPTIVE';
+ALTER WAREHOUSE analytics_aw DISABLE;       -- reject new work, let running queries finish</code></pre>
+<ul>
+<li>Billing is per query, as virtual warehouse compute credits. Creating it costs nothing. Per-query cost appears in <code>QUERY_METERING_HISTORY</code>; totals in <code>WAREHOUSE_METERING_HISTORY</code>. QAS usage is folded into compute credits.</li>
+<li>Budgets and resource monitors still apply. Statement timeouts still apply.</li>
+<li>Conversion from a standard warehouse is online (with double billing during overlap). Conversion to or from Snowpark-optimized, interactive, X5LARGE and X6LARGE warehouses is not supported.</li>
+<li>You can still create several Adaptive warehouses to separate workloads for chargeback.</li>
+</ul>
+
+<h3>Interactive warehouses and interactive tables</h3>
+<p>Interactive analytics targets sub-second, high-concurrency queries: customer-facing dashboards, data APIs, alerting and selective agent lookups. It pairs an <b>interactive warehouse</b> with <b>interactive tables</b>, which are built by CTAS with a required clustering key and kept current by a target lag.</p>
+<pre><code>CREATE INTERACTIVE TABLE app.orders_i
+  CLUSTER BY (customer_id)
+  TARGET_LAG = '5 minutes'
+  WAREHOUSE = transform_wh
+AS SELECT * FROM raw.orders;
+
+CREATE INTERACTIVE WAREHOUSE api_iwh
+  WAREHOUSE_SIZE = 'SMALL'
+  AUTO_SUSPEND = 3600;
+
+ALTER WAREHOUSE api_iwh SET FALLBACK_WAREHOUSE = bi_wh;</code></pre>
+<ul>
+<li>CLUSTER BY is required on an interactive table. TARGET_LAG is optional (minimum 60 seconds) and turns on auto-refresh; when it is set, a WAREHOUSE clause naming a standard warehouse is required for the refreshes.</li>
+<li>Queries have a fixed 5-second limit (<code>STATEMENT_TIMEOUT_IN_SECONDS</code> is 5 by default and at most). Longer ones are retried transparently on the fallback standard warehouse, which you must configure with <code>FALLBACK_WAREHOUSE</code>; the fallback must be running or auto-resume, and the querying role needs USAGE on both warehouses.</li>
+<li>Minimum auto-suspend and minimum billing are both one hour; every resume restarts the minimum and empties the cache, so warm-up takes minutes on large data. Size can change only while suspended. Up to 100 tables can be attached for cache warming.</li>
+<li>Interactive tables allow no DML except <code>INSERT OVERWRITE</code>; change the source and let the target lag refresh them. No Fail-safe (Time Travel works), no streams on them, no dynamic tables built on them, no standard materialized views on them (use an interactive materialized view), and no added or dropped columns.</li>
+<li>The docs page does not state preview or GA status; check the release notes.</li>
+</ul>
+
+<h3>Choosing a compute type</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>You control</th><th>Best for</th><th>Trade-off</th></tr></thead><tbody>
+<tr><td>Gen1 standard</td><td>Size, clusters, policy, QAS, suspend</td><td>Regions or sizes without Gen2; legacy stability</td><td>Slower; no Optima Indexing, Metadata or Planning</td></tr>
+<tr><td>Gen2 standard</td><td>Same as Gen1</td><td>Predictable analytics and data engineering needing full control; DML-heavy (MERGE, UPDATE) work</td><td>Higher hourly rate; you still tune size and scaling</td></tr>
+<tr><td>Adaptive</td><td>Per-query ceiling, throughput multiplier, timeouts</td><td>Mixed or unpredictable workloads; teams that do not want to tune</td><td>Less direct control; Enterprise+ only; limited regions</td></tr>
+<tr><td>Snowpark-optimized</td><td>Size, memory option, clusters</td><td>Memory-heavy Python, ML training</td><td>Higher rate; no benefit for SQL</td></tr>
+<tr><td>Interactive</td><td>Size, fallback, attached tables</td><td>Sub-second selective queries at high concurrency</td><td>5-second limit, one-hour minimums, table restrictions</td></tr>
+</tbody></table></div>
+
+<h3>Snowflake Optima</h3>
+<p>Optima is a set of automatic optimizations, included in all editions, that improve performance without tuning:</p>
+<ul>
+<li><b>Optima Indexing</b> spots repetitive point lookups and builds hidden search indexes in the background, best effort, at no extra cost. It is built on the search optimization service. If you need guaranteed, always-fresh indexes, add search optimization yourself.</li>
+<li><b>Optima Metadata</b> adds metadata so some filters that normally defeat pruning (such as certain function-wrapped columns) can still prune; do not count on it for any specific expression. It supplements good SQL; it does not replace it.</li>
+<li><b>Optima Planning</b> learns from past runs to fix bad plans, such as wrong join order caused by skewed or correlated data. On by default.</li>
+<li><b>Optima Clustering</b> is the next generation of Automatic Clustering. Tables that get a clustering key on or after 1 September 2026 use it; older clustered tables stay on Clustering Classic. It is billed by uncompressed data volume ingested, not by compute hours.</li>
+</ul>
+<p>Indexing, Metadata and Planning need a Gen2 or Adaptive warehouse. You see Optima's effect in the Query Profile (insights such as "Snowflake Optima used" and the statistic "Partitions pruned by Snowflake Optima") and in <code>QUERY_INSIGHTS</code>. A query insight of type "Optima Planning opportunity" means the query ran on a generation that cannot use it, which is an argument for moving to Gen2.</p>
+<div class="key"><b>Exam angles</b>Repetitive point lookups improved without any configuration after a move to Gen2: Optima Indexing. Need guaranteed lookup speed on fresh data: explicit search optimization. Team wants no sizing work for a spiky mixed workload: Adaptive. Sub-second API at thousands of queries: interactive warehouse plus interactive tables. Failover region without Gen2: replicated Gen2 warehouses may not resume.</div>
+</div></section>
+
+<section class="band" id="spcs"><div class="wrap">
+<h2>Snowpark Container Services configuration</h2>
+<p>Snowpark Container Services (SPCS) runs containers on <b>compute pools</b>, which are sets of virtual machine nodes. A <b>service</b> runs one or more instances of a container specification on a pool. Performance and cost depend on settings at both levels. Chapter 6 covers when to use SPCS in an architecture; this section covers tuning.</p>
+<div class="grid"><div>
+<h3>Compute pool settings</h3>
+<ul>
+<li><code>INSTANCE_FAMILY</code>: node type, the equivalent of a warehouse size (for example <code>CPU_X64_XS</code>, or GPU families). List with <code>SHOW COMPUTE POOL INSTANCE FAMILIES</code>.</li>
+<li><code>MIN_NODES</code> / <code>MAX_NODES</code>: Snowflake starts the minimum and adds nodes when existing ones cannot place more work, up to the maximum. Idle nodes are removed, never below the minimum. A minimum above 1 keeps headroom for bursts.</li>
+<li><code>AUTO_SUSPEND_SECS</code> and <code>AUTO_RESUME</code>: suspend an idle pool; resume it when a service is submitted.</li>
+<li>Billing follows nodes actually provisioned, by instance type, while the pool is active or idle. A suspended pool costs nothing.</li>
+</ul>
+</div><div>
+<h3>Service settings</h3>
+<ul>
+<li>Default is one instance. <code>MIN_INSTANCES</code> and <code>MAX_INSTANCES</code> enable autoscaling only when max is greater than min and the spec declares CPU and memory requests.</li>
+<li>CPU-based autoscaling targets 80 percent aggregate CPU with a five-minute stabilization window. Custom scaling policies (ingress rate, CPU cores) take priority when defined.</li>
+<li>Scale-down stops at <code>MIN_INSTANCES</code>; only suspend reaches zero.</li>
+<li><code>AUTO_SUSPEND_SECS</code> on a service suspends it when idle; a request auto-resumes it. When the last service on a pool suspends, a pool with auto-suspend can then suspend too.</li>
+<li><code>MIN_READY_INSTANCES</code> lets a service accept traffic during rolling upgrades with fewer instances.</li>
+</ul>
+</div></div>
+<pre><code>CREATE COMPUTE POOL api_pool
+  MIN_NODES = 1 MAX_NODES = 4
+  INSTANCE_FAMILY = CPU_X64_S
+  AUTO_RESUME = TRUE
+  AUTO_SUSPEND_SECS = 600;
+
+CREATE SERVICE scoring_svc
+  IN COMPUTE POOL api_pool
+  FROM @specs SPECIFICATION_FILE = 'scoring.yaml'
+  MIN_INSTANCES = 1 MAX_INSTANCES = 6;</code></pre>
+<p>The docs differ on service auto-suspend: the general services page marks it preview and says it is not supported for services with public endpoints and does not track ingress traffic, while the scaling page describes suspend policies based on ingress. Check the current page before relying on it. Services write logs, traces and metrics to the account's event table (see the monitoring section).</p>
+<div class="key"><b>Exam angles</b>A service that never scales out despite MAX_INSTANCES: the spec has no CPU or memory requests, or the pool's MAX_NODES is too low. Paying overnight for an idle pool: set AUTO_SUSPEND_SECS on the pool (and on services) and AUTO_RESUME. Burst latency on cold start: raise MIN_NODES or MIN_INSTANCES.</div>
+</div></section>
+
+<section class="band" id="clustering"><div class="wrap">
+<h2>Micro-partitions, pruning and clustering</h2>
+<h3>How pruning works</h3>
+<p>Snowflake stores tables as immutable <b>micro-partitions</b> of roughly 50 to 500 MB of uncompressed data. For every column in every micro-partition, metadata records value ranges (min and max), distinct counts and nulls. When a query filters, the optimizer compares the predicate against this metadata and skips partitions that cannot contain matches. This is <span class="hi">pruning</span>, and it is the biggest single lever on scan cost.</p>
+<p>Pruning also happens at run time: in a join, Snowflake can build a filter from the small side and use it to skip partitions on the large side. Queries with ORDER BY and LIMIT can also stop reading partitions once the top results are certain.</p>
+<p>What defeats pruning:</p>
+<ul>
+<li>Filtering on a column whose values are scattered across all partitions (poorly clustered for that column).</li>
+<li>Wrapping the column in a function or cast, such as <code>TO_DATE(event_ts_string) = ...</code>. Optima Metadata recovers some of these cases on Gen2 and Adaptive warehouses.</li>
+<li>Leading-wildcard LIKE patterns (search optimization can help instead).</li>
+</ul>
+
+<h3>Natural clustering</h3>
+<p>Data is clustered in the order it arrives. A table loaded daily by event date is naturally well clustered on date, so date filters prune well with no extra work. Natural clustering degrades when data arrives out of order or after heavy UPDATE, DELETE and MERGE activity, which rewrites partitions with mixed ranges.</p>
+
+<h3>Measuring clustering</h3>
+<pre><code>SELECT SYSTEM$CLUSTERING_INFORMATION('sales.public.orders', '(order_date)');</code></pre>
+<p>Key output fields: <code>total_partition_count</code>; <code>average_overlaps</code> and <code>average_depth</code> (lower is better: depth is how many partitions overlap a given value range; a depth near 1 is ideal); <code>partition_depth_histogram</code>; <code>total_constant_partition_count</code> (partitions whose range for the key is a single value, which cannot improve); <code>clustering_errors</code>; <code>notes</code> (for example a warning about very high cardinality keys); and <code>version</code>, which is <code>CLASSIC</code> or <code>OPTIMA</code>. Optima tables do not report the histogram or constant partition count. For tables over 2 million partitions, results come from a sample. <code>SYSTEM$CLUSTERING_DEPTH</code> returns just the average depth.</p>
+
+<h3>Clustering keys and Automatic Clustering</h3>
+<p>A clustering key tells Snowflake which columns to co-locate. Once defined, <b>Automatic Clustering</b> reclusters in the background with serverless compute; you do not run anything or pick a warehouse.</p>
+<pre><code>ALTER TABLE sales.public.orders CLUSTER BY (order_date, region);
+ALTER TABLE sales.public.orders SUSPEND RECLUSTER;   -- pause and stop paying
+ALTER TABLE sales.public.orders RESUME RECLUSTER;
+ALTER TABLE sales.public.orders DROP CLUSTERING KEY;</code></pre>
+<p>Guidelines from the docs:</p>
+<ul>
+<li>Cluster only large tables (multi-terabyte, many partitions) whose queries filter or join selectively on the key, and where poor pruning is proven in the profile.</li>
+<li>Use few columns, typically up to three or four. Order them from lower to higher cardinality.</li>
+<li>Avoid very high cardinality keys like a raw timestamp or UUID; use an expression such as <code>TO_DATE(ts)</code> or a truncated value. Avoid very low cardinality keys (a boolean) which give too few groups to prune with.</li>
+<li>Clustering Classic uses only the leading bytes of each key column (the Optima page says the first 5), so long strings with common prefixes cluster poorly. Optima Clustering supports up to 1 KB across all key columns.</li>
+<li>Tables with frequent changes cost more to keep clustered. A table that is queried often and changes rarely gives the best return.</li>
+</ul>
+<p><b>Cost:</b> Classic reclustering bills serverless compute credits; Optima Clustering bills by uncompressed data volume ingested. Reclustering also rewrites partitions, so old partitions stay in Time Travel and Fail-safe and storage rises. Track with <code>AUTOMATIC_CLUSTERING_HISTORY</code> (Account Usage view or Information Schema function).</p>
+<div class="key"><b>Exam angles</b>Daily-loaded table filtered by load date: already naturally clustered, no key needed. Large table queried by customer_id with high depth in SYSTEM$CLUSTERING_INFORMATION: clustering key, or search optimization if lookups are point queries. Clustering key on a raw timestamp: too high cardinality, cluster on a date expression. Reclustering bill too high on a churning table: suspend recluster or reconsider the key.</div>
+</div></section>
+
+<section class="band" id="sos-mv"><div class="wrap">
+<h2>Search optimization and materialized views</h2>
+<h3>Search optimization service (SOS)</h3>
+<p>SOS (Enterprise Edition and above) builds and maintains a <b>search access path</b>, a persistent structure that records which micro-partitions may contain which values. It speeds up highly selective queries that return a few rows from a large table, where clustering cannot help because the table can only be sorted one way.</p>
+<p>Supported query shapes include equality and IN; substring and regex (<code>LIKE</code>, <code>ILIKE</code>, <code>RLIKE</code>); text and IP search with <code>SEARCH</code> and <code>SEARCH_IP</code>; fields in VARIANT, OBJECT and ARRAY (equality, <code>ARRAY_CONTAINS</code>, <code>ARRAYS_OVERLAP</code>, null checks); string fields of structured types; selected geospatial functions; and some joins. DELETE, UPDATE and MERGE can use it too. A cast on the column, rather than on the constant, prevents its use.</p>
+<pre><code>-- Estimate first
+SELECT SYSTEM$ESTIMATE_SEARCH_OPTIMIZATION_COSTS('logs.public.events',
+  'EQUALITY(session_id), SUBSTRING(message)');
+
+-- Enable for specific columns and methods (preferred over whole table)
+ALTER TABLE logs.public.events ADD SEARCH OPTIMIZATION
+  ON EQUALITY(session_id), SUBSTRING(message), EQUALITY(payload:device:id);
+
+SHOW TABLES LIKE 'events';  -- check search_optimization_progress</code></pre>
+<ul>
+<li><b>Privileges:</b> OWNERSHIP on the table and the ADD SEARCH OPTIMIZATION privilege on its schema.</li>
+<li><b>Cost:</b> storage for the access path plus serverless compute for building and maintenance. No warehouse is used. Tables with heavy churn cost more. Track with <code>SEARCH_OPTIMIZATION_HISTORY</code>.</li>
+<li>Queries are not accelerated until the build reaches 100 percent.</li>
+<li>Optima Indexing gives a best-effort version of this automatically on Gen2 and Adaptive warehouses at no extra cost; explicit SOS is the choice when results must be guaranteed and current.</li>
+</ul>
+
+<h3>Materialized views</h3>
+<p>A materialized view (Enterprise Edition and above) stores the precomputed result of a query on <b>one</b> table and keeps it current with serverless background maintenance. Queries on the view are always consistent: if maintenance lags, Snowflake combines the stored result with the newest base table changes. The optimizer can also rewrite a query against the base table to use a matching materialized view automatically.</p>
+<pre><code>CREATE MATERIALIZED VIEW sales.public.daily_region_mv
+  CLUSTER BY (sale_date)
+AS
+SELECT sale_date, region, SUM(amount) AS revenue, COUNT(*) AS orders
+FROM sales.public.orders
+GROUP BY sale_date, region;</code></pre>
+<p>Limits to remember: a single source table (no joins, including self-joins); no window functions, HAVING, ORDER BY, LIMIT, UDFs or nondeterministic functions; no GROUPING SETS, ROLLUP or CUBE, nested subqueries, or MINUS/EXCEPT/INTERSECT; only some aggregate functions (such as COUNT, SUM, MIN, MAX, AVG, APPROX_COUNT_DISTINCT); cannot be built on another view (materialized or not), a hybrid table or a dynamic table. They work on external tables, which is a classic use: precompute over slow external data. You can cluster a materialized view on a different key from its base table, which gives a second sort order for a different filter pattern.</p>
+<p><b>Cost:</b> storage for the results plus serverless maintenance credits each time the base table changes (<code>MATERIALIZED_VIEW_REFRESH_HISTORY</code>). A materialized view on a table that changes constantly but is queried rarely wastes money.</p>
+
+<h3>Choosing between the options</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Problem</th><th>Best tool</th><th>Why not the others</th></tr></thead><tbody>
+<tr><td>Range filters on one dominant column (date) over a huge table</td><td>Clustering key</td><td>SOS targets point lookups; an MV duplicates data</td></tr>
+<tr><td>Needle-in-haystack lookups on many different columns, or substring search</td><td>Search optimization</td><td>A table clusters only one way</td></tr>
+<tr><td>The same expensive aggregation on one table runs repeatedly</td><td>Materialized view</td><td>Clustering and SOS still compute the aggregation each time</td></tr>
+<tr><td>Expensive transformation with joins, freshness of minutes is fine</td><td>Dynamic table (Chapter 9)</td><td>Materialized views do not allow joins</td></tr>
+<tr><td>A few large scans slow a shared warehouse</td><td>Query acceleration service</td><td>Fixes compute for outliers, not layout</td></tr>
+<tr><td>Identical query repeated by many users, data unchanged</td><td>Result cache (free)</td><td>No feature needed</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>Point lookups by IDs across several columns: SOS with ON EQUALITY for those columns only. Dashboard aggregations on one big table: materialized view. Aggregation needs a join: dynamic table, not an MV. Fast lookups on external table data: materialized view on the external table. All three serverless features need Enterprise Edition; clustering does not.</div>
+</div></section>
+
+<section class="band" id="caching"><div class="wrap">
+<h2>Caching layers</h2>
+<p>Snowflake has three caches. Knowing which layer serves a query explains many "why was it fast the second time" questions.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Cache</th><th>Where</th><th>What it holds</th><th>Lifetime</th><th>Cost</th></tr></thead><tbody>
+<tr><td>Result cache (persisted query results)</td><td>Cloud services layer, shared across warehouses and users</td><td>Full result sets of queries run in the last 24 hours</td><td>24 hours, reset on each reuse, up to 31 days from first run; dropped early if underlying data changes</td><td>Free; no warehouse needed</td></tr>
+<tr><td>Warehouse cache (local disk cache)</td><td>SSD and memory of the warehouse's nodes</td><td>Raw table data (micro-partition files) read by earlier queries</td><td>Until the warehouse suspends or resizes; least recently used data ages out</td><td>Included in warehouse credits; keeping it warm means a longer auto-suspend</td></tr>
+<tr><td>Metadata cache</td><td>Cloud services layer</td><td>Micro-partition statistics, row counts, min and max</td><td>Always current</td><td>Cloud services credits, billed only above 10 percent of daily warehouse compute</td></tr>
+</tbody></table></div>
+
+<h3>Result cache rules</h3>
+<p>A result is reused only if all of these hold: the query text matches exactly (case and aliases count); it has no nondeterministic functions such as <code>RANDOM</code> or <code>UUID_STRING</code>, no external functions and no hybrid tables; the underlying data and micro-partitions have not changed (reclustering counts as a change); and the relevant settings are unchanged. Even then, reuse is not guaranteed. The role running the query must have privileges on all tables used; for SHOW commands it must be the same role. Turn it off with <code>ALTER SESSION SET USE_CACHED_RESULT = FALSE</code>, for example when benchmarking.</p>
+<p>Results over 100 KB are fetched through a token that expires after six hours; a new token can be issued while the result is still cached.</p>
+
+<h3>Warehouse cache design</h3>
+<p>Workloads that share data (BI users on the same tables) benefit from sharing a warehouse, because the cache is per warehouse. Separating them across many tiny warehouses splits the cache. Suspending clears it. Resizing also provisions new nodes, so cache benefit is lost for the new capacity. An interactive warehouse's cache is reset on every suspend or resume, and warming one terabyte can take over ten minutes on a medium size.</p>
+<div class="key"><b>Exam angles</b>Same dashboard query is instant for a second user on a different warehouse: result cache, which is global. Query fast at 10 a.m., slow after lunch on the same warehouse: auto-suspend cleared the local cache. Benchmark results look too good: disable USE_CACHED_RESULT. Result cache missed after a nightly recluster: partitions changed.</div>
+</div></section>
+
+<section class="band" id="monitoring"><div class="wrap">
+<h2>Monitoring, alerting and telemetry</h2>
+<h3>ACCOUNT_USAGE vs INFORMATION_SCHEMA</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Property</th><th><code>SNOWFLAKE.ACCOUNT_USAGE</code></th><th><code>&lt;db&gt;.INFORMATION_SCHEMA</code></th></tr></thead><tbody>
+<tr><td>Latency</td><td>Most views about 2 hours; range 45 minutes to 3 hours depending on view (QUERY_HISTORY up to 45 minutes)</td><td>Near real time</td></tr>
+<tr><td>Retention</td><td>365 days</td><td>Short: 7 days to 6 months depending on the function (query history functions cover 7 days; COPY_HISTORY 14 days)</td></tr>
+<tr><td>Dropped objects</td><td>Included</td><td>Not included</td></tr>
+<tr><td>Scope</td><td>Whole account</td><td>One database (plus account-level table functions)</td></tr>
+<tr><td>Access</td><td>IMPORTED PRIVILEGES on SNOWFLAKE, or SNOWFLAKE database roles such as GOVERNANCE_VIEWER and USAGE_VIEWER</td><td>Objects your current role can see</td></tr>
+<tr><td>Use for</td><td>Trends, chargeback, historical tuning</td><td>Live troubleshooting of what is running now</td></tr>
+</tbody></table></div>
+<p>The views a performance architect uses most:</p>
+<ul>
+<li><code>QUERY_HISTORY</code>: per-query time split (compilation, execution, <code>queued_overload_time</code>, <code>queued_provisioning_time</code>, <code>transaction_blocked_time</code>), <code>bytes_spilled_to_local_storage</code> and <code>_remote_storage</code>, <code>partitions_scanned</code> and <code>partitions_total</code>, <code>percentage_scanned_from_cache</code>, and <code>query_parameterized_hash</code> to group repeats of the same query shape.</li>
+<li><code>WAREHOUSE_LOAD_HISTORY</code>: average running, queued (overload), queued (provisioning) and blocked queries per interval. Sustained queued load means add clusters.</li>
+<li><code>WAREHOUSE_METERING_HISTORY</code> and <code>QUERY_METERING_HISTORY</code>: credits by warehouse and by query.</li>
+<li><code>QUERY_INSIGHTS</code>, <code>QUERY_ACCELERATION_ELIGIBLE</code>, <code>AUTOMATIC_CLUSTERING_HISTORY</code>, <code>SEARCH_OPTIMIZATION_HISTORY</code>, <code>MATERIALIZED_VIEW_REFRESH_HISTORY</code>, <code>LOCK_WAIT_HISTORY</code>.</li>
+</ul>
+<pre><code>-- Queries that spilled to remote storage yesterday, worst first
+SELECT query_id, warehouse_name, warehouse_size,
+       bytes_spilled_to_remote_storage / POWER(1024,3) AS gb_remote_spill,
+       total_elapsed_time / 1000 AS seconds
+FROM snowflake.account_usage.query_history
+WHERE start_time &gt;= DATEADD(day, -1, CURRENT_TIMESTAMP())
+  AND bytes_spilled_to_remote_storage &gt; 0
+ORDER BY gb_remote_spill DESC
+LIMIT 20;</code></pre>
+
+<h3>Alerts and notifications</h3>
+<p>An <b>alert</b> is a schema object that runs a condition on a schedule and, when it returns rows, runs an action. There are two kinds: <b>scheduled</b> alerts evaluate all data on an interval or cron schedule; <b>alerts on new data</b> evaluate only rows added since the last run, on a single table, view or event table with change tracking (no joins, Iceberg tables or procedure calls in the condition). Omit <code>WAREHOUSE</code> for a serverless alert. Alerts are created suspended.</p>
+<pre><code>CREATE OR REPLACE ALERT ops.mon.queue_alert
+  SCHEDULE = '5 minute'
+  IF (EXISTS (
+    SELECT 1 FROM TABLE(information_schema.warehouse_load_history(
+        date_range_start =&gt; DATEADD(minute, -10, CURRENT_TIMESTAMP())))
+    WHERE warehouse_name = 'BI_WH' AND avg_queued_load &gt; 1))
+  THEN
+    CALL SYSTEM$SEND_SNOWFLAKE_NOTIFICATION(
+      SNOWFLAKE.NOTIFICATION.TEXT_PLAIN('BI_WH is queuing'),
+      SNOWFLAKE.NOTIFICATION.INTEGRATION('ops_slack_webhook'));
+
+ALTER ALERT ops.mon.queue_alert RESUME;</code></pre>
+<ul>
+<li><b>Privileges:</b> EXECUTE ALERT on the account (granted by ACCOUNTADMIN); EXECUTE MANAGED ALERT for serverless alerts, or USAGE on the warehouse; CREATE ALERT on the schema.</li>
+<li>Actions send messages through a <b>notification integration</b>: email (<code>SYSTEM$SEND_EMAIL</code>), webhooks such as Slack or Teams, or cloud queues, all via <code>SYSTEM$SEND_SNOWFLAKE_NOTIFICATION</code>.</li>
+<li>Inside the action, <code>SNOWFLAKE.ALERT.GET_CONDITION_QUERY_UUID()</code> with <code>RESULT_SCAN</code> reads the rows the condition found. <code>SCHEDULED_TIME()</code> and <code>LAST_SUCCESSFUL_SCHEDULED_TIME()</code> let you check only the window since the last run.</li>
+<li><code>SUSPEND_ALERT_AFTER_NUM_FAILURES</code> stops a broken alert. History is in <code>ALERT_HISTORY</code>.</li>
+<li>For credit thresholds, use resource monitors and budgets (Chapter 11) rather than alerts.</li>
+</ul>
+
+<h3>Event tables: logs, traces and metrics</h3>
+<p>An <b>event table</b> is a special table with a fixed schema that collects telemetry from stored procedures, UDFs, Snowpark code, SPCS services, Native Apps and other features. Every account has an active default event table, <code>SNOWFLAKE.TELEMETRY.EVENTS</code>; you can create your own and set it for the account or for a database with the <code>EVENT_TABLE</code> parameter.</p>
+<ul>
+<li>What gets captured is controlled by <code>LOG_LEVEL</code> (for example ERROR, WARN, INFO, DEBUG), <code>TRACE_LEVEL</code> (OFF, ON_EVENT, ALWAYS) and <code>METRIC_LEVEL</code>, set on the account, database, schema or individual function or procedure (and also per session). Within the object hierarchy the most specific level wins; when both a session level and an object level apply, the more verbose one is used. <code>METRIC_LEVEL</code> is currently ALL or NONE.</li>
+<li>Rows are distinguished by <code>RECORD_TYPE</code>: LOG, SPAN (a traced unit of work), SPAN_EVENT, METRIC and EVENT. <code>RESOURCE_ATTRIBUTES</code> tells you which object emitted it.</li>
+<li>Collecting telemetry uses serverless compute and storage, so verbose levels in production cost money.</li>
+<li>Alerts on new data can watch an event table, which gives near-real-time error alerting.</li>
+</ul>
+<pre><code>ALTER FUNCTION analytics.udfs.score_customer(VARCHAR) SET LOG_LEVEL = 'WARN';
+
+SELECT timestamp, resource_attributes:"snow.executable.name"::STRING AS fn,
+       value::STRING AS message
+FROM snowflake.telemetry.events
+WHERE record_type = 'LOG' AND record:severity_text = 'ERROR'
+  AND timestamp &gt; DATEADD(hour, -1, CURRENT_TIMESTAMP());</code></pre>
+
+<h3>Monitoring Snowpipe</h3>
+<div class="flow"><div><b>Detect failures</b><span>Error notifications</span></div><i>→</i><div class="o"><b>Detect stalls</b><span>SYSTEM$PIPE_STATUS in an alert</span></div><i>→</i><div><b>Diagnose</b><span>COPY_HISTORY, VALIDATE_PIPE_LOAD</span></div><i>→</i><div class="o"><b>Track cost</b><span>PIPE_USAGE_HISTORY</span></div></div>
+<ul>
+<li><b>Error notifications:</b> set <code>ERROR_INTEGRATION</code> on the pipe to a notification integration with <code>TYPE = QUEUE</code> and <code>DIRECTION = OUTBOUND</code> pointing at Amazon SNS (standard topics only), Google Pub/Sub or Azure Event Grid on the same cloud as the account. Email and webhook integrations are not supported here. The pipe owner's role needs USAGE on the integration, or notifications stop silently.</li>
+<li>Each message (<code>INGEST_FAILED_FILE</code>) names the pipe, table, stage and file, and reports only the first error per file. Delivery is at least once, so deduplicate on the message ID.</li>
+<li>Notifications do <b>not</b> cover partially loaded files, files that never reached Snowpipe, or a stalled pipe. Cover those with a scheduled alert on <code>SYSTEM$PIPE_STATUS</code> (for example, last ingested time too old) and with <code>COPY_HISTORY</code>, which shows Load failed and Partially loaded per file.</li>
+<li><code>VALIDATE_PIPE_LOAD</code> lists every error in a file, not just the first. <code>NOTIFICATION_HISTORY</code> shows whether messages were delivered.</li>
+<li>The same error integration approach works for tasks, and Chapter 8 covers Snowpipe Streaming channels and their own monitoring.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Need data from a dropped table's queries or older than 14 days: ACCOUNT_USAGE. Need what ran five minutes ago: INFORMATION_SCHEMA. Pipe stopped loading but no notification arrived: notifications only cover failed files, so alert on SYSTEM$PIPE_STATUS. Error notification to an email integration: not supported, use a cloud queue. Alert created but never fires: alerts are created suspended.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A nightly MERGE on a Large Gen1 warehouse shows 400 GB spilled to remote storage. What do you try first?</summary><p>Remote spilling means intermediate data exceeded memory and local disk, so give the query more memory: size the warehouse up (and consider Gen2, which improves MERGE performance). Also check whether the MERGE source can be filtered earlier. Adding clusters would not help because this is one query, not concurrency.</p></details>
+<details><summary>A BI warehouse (Medium, multi-cluster 1 to 3, ECONOMY) misses its dashboard SLA every morning; WAREHOUSE_LOAD_HISTORY shows high queued load and a few huge scans. Which two changes help?</summary><p>Switch the scaling policy to STANDARD so a new cluster starts on the first queued query, and enable the query acceleration service so the outlier scans borrow serverless compute. ECONOMY deliberately tolerates queuing to save credits, which is wrong for an SLA.</p></details>
+<details><summary>An analyst's query filters a 20 TB table on <code>event_date</code>, but the profile shows 98 percent of partitions scanned. The table is loaded hourly in event order. What is likely wrong?</summary><p>Natural clustering on event_date should already prune, so the filter is probably defeating pruning, for example by wrapping the column in a function or comparing to a string cast. Rewrite the predicate to compare the bare column to a constant. A clustering key would add cost without fixing the real cause.</p></details>
+<details><summary>A support app looks up rows by ticket_id, customer_email or a substring of the subject in a 5 TB table. Which feature fits, and how should you enable it?</summary><p>The search optimization service, enabled per column with ON EQUALITY(ticket_id), EQUALITY(customer_email), SUBSTRING(subject). A table can be clustered only one way, so clustering cannot serve three unrelated lookup columns. Run SYSTEM$ESTIMATE_SEARCH_OPTIMIZATION_COSTS first; it needs Enterprise Edition.</p></details>
+<details><summary>A team wants a precomputed revenue summary that joins orders to customers and refreshes every 10 minutes. Materialized view or something else?</summary><p>A dynamic table, because materialized views cannot contain joins. A materialized view would fit only a single-table aggregation. The dynamic table's target lag controls freshness.</p></details>
+<details><summary>After a move to Gen2, repeated point lookups on a large table got much faster although nobody added search optimization. Why, and when would you still add it explicitly?</summary><p>Optima Indexing detected the repetitive lookups and built hidden indexes at no extra cost on the Gen2 warehouse. It is best effort, so add search optimization explicitly when lookups must be fast on freshly changed data with guaranteed index coverage.</p></details>
+<details><summary>A company wants one compute option for a spiky mix of ad hoc and scheduled queries and does not want to manage sizes or cluster counts. What do you recommend and what must be true of the account?</summary><p>An Adaptive warehouse, which allocates resources per query and removes size, cluster and QAS settings. The account needs Enterprise Edition or higher in a supported region. Use MAX_QUERY_PERFORMANCE_LEVEL and statement timeouts to bound cost.</p></details>
+<details><summary>A customer-facing API needs sub-second responses at high concurrency on selective queries. Some rare reports take 30 seconds. Design the compute.</summary><p>Serve the API from an interactive warehouse over interactive tables with a clustering key matching the lookup column. Set a FALLBACK_WAREHOUSE so queries past the 5-second limit rerun on a standard warehouse. Keep the interactive warehouse running, since each resume resets the cache and starts a new one-hour minimum.</p></details>
+<details><summary>Snowpipe loads stopped yesterday. The SNS error integration sent nothing. Why, and how should monitoring change?</summary><p>Error notifications only fire for files that fail to load; a stalled pipe or files never reaching Snowpipe produce no message. Add a scheduled alert that checks SYSTEM$PIPE_STATUS for an old last-ingested time, and use COPY_HISTORY to find partially loaded files.</p></details>
+<details><summary>A dashboard query is instant for one user and slow for another running the identical SQL on the same data. What cache explains it?</summary><p>Likely the result cache: reuse needs the exact same query text and a role with privileges on all the tables, so a small text difference (case, alias) or a role lacking access forces a rerun. If text and role match, check whether the data changed or reclustering rewrote partitions in between.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/ui-query-profile">Analyze queries using Query Profile</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/query-insights">Using query insights to improve performance</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/query_insights">QUERY_INSIGHTS view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/get_query_operator_stats">GET_QUERY_OPERATOR_STATS</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/warehouses-overview">Overview of warehouses</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/warehouses-considerations">Warehouse considerations</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/warehouses-multicluster">Multi-cluster warehouses</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/query-acceleration-service">Using the Query Acceleration Service</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/warehouses-snowpark-optimized">Snowpark-optimized warehouses</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/warehouses-gen2">Snowflake generation 2 standard warehouses</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/warehouses-adaptive">Adaptive Warehouses</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/interactive">Snowflake interactive analytics</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-optima">Snowflake Optima</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-compute-pool">Snowpark Container Services: Working with compute pools</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-services">Snowpark Container Services: Working with services</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark-container-services/scaling-services">Scaling services</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions">Micro-partitions and data clustering</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-clustering-keys">Clustering keys and clustered tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-auto-reclustering">Automatic Clustering</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/system_clustering_information">SYSTEM$CLUSTERING_INFORMATION</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/search-optimization-service">Search optimization service</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/search-optimization/cost-estimation">Search optimization cost estimation and management</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-materialized">Working with materialized views</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/querying-persisted-results">Using persisted query results</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/performance-query-warehouse-cache">Optimizing the warehouse cache</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage">Account Usage</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/warehouse_load_history">WAREHOUSE_LOAD_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/alerts">Setting up alerts based on data in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/logging-tracing/event-table-setting-up">Event table overview and setup</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-errors">Snowpipe error notifications</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/logging-tracing/telemetry-levels">Setting levels for logging, metrics, and tracing</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/transformation/">← 9. Transforming data</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/cost-architecture/">11. Designing for cost →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

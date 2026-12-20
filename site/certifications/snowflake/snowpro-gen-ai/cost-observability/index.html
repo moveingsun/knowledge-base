@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cost control and AI Observability · Gen AI study guide</title>
+<meta name="description" content="How each Cortex service is billed, AI Cost Controls, tracking usage, sizing and Provisioned Throughput, and evaluating quality with AI Observability, TruLens and agent evaluations.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-gen-ai/cost-observability/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-gen-ai/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Gen AI study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 7 of 7 · Domain 4 · 22%</p>
+<h1>Cost control and AI Observability</h1>
+<p class="lede">How each Cortex service is billed, AI Cost Controls, tracking usage, sizing and Provisioned Throughput, and evaluating quality with AI Observability, TruLens and agent evaluations.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#billing">How each Cortex service is billed</a><a href="#search-cost">Cortex Search cost: embedding, indexing, serving and target lag</a><a href="#function-agent-cost">Optimizing AI function and agent token spend</a><a href="#tracking">Tracking Cortex consumption with Account Usage</a><a href="#cost-controls">AI Cost Controls: budgets, per-user quotas and CoCo limits</a><a href="#sizing-throughput">Sizing warehouses and choosing Provisioned Throughput</a><a href="#observability">AI Observability: metrics, TruLens and event tables</a><a href="#evaluations">Agent and Analyst evaluations, judges and release gates</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="billing"><div class="wrap">
+<h2>How each Cortex service is billed</h2>
+<p>Every Cortex cost question starts with one idea: Cortex has <span class="hi">two meters</span>. The first is the AI meter. It charges credits for tokens, pages, messages, indexed gigabytes or reserved capacity, and it shows up under the <code>AI_SERVICES</code> service type in <code>METERING_DAILY_HISTORY</code>. The second is the ordinary warehouse meter. It charges for the virtual warehouse that runs the SQL around the AI call. A question that asks "what does this cost" usually wants you to name both.</p>
+<p>A token is a piece of text the model reads or writes, roughly four characters of English. Rates are published in credits per million tokens in the Snowflake Service Consumption Table. They differ by function and by model, and they change, so learn the units rather than the numbers.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Service</th><th>What the AI meter counts</th><th>Other costs</th></tr></thead><tbody>
+<tr><td>AI functions that generate text (<code>AI_COMPLETE</code>, <code>AI_CLASSIFY</code>, <code>AI_FILTER</code>, <code>AI_AGG</code>, <code>AI_SUMMARIZE</code>, <code>AI_TRANSLATE</code>, <code>AI_EXTRACT</code>, <code>AI_REDACT</code>)</td><td>Input and output tokens</td><td>Warehouse running the query</td></tr>
+<tr><td>Embedding and similarity (<code>AI_EMBED</code>, <code>AI_SIMILARITY</code>, legacy <code>EMBED_TEXT_*</code>)</td><td>Input tokens only</td><td>Warehouse</td></tr>
+<tr><td><code>AI_PARSE_DOCUMENT</code></td><td>Pages processed</td><td>Warehouse</td></tr>
+<tr><td><code>AI_EXTRACT</code> on documents</td><td>Each page counts as a fixed number of input tokens (970 at the time of writing); the response format also counts as input</td><td>Warehouse</td></tr>
+<tr><td>Audio and images</td><td>Audio at a fixed token rate per second; image token equivalence depends on the model</td><td>Warehouse</td></tr>
+<tr><td>Cortex Search</td><td>Embedding tokens for indexed rows, plus serving credits per GB-month of indexed data while the service is resumed</td><td>Refresh warehouse, storage, cloud services</td></tr>
+<tr><td>Cortex Analyst (direct)</td><td>Per message; only successful (HTTP 200) responses are billed</td><td>Warehouse to run the generated SQL</td></tr>
+<tr><td>Cortex Agents</td><td>Orchestration tokens, plus the tools it calls (Analyst becomes token-based when called by an agent)</td><td>Warehouse for SQL and custom tools; web search, code execution and other tools may add charges</td></tr>
+<tr><td>Snowflake CoWork (formerly Snowflake Intelligence)</td><td>Tokens and tool calls made by its agents</td><td>Warehouse for generated SQL</td></tr>
+<tr><td>Snowflake CoCo (formerly Cortex Code)</td><td>Tokens per surface (CLI, Desktop, Snowsight)</td><td>Warehouse for any SQL it runs</td></tr>
+<tr><td>Cortex Guard / AI Guardrails</td><td>Extra input tokens, billed on top of the guarded call</td><td>None</td></tr>
+<tr><td>Provisioned Throughput</td><td>Credits per PTU per hour for the whole term, used or not</td><td>None</td></tr>
+<tr><td>Evaluations (AI Observability, agent and Analyst evaluations)</td><td>The application or agent run, plus LLM judge tokens</td><td>Warehouse for tasks and metric queries, storage for datasets and results</td></tr>
+</tbody></table></div>
+<h3>Hidden tokens</h3>
+<p>Several task functions wrap your text in a prompt that Snowflake writes. <code>AI_CLASSIFY</code>, <code>AI_FILTER</code>, <code>AI_AGG</code>, <code>AI_SENTIMENT</code> and translation all bill more tokens than the text you passed in. With <code>AI_CLASSIFY</code>, label descriptions and examples are billed again on every row, not once per query. Short labels are cheap; long label descriptions on a 10-million-row table are not.</p>
+<p><code>AI_COUNT_TOKENS</code> (legacy <code>SNOWFLAKE.CORTEX.COUNT_TOKENS</code>) returns the token count a function and model would see. It costs only warehouse compute, with no token charge, so it is the safe way to estimate a job before running it.</p>
+<pre><code>-- Estimate the token bill before summarizing a ticket table
+SELECT COUNT(*)                                        AS row_count,
+       SUM(AI_COUNT_TOKENS('ai_complete', 'llama3.1-8b',
+           'Summarize in one sentence: ' || body))      AS input_tokens
+FROM support.tickets
+WHERE created_at &gt;= '2026-12-01';</code></pre>
+<div class="key"><b>Exam angles</b>Expect to separate the AI meter from the warehouse meter: a larger warehouse never lowers token cost. Know the odd units: Analyst bills per message (only HTTP 200), PARSE_DOCUMENT per page, embeddings input-only, Search serving per GB-month even with no queries, Provisioned Throughput per PTU-hour whether used or not. COUNT_TOKENS has no token charge.</div>
+</div></section>
+
+<section class="band" id="search-cost"><div class="wrap">
+<h2>Cortex Search cost: embedding, indexing, serving and target lag</h2>
+<p>Building a Cortex Search service is covered in the chapter "Cortex Search, RAG and document processing". This section covers only what it costs and how you control that cost. A service has four main costs, and each has its own lever.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Cost type</th><th>When it accrues</th><th>Main lever</th></tr></thead><tbody>
+<tr><td>Virtual warehouse (indexing)</td><td>Initial build and each refresh that finds changes; a refresh with no changes uses no warehouse credits</td><td>Target lag, change rate, warehouse size</td></tr>
+<tr><td>Embedding tokens (EMBED_TEXT)</td><td>Every row inserted or updated, and every row at initial build or full rebuild</td><td>Embedding model, chunk size, avoiding full rebuilds</td></tr>
+<tr><td>Serving</td><td>Every hour the service is resumed, per GB of uncompressed indexed data including vectors, queries or not</td><td>Suspend or auto-suspend, smaller index, smaller vectors</td></tr>
+<tr><td>Storage and cloud services</td><td>Materialized source data and index; change detection (cloud services billed only past the usual 10% daily adjustment)</td><td>Keep the source query lean</td></tr>
+</tbody></table></div>
+<p>A worked example builds the intuition. Ten million rows of 500 tokens is 5 billion tokens to embed at build time. That cost repeats in full if you rebuild the service. Serving that index costs a steady monthly amount set by its size, so a 768-dimension index is cheaper to serve than a 1024-dimension one of the same row count.</p>
+<h3>Choosing an embedding model</h3>
+<p>The embedding model sets index quality, embedding cost, vector size (and so serving cost) and how much text is embedded per chunk. Current choices include an English-only 768-dimension Arctic model (the default and the fastest to index), multilingual 1024-dimension Arctic models with 512-token and 8K-token windows, and <code>voyage-multilingual-2</code> (1024 dimensions, 32K-token window). Check the docs for the current list and regions.</p>
+<ul>
+<li>English-only corpus, cost-sensitive: the default 768-dimension model. Smaller vectors mean cheaper serving.</li>
+<li>Mixed languages: a multilingual model. The English model will retrieve poorly, and no amount of tuning fixes that.</li>
+<li>Text beyond the model window is truncated for the vector index, though keyword matching still sees the full text. A bigger window costs more tokens per chunk and does not fix bad chunking.</li>
+<li>Bring your own vectors through a multi-index service and Snowflake indexes them with no embedding charge.</li>
+</ul>
+<h3>Chunking as a cost and quality decision</h3>
+<p>Snowflake recommends chunks of no more than 512 tokens, about 385 English words, split with <code>SPLIT_TEXT_RECURSIVE_CHARACTER</code>. Smaller chunks usually give more precise retrieval and better answers, because the LLM gets focused context. The trade-offs to reason through:</p>
+<ul>
+<li>Total embedded tokens barely change with chunk size; overlap is what adds cost. A 20% overlap embeds about 20% more tokens.</li>
+<li>More, smaller chunks mean more rows and a slightly larger index, so serving rises a little.</li>
+<li>Very large chunks cut row count but dilute relevance and push more tokens into the downstream <code>AI_COMPLETE</code> prompt, which is often the bigger bill.</li>
+</ul>
+<h3>Target lag and refresh behaviour</h3>
+<p><code>TARGET_LAG</code> says how stale the service may be relative to its source. A short lag means more frequent refresh checks and more warehouse and cloud services spend; a long lag means less. Set it to how fresh users actually need answers, not as low as possible. A policy library updated weekly does not need a one-minute lag.</p>
+<pre><code>CREATE OR REPLACE CORTEX SEARCH SERVICE kb.policy_search
+  ON chunk
+  PRIMARY KEY (chunk_id)          -- enables incremental refresh of changed rows only
+  ATTRIBUTES region, doc_type
+  WAREHOUSE = search_refresh_wh   -- dedicated, small
+  TARGET_LAG = '1 day'
+  EMBEDDING_MODEL = 'snowflake-arctic-embed-m-v1.5'
+AS SELECT chunk_id, chunk, region, doc_type FROM kb.policy_chunks;
+
+ALTER CORTEX SEARCH SERVICE kb.policy_search SUSPEND SERVING;  -- stop serving charges during known idle time</code></pre>
+<h3>Cost-control checklist</h3>
+<ul>
+<li>Define a primary key so refreshes touch only changed rows.</li>
+<li>Load the source with <code>MERGE</code> or incremental DML. <code>CREATE OR REPLACE</code> on the source table forces a full re-embed.</li>
+<li>Avoid changing the source query schema; that triggers a full refresh. Add spare attribute columns up front if you expect them.</li>
+<li>Batch updates. Any change to a row re-embeds its search column, even if the text did not change.</li>
+<li>Keep joins and heavy logic upstream in your pipeline, not in the service query.</li>
+<li>Suspend serving during predictable idle periods, or set <code>AUTO_SUSPEND</code> (preview; minimum 1800 seconds). The first query after suspension waits for resume and concurrent callers get HTTP 429, so clients need retries.</li>
+<li>Suspend indexing when freshness does not matter for a while.</li>
+</ul>
+<p>Monitor with <code>CORTEX_SEARCH_DAILY_USAGE_HISTORY</code> (daily embedding and serving credits per service) and <code>CORTEX_SEARCH_SERVING_USAGE_HISTORY</code> (hourly serving). Warehouse refresh credits appear in normal warehouse metering. Testing on a dedicated warehouse isolates the indexing cost.</p>
+<div class="key"><b>Exam angles</b>"Service costs money with no traffic" means serving, fixed by suspending. "Bill spiked after a nightly reload" means CREATE OR REPLACE caused a full re-embed; use MERGE and a primary key. "Need fresher results" means lower target lag at higher refresh cost. Multilingual content needs a multilingual model. Precomputed vectors skip embedding cost.</div>
+</div></section>
+
+<section class="band" id="function-agent-cost"><div class="wrap">
+<h2>Optimizing AI function and agent token spend</h2>
+<h3>Pick the smallest model that passes your tests</h3>
+<p>Model size is the biggest cost lever for <code>AI_COMPLETE</code>. Large frontier models can cost many times more per token than small open models. The right approach is empirical: build a small labelled sample, run it through two or three model sizes, and choose the cheapest one that meets your quality bar.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Task</th><th>Model choice</th></tr></thead><tbody>
+<tr><td>Classification, sentiment, simple extraction, filtering</td><td>Task functions (<code>AI_CLASSIFY</code>, <code>AI_SENTIMENT</code>, <code>AI_FILTER</code>, <code>AI_EXTRACT</code>) or a small model</td></tr>
+<tr><td>Summarizing short text, rewriting, formatting</td><td>Small or medium model</td></tr>
+<tr><td>Multi-step reasoning, code, complex instructions, agent orchestration</td><td>Large model, accepted cost</td></tr>
+<tr><td>High-volume batch with fixed output shape</td><td>Smallest model that passes, with structured output so you do not re-run failed parses</td></tr>
+</tbody></table></div>
+<p>The chapter "Choosing the right Cortex AI capability" covers model selection for quality. Here the point is cost: the cheapest token is the one you never send to a large model.</p>
+<h3>Write token-efficient prompts</h3>
+<ul>
+<li>Send only the columns the task needs. Do not concatenate a whole row into the prompt.</li>
+<li>Keep instructions short and put them once. A 400-token instruction on a million rows is 400 million input tokens.</li>
+<li>Limit output: ask for a label, a number, or a JSON object with a fixed schema, and set <code>max_tokens</code>. Output tokens usually cost more than input tokens.</li>
+<li>Pre-filter rows in SQL before calling the model. A <code>WHERE</code> clause is free compared with an LLM call.</li>
+<li>Process only new or changed rows with streams or incremental logic. Reprocessing an unchanged table every hour is pure waste.</li>
+<li>Trim retrieved context in RAG to the top few chunks instead of everything the search returns.</li>
+<li>Keep <code>AI_CLASSIFY</code> label descriptions and examples short, since they are billed per row.</li>
+</ul>
+<pre><code>-- Wasteful: whole row, verbose instruction, unbounded output, every row every run
+-- Better: one column, short instruction, fixed output, new rows only
+SELECT t.ticket_id,
+       AI_CLASSIFY(t.subject || ' ' || LEFT(t.body, 2000),
+                   ['billing', 'outage', 'feature request', 'other']):labels[0]::STRING AS category
+FROM support.tickets_stream t          -- stream: only rows changed since last run
+WHERE METADATA$ACTION = 'INSERT';</code></pre>
+<h3>Warehouses for AI SQL</h3>
+<p>Snowflake recommends a warehouse no larger than MEDIUM for queries that call AI functions. The model runs on Snowflake-managed inference capacity, not on your warehouse, so a bigger warehouse adds warehouse credits without speeding the AI part. Run large batch jobs on a dedicated MEDIUM or smaller warehouse so their cost is easy to attribute, and tag the queries with <code>QUERY_TAG</code>.</p>
+<h3>Cortex Agent token usage</h3>
+<p>An agent spends tokens in a loop: it plans, calls tools, reads results, and plans again. Every loop step reads the instructions, tool descriptions, conversation history and prior tool outputs. Agent design is covered in the chapter "Cortex Agents and agentic workflows"; the cost levers are these.</p>
+<ul>
+<li><b>Orchestration instructions</b> tell the agent which tool to use for which question ("revenue questions go to Analyst; policy questions go to Search"). Clear routing cuts wasted tool calls and replanning. Vague instructions cause extra loops, and each loop costs tokens.</li>
+<li><b>Response instructions</b> control tone and format. Asking for concise answers and no restated context lowers output tokens.</li>
+<li><b>Skills</b> package task-specific instructions and scripts in a <code>SKILL.md</code> file on a stage or in Git. The orchestrator sees each skill's name and description on every request, and loads the full instructions only when a skill is relevant. That keeps long procedures out of the base prompt. Write short, distinct skill descriptions.</li>
+<li><b>Tool descriptions</b> should be short and non-overlapping. Overlap makes the agent try several tools.</li>
+<li><b>Orchestration budget</b> caps a single run with <code>orchestration.budget.seconds</code> and <code>orchestration.budget.tokens</code>. The token limit counts only output tokens from the orchestration model, not input tokens and not tool tokens. Limits are checked between steps, so a step can finish past the limit; the run then returns <code>budget_tokens_exceeded</code> or <code>budget_timeout_exceeded</code>. Budget settings do not apply when the agent is used through CoWork.</li>
+<li><b>Orchestration model</b>: a smaller model costs less per step but may plan worse and loop more. Test both.</li>
+</ul>
+<pre><code>-- Fragment of an agent specification (YAML)
+models:
+  orchestration: auto
+orchestration:
+  budget:
+    seconds: 60
+    tokens: 16000
+instructions:
+  orchestration: "Use sales_analyst for metrics. Use policy_search only for policy text. Do not call both unless asked to compare."
+  response: "Answer in at most five sentences. Do not repeat the question."</code></pre>
+<div class="key"><b>Exam angles</b>Lowest-cost correct answer usually combines a smaller model, shorter prompt, fixed output and incremental processing. Upsizing a warehouse to speed AI functions is a trap. For agents, better routing instructions and skills reduce tokens; the orchestration token budget counts output tokens only and does not limit tool tokens.</div>
+</div></section>
+
+<section class="band" id="tracking"><div class="wrap">
+<h2>Tracking Cortex consumption with Account Usage</h2>
+<p>All views below are in <code>SNOWFLAKE.ACCOUNT_USAGE</code>; many also exist in <code>ORGANIZATION_USAGE</code>. Use these views, not observability event tables, for spend reporting. Trace delivery to event tables is best effort, so event totals can undercount.</p>
+<div class="tw"><table class="stack"><thead><tr><th>View</th><th>What it answers</th></tr></thead><tbody>
+<tr><td><code>METERING_DAILY_HISTORY</code> (<code>SERVICE_TYPE = 'AI_SERVICES'</code>)</td><td>Total AI credits per day; the reconciliation baseline</td></tr>
+<tr><td><code>CORTEX_AI_FUNCTIONS_USAGE_HISTORY</code></td><td>AI function credits by function, model, query, user, role and query tag, in hourly windows</td></tr>
+<tr><td><code>CORTEX_AGENT_USAGE_HISTORY</code></td><td>Per-request agent tokens and credits, with granular breakdown by service and model, user and agent tags</td></tr>
+<tr><td><code>CORTEX_ANALYST_USAGE_HISTORY</code></td><td>Direct Analyst messages and credits</td></tr>
+<tr><td><code>CORTEX_SEARCH_DAILY_USAGE_HISTORY</code>, <code>CORTEX_SEARCH_SERVING_USAGE_HISTORY</code>, <code>CORTEX_SEARCH_BATCH_QUERY_USAGE_HISTORY</code></td><td>Search embedding and serving credits, hourly serving, batch search jobs</td></tr>
+<tr><td><code>SNOWFLAKE_COWORK_USAGE_HISTORY</code></td><td>CoWork requests (excluded from the agent view)</td></tr>
+<tr><td><code>SNOWFLAKE_COCO_USAGE_HISTORY</code>, <code>CORTEX_CODE_CLI_USAGE_HISTORY</code>, <code>CORTEX_CODE_SNOWSIGHT_USAGE_HISTORY</code></td><td>CoCo usage by surface</td></tr>
+<tr><td><code>CORTEX_REST_API_USAGE_HISTORY</code></td><td>REST API inference, including LLM judge calls made by evaluations</td></tr>
+<tr><td><code>CORTEX_AI_GUARDRAILS_USAGE_HISTORY</code>, <code>CORTEX_FINE_TUNING_USAGE_HISTORY</code>, <code>AI_GATEWAY_USAGE_HISTORY</code></td><td>Guardrails, fine-tuning and gateway usage</td></tr>
+<tr><td><code>USER_AI_USAGE_HISTORY</code></td><td>Hourly AI credits per user across functions, agents, CoWork, CoCo and gateway; good for showback and per-user rankings</td></tr>
+</tbody></table></div>
+<p>Two naming changes matter. <code>CORTEX_FUNCTIONS_USAGE_HISTORY</code> and <code>CORTEX_FUNCTIONS_QUERY_USAGE_HISTORY</code> are deprecated; their data ends in November 2025 and the views were slated for deprecation on 22 November 2026. <code>CORTEX_AISQL_USAGE_HISTORY</code> (GA December 2025, does not cover AI_EXTRACT) is scheduled for deprecation on 15 January 2027. The current view is <code>CORTEX_AI_FUNCTIONS_USAGE_HISTORY</code>. Some older docs pages still mention the old names, so recognise all of them.</p>
+<h3>Key facts about the main views</h3>
+<ul>
+<li><code>CORTEX_AI_FUNCTIONS_USAGE_HISTORY</code> has a latency of about 5 minutes and keeps 365 days (its data starts 5 January 2026; user, role and query tag columns are filled only from 16 February 2026). A long query produces one row per hour; <code>IS_COMPLETED</code> is true only on its last row. <code>METRICS</code> holds token or page counts. <code>CREDITS</code> excludes warehouse credits.</li>
+<li><code>CORTEX_AGENT_USAGE_HISTORY</code> can lag up to an hour. Its <code>METADATA</code> holds the role, interface, AI function credits and SQL query credits; SQL credits can lag up to 8 hours.</li>
+<li>REST API calls to AI functions have less granular data than SQL calls.</li>
+<li>To get the full cost of a workload, join AI usage to <code>QUERY_HISTORY</code> or warehouse metering on <code>query_id</code>, <code>warehouse_id</code> and <code>user_id</code>.</li>
+</ul>
+<pre><code>-- Top AI function spenders this month, by user and model
+SELECT u.name AS user_name, h.function_name, h.model_name,
+       SUM(h.credits) AS ai_credits
+FROM snowflake.account_usage.cortex_ai_functions_usage_history h
+JOIN snowflake.account_usage.users u ON u.user_id = h.user_id
+WHERE h.start_time &gt;= DATE_TRUNC('month', CURRENT_DATE)
+GROUP BY 1, 2, 3
+ORDER BY ai_credits DESC
+LIMIT 20;</code></pre>
+<h3>Do-it-yourself controls built on the views</h3>
+<p>Before built-in quotas existed, Snowflake documented a pattern that still appears in questions: an hourly <code>ALERT</code> that emails admins when monthly AI function spend crosses a threshold, a task that revokes a custom AI role from users over their limit, and a task that cancels runaway queries with <code>SYSTEM$CANCEL_QUERY</code>. Two gotchas: revoke <code>SNOWFLAKE.CORTEX_USER</code> from PUBLIC first, or users keep access through PUBLIC; and the procedure's role needs <code>OPERATE</code> on the warehouse to cancel queries. Cancelling stops further charges but credits already used are not refunded.</p>
+<div class="key"><b>Exam angles</b>Spend reporting comes from Account Usage views, not event tables. Know which view answers which question: per-query function cost (CORTEX_AI_FUNCTIONS_USAGE_HISTORY), per-request agent cost (CORTEX_AGENT_USAGE_HISTORY), CoWork in its own view, judge cost in CORTEX_REST_API_USAGE_HISTORY. Per-user limits fail if CORTEX_USER stays granted to PUBLIC.</div>
+</div></section>
+
+<section class="band" id="cost-controls"><div class="wrap">
+<h2>AI Cost Controls: budgets, per-user quotas and CoCo limits</h2>
+<p>Snowflake groups its AI spending controls under AI cost management and governance; the exam calls this AI Cost Controls. There are three tools, and the main thing to learn is which one fits which need.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Control</th><th>Scope</th><th>Enforces?</th><th>Speed</th></tr></thead><tbody>
+<tr><td>Resource budget</td><td>One shared monthly limit on tagged objects (Cortex Agents, Cortex Search; CoWork announced)</td><td>No built-in block; can run custom actions</td><td>Evaluated periodically; actions can take up to 8 hours, about 2 with the low-latency option</td></tr>
+<tr><td>Shared resource budget</td><td>One shared limit on usage by tagged users of a shared feature (AI functions, agents, CoCo, CoWork, gateway)</td><td>Custom actions only</td><td>Same as budgets</td></tr>
+<tr><td>Per-user quota</td><td>A separate limit for each user in scope (AI functions, agents, CoWork, CoCo, gateway)</td><td>Yes, built-in block</td><td>Within minutes</td></tr>
+<tr><td>CoCo daily credit usage limits</td><td>Per user, per CoCo surface, rolling 24 hours</td><td>Yes, blocks the surface</td><td>Near real time</td></tr>
+</tbody></table></div>
+<p>Cortex Analyst and Cortex Fine-tuning are not covered by budgets or quotas. Cortex Search is covered by resource budgets but not quotas.</p>
+<h3>Budgets and custom actions</h3>
+<p>A budget is a <code>SNOWFLAKE.CORE.BUDGET</code> object with a monthly credit limit. For an agent, you tag the agent object and attach the tag to the budget. Budgets alert at a threshold and can run <span class="hi">custom actions</span>: stored procedures triggered at a percentage of actual or projected spend (thresholds can go up to 500%). The common pattern is to revoke a dedicated agent role at 100% and restore it with a cycle-start action at the start of next month.</p>
+<pre><code>CREATE TAG cost_db.tags.cost_center ALLOWED_VALUES 'support-ai';
+ALTER AGENT support_db.agents.helpdesk SET TAG cost_db.tags.cost_center = 'support-ai';
+
+CREATE SNOWFLAKE.CORE.BUDGET budgets_db.b.helpdesk_budget();
+CALL budgets_db.b.helpdesk_budget!SET_SPENDING_LIMIT(500);
+CALL budgets_db.b.helpdesk_budget!SET_RESOURCE_TAGS(
+  [[(SELECT SYSTEM$REFERENCE('TAG','cost_db.tags.cost_center','SESSION','applybudget')),'support-ai']],
+  'UNION');
+CALL budgets_db.b.helpdesk_budget!SET_NOTIFICATION_THRESHOLD(80);
+-- Then attach a revocation procedure with ADD_CUSTOM_ACTION (trigger 'ACTUAL' at 100)
+-- and a reinstatement procedure with SET_CYCLE_START_ACTION; see the budget method reference.</code></pre>
+<p>Custom action procedures can call <code>SYSTEM$SEND_SNOWFLAKE_NOTIFICATION</code> to send an email, Slack or webhook message through a notification integration. Grant the <code>SNOWFLAKE</code> application usage on the procedure, its database and schema. Remember that a budget never blocks by itself, revocation works only if the user has no other path to the agent, and usage that starts in CoWork is attributed to CoWork, not to the agent's tag.</p>
+<h3>Per-user quotas</h3>
+<p>A per-user quota is a schema-level object that applies the same limit to every user in scope, evaluated independently for each user. Limits are <span class="hi">never pooled</span>: a 100-credit quota over 10 users allows up to 1,000 credits in total. If you need one shared ceiling, use a budget.</p>
+<ul>
+<li><b>Cycles</b>: daily, weekly (from Monday) and monthly (from the 1st). Each resets at 00:00 UTC. You may set several.</li>
+<li><b>Domains</b>: <code>AI FUNCTION</code> (optionally a single function), <code>CORTEX AGENT</code>, <code>SNOWFLAKE COWORK</code>, <code>SNOWFLAKE COCO</code>, <code>AI GATEWAY</code>, or <code>WAREHOUSE</code>. One quota covers either AI domains or warehouses, never both.</li>
+<li><b>Scope</b>: all users by default, or users selected by tags or directly granted roles (inherited roles do not count), with exclusions and named users.</li>
+<li><b>Enforcement</b>: built-in block when a user reaches the limit (AI domains only; block does not apply to warehouse quotas), released at cycle reset or when the limit is raised. Or a custom stored procedure (custom and cycle-start actions are evaluated on the monthly cycle only, and for AI quotas must be set in SQL). Nothing is enforced until a limit or override is set.</li>
+<li><b>Notifications</b>: thresholds on actual spend (hard) or projected spend (early warning).</li>
+<li><b>Overrides</b>: up to 200 per-user overrides per quota (across users and cycles), for example a higher limit for power users, optionally with an expiry date. For more, create separate quotas.</li>
+<li><b>Privileges</b>: the <code>SNOWFLAKE.QUOTA_CREATOR</code> database role, <code>USAGE</code> on the database and schema, and <code>CREATE SNOWFLAKE.CORE.QUOTA</code> on the schema.</li>
+<li>Blocking happens shortly after spend, so a user can briefly exceed the limit.</li>
+</ul>
+<pre><code>CREATE SNOWFLAKE.CORE.QUOTA finops.q.ai_user_quota();
+CALL finops.q.ai_user_quota!ADD_SHARED_RESOURCE('AI FUNCTION');
+CALL finops.q.ai_user_quota!ADD_SHARED_RESOURCE('CORTEX AGENT');
+CALL finops.q.ai_user_quota!ADD_SHARED_RESOURCE('SNOWFLAKE COCO');
+CALL finops.q.ai_user_quota!SET_PER_USER_LIMIT(20);            -- monthly (default cycle)
+CALL finops.q.ai_user_quota!SET_PER_USER_LIMIT(5, 'DAILY');    -- optional extra cycle
+CALL finops.q.ai_user_quota!SET_BLOCK_ENFORCEMENT_ENABLED(TRUE, TRUE);  -- block; email blocked users
+CALL finops.q.ai_user_quota!SET_USER_QUOTA_OVERRIDE(['POWER_DEV'], 'MONTHLY', 100);
+CALL finops.q.ai_user_quota!GET_CONFIG();</code></pre>
+<p>Limits are whole credits from 1 to 1,000,000,000; zero, decimals and NULL are rejected. <code>UNSET_PER_USER_LIMIT('WEEKLY')</code> removes a cycle's limit (the cycle argument is required). Any user can call <code>SNOWFLAKE.LOCAL.MY_BUDGET_SUMMARY()</code> to see their own limits, usage and block status.</p>
+<h3>Governing CoCo across CLI, Desktop and Snowsight</h3>
+<p>CoCo has three surfaces, and the controls work at different granularity:</p>
+<ul>
+<li><b>Per-user quotas</b> on the <code>SNOWFLAKE COCO</code> domain apply across all three surfaces with one limit.</li>
+<li><b>Daily credit usage limits</b> are account and user parameters, one per surface, for example <code>CORTEX_CODE_CLI_DAILY_EST_CREDIT_LIMIT_PER_USER</code>. There are three: <code>CORTEX_CODE_CLI_...</code>, <code>CORTEX_CODE_DESKTOP_...</code> and <code>CORTEX_CODE_SNOWSIGHT_DAILY_EST_CREDIT_LIMIT_PER_USER</code>. They use a rolling 24-hour window of estimated credits. The default is <code>-1</code> (no limit); <code>0</code> blocks the surface entirely; a positive number blocks once the past 24 hours exceed it. Set the account default with <code>ALTER ACCOUNT</code> and override for one user with <code>ALTER USER</code> (the user value wins). <code>ALTER USER ... UNSET</code> returns that user to the account value; <code>ALTER ACCOUNT ... UNSET</code> returns the account to unlimited. Only ACCOUNTADMIN can set these parameters.</li>
+<li><b>Budgets</b> track CoCo spend by team through user tags and shared resources, without blocking.</li>
+</ul>
+<pre><code>ALTER ACCOUNT SET CORTEX_CODE_CLI_DAILY_EST_CREDIT_LIMIT_PER_USER = 10;
+ALTER USER power_dev SET CORTEX_CODE_CLI_DAILY_EST_CREDIT_LIMIT_PER_USER = 50;</code></pre>
+<div class="key"><b>Exam angles</b>"Stop any single user from spending more than X" is a per-user quota with block enforcement. "Alert when the support team's total AI spend nears X" is a budget, which does not block. "Cap CLI usage only" is the per-surface daily limit. Quotas do not pool and do not cover Cortex Analyst or Search. Budget actions can lag hours; quotas act within minutes.</div>
+</div></section>
+
+<section class="band" id="sizing-throughput"><div class="wrap">
+<h2>Sizing warehouses and choosing Provisioned Throughput</h2>
+<h3>Warehouses for AI workloads</h3>
+<p>The model never runs on your warehouse, so warehouse sizing for AI is about the SQL around the model, not the model itself.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Workload</th><th>Guidance</th></tr></thead><tbody>
+<tr><td>Large batch AI SQL (millions of <code>AI_COMPLETE</code> or <code>AI_CLASSIFY</code> rows)</td><td>MEDIUM or smaller; larger adds cost without speed. Use a dedicated warehouse, split very large jobs into chunks by date or key, and use a multi-cluster warehouse only if many separate jobs must run at the same time.</td></tr>
+<tr><td>Cortex Search indexing</td><td>Dedicated warehouse; most time is spent embedding, which does not use extra cores. The overview page says no larger than MEDIUM; the cost page says most services gain nothing beyond LARGE and many need only MEDIUM. Start at MEDIUM and test.</td></tr>
+<tr><td>Cortex Search interactive serving</td><td>No warehouse at all. Serving runs on Snowflake-managed compute billed per GB-month. Warehouse size does not change query latency.</td></tr>
+<tr><td>Batch Cortex Search (<code>CORTEX_SEARCH_BATCH</code>)</td><td>Throughput is not affected by warehouse size; raise the <code>replicas</code> option to finish sooner (total serving cost stays about the same). Billed for serving time, query embedding tokens and the warehouse. Worth it from roughly 2,000 queries upward because of start-up time; it can run on a suspended service and does not slow interactive queries.</td></tr>
+<tr><td>Agent SQL tools and Analyst-generated SQL</td><td>Size for the analytic queries the agent runs, like any BI warehouse. Agent planning speed does not improve with a bigger warehouse.</td></tr>
+</tbody></table></div>
+<h3>On-demand inference and its limits</h3>
+<p>By default Cortex inference is on demand: you share Snowflake's model capacity and pay per token. That is cheap for spiky or modest traffic, but throughput and latency can vary at peak times and requests can be throttled under heavy load.</p>
+<h3>Provisioned Throughput</h3>
+<p>Provisioned Throughput (PT) reserves inference capacity for a specific model, measured in <span class="hi">provisioned throughput units (PTUs)</span>, for a fixed term, typically a month. It exists for applications that need consistent latency and throughput.</p>
+<ul>
+<li><b>Billing</b>: credits per PTU per hour for the full term, whether or not you send traffic. It does not auto-renew.</li>
+<li><b>Sizing</b>: each model has a minimum PTU count and an increment. Size from requests per minute and output tokens per request; start at the minimum and add increments.</li>
+<li><b>Setup</b>: <code>CREATE PROVISIONED THROUGHPUT</code> (needs the account-level privilege of the same name, held by ACCOUNTADMIN by default), then open a Snowflake Support case with your account identifier and the PT ID; Snowflake recommends at least seven business days before the term starts. Check status with <code>DESCRIBE PROVISIONED THROUGHPUT</code>: REQUESTED, APPROVED, ACTIVE, EXPIRED. The term starts and ends at 8 AM on the dates given.</li>
+<li><b>Use</b>: once ACTIVE, pass <code>provisioned_throughput_id</code> in the Cortex REST API Complete (<code>/api/v2/cortex/inference:complete</code>) request body; API behaviour is otherwise unchanged. The calling role needs <code>USAGE</code> (or <code>OWNERSHIP</code>) on the PT object and the <code>SNOWFLAKE.CORTEX_USER</code> database role. Supported clouds are AWS and Azure; the documented models are Mistral Large 2, Llama 3.1 8B/70B/405B and Snowflake-Llama 3.3 70B/405B (for example Llama 3.1-70B: minimum 128 PTUs, increments of 64).</li>
+</ul>
+<pre><code>CREATE PROVISIONED THROUGHPUT ai_db.pt.chat_pt
+  CLOUD_PROVIDER = 'aws' MODEL = 'llama3.1-70b' PTUS = 128
+  TERM_START = '2027-02-01' TERM_END = '2027-03-01';
+GRANT USAGE ON PROVISIONED THROUGHPUT ai_db.pt.chat_pt TO ROLE chat_app_role;</code></pre>
+<p>Billing appears in <code>CORTEX_PROVISIONED_THROUGHPUT_USAGE_HISTORY</code>. Note: in December 2026 the English Provisioned Throughput pages (user guide, CREATE PROVISIONED THROUGHPUT, usage view) returned "not found", while the translated pages and the April 2026 AI_SERVICES billing note still list the feature. The syntax above matches the published reference; check the current docs for status and supported models.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Choose on-demand when</th><th>Choose Provisioned Throughput when</th></tr></thead><tbody>
+<tr><td>Traffic is spiky, low or unpredictable</td><td>Traffic is steady and high enough to keep reserved capacity busy most hours</td></tr>
+<tr><td>Batch jobs can tolerate variable speed</td><td>A customer-facing app needs consistent latency and must not be throttled</td></tr>
+<tr><td>You want to pay only per token</td><td>You can commit to a monthly term and a supported model</td></tr>
+<tr><td>You call AI functions from SQL</td><td>You call the model through the REST API with the PT ID</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>Rising latency or throttling for a steady, customer-facing chat app points to Provisioned Throughput. Spiky or occasional traffic stays on-demand, because PT bills every hour of the term. Search serving uses no warehouse. Batch search speeds up with replicas, not a bigger warehouse.</div>
+</div></section>
+
+<section class="band" id="observability"><div class="wrap">
+<h2>AI Observability: metrics, TruLens and event tables</h2>
+<p>AI Observability is the set of Snowflake features for tracing, evaluating and monitoring generative AI applications. Native products (Cortex Agents, CoWork, CoCo, Cortex Search) write traces automatically. Custom applications, such as a Python RAG app that calls Cortex Search and <code>AI_COMPLETE</code>, use the open-source <span class="hi">TruLens</span> SDK. Results appear in Snowsight under AI &amp; ML, Evaluations. Plain AI function calls like <code>AI_COMPLETE</code> from SQL and direct REST inference do not write traces.</p>
+<h3>Vocabulary</h3>
+<ul>
+<li><b>Trace</b>: the record of one request end to end. <b>Span</b>: one step inside it (retrieval, generation, a tool call).</li>
+<li><b>Thread</b> and <b>turn</b>: for agents, a conversation and one question-and-answer within it.</li>
+<li><b>External Agent</b>: the Snowflake object that represents a TruLens app. It stores only metadata (name, version, runs); traces and scores go to the event table.</li>
+<li><b>Run</b>: one evaluation of an app version over a dataset.</li>
+<li><b>LLM judge</b>: a model that scores outputs against a rubric and explains its score (LLM-as-a-judge).</li>
+</ul>
+<h3>The evaluation metrics</h3>
+<p>Each metric is scored from 0 to 1 by the judge, with a written explanation. The first three are the <span class="hi">RAG triad</span> and need no ground truth.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Metric</th><th>Question it asks</th><th>Needs</th><th>Low score means, and the fix</th></tr></thead><tbody>
+<tr><td>Context relevance</td><td>Is the retrieved context relevant to the query?</td><td>Query and retrieved contexts</td><td>Retrieval problem: improve chunking, embedding model, filters, columns indexed, top-k or reranking</td></tr>
+<tr><td>Groundedness</td><td>Is every claim in the answer supported by the retrieved context?</td><td>Retrieved contexts and answer</td><td>Hallucination: tighten the prompt ("answer only from context, say you don't know"), lower temperature, try a stronger model</td></tr>
+<tr><td>Answer relevance</td><td>Does the answer address the question?</td><td>Query and answer</td><td>Off-topic or evasive answer: improve prompt and instructions</td></tr>
+<tr><td>Correctness</td><td>Does the answer match the expected answer?</td><td>Ground-truth answer</td><td>Wrong facts: check retrieval and data first, then the model</td></tr>
+<tr><td>Coherence</td><td>Is the answer logically consistent, without gaps or contradictions?</td><td>Answer</td><td>Rambling or contradictory output: prompt structure, model choice</td></tr>
+</tbody></table></div>
+<p>Reading the triad together is a common question. High groundedness with low context relevance means the model faithfully used irrelevant context: fix retrieval. High context relevance with low groundedness means good context but an answer that adds facts: fix generation. Traces also record <b>cost</b> (tokens per LLM call) and <b>latency</b> (time per instrumented function), so you can find the slow or expensive step.</p>
+<h3>Instrumenting and evaluating with TruLens</h3>
+<div class="flow"><div><b>Step 1</b><span>Install trulens-core, connectors-snowflake, providers-cortex</span></div><i>→</i><div class="o"><b>Step 2</b><span>Decorate methods with @instrument span types</span></div><i>→</i><div><b>Step 3</b><span>Register with TruApp (creates External Agent)</span></div><i>→</i><div class="o"><b>Step 4</b><span>RunConfig, add_run, run.start</span></div><i>→</i><div><b>Step 5</b><span>compute_metrics, review in Snowsight</span></div></div>
+<p>Span types are <code>RECORD_ROOT</code> (the entry point, with input, output and ground truth), <code>RETRIEVAL</code> (query text and retrieved contexts) and <code>GENERATION</code> (the LLM call). Metrics depend on these attributes: no <code>RETRIEVED_CONTEXTS</code> attribute, no context relevance or groundedness score.</p>
+<pre><code>run_config = RunConfig(
+    run_name="kb_v2_eval_dec",
+    source_type="TABLE",                       # or "DATAFRAME"
+    dataset_name="EVAL_DB.SETS.KB_QUESTIONS",
+    dataset_spec={"RECORD_ROOT.INPUT": "QUESTION",
+                  "RETRIEVAL.QUERY_TEXT": "QUESTION",
+                  "RECORD_ROOT.GROUND_TRUTH_OUTPUT": "EXPECTED_ANSWER"},
+    llm_judge_name="llama3.1-70b",             # the judge model
+)
+run = tru_app.add_run(run_config=run_config)
+run.start()                                    # invokes the app over the dataset
+run.compute_metrics(metrics=["context_relevance", "groundedness",
+                             "answer_relevance", "correctness", "coherence"])</code></pre>
+<p>Rules to remember: <code>compute_metrics</code> runs only after the run reaches <code>INVOCATION_COMPLETED</code> or <code>INVOCATION_PARTIALLY_COMPLETED</code>; it is asynchronous; you can call it again with other metrics but cannot recompute a metric already computed for that run. You can add custom metrics written as Python functions. Runs on the same dataset can be compared side by side in Snowsight. Privileges: <code>SNOWFLAKE.CORTEX_USER</code>, <code>CREATE EXTERNAL AGENT</code> on the schema to register, usage on the External Agent, <code>CREATE TASK</code> on the schema and the global <code>EXECUTE TASK</code> privilege, access to the judge model, and the <code>USE AI FUNCTIONS</code> account privilege for metric computation (granted to PUBLIC by default). Role setup is in the chapter "Governance, access and AI safety".</p>
+<h3>Reading event tables</h3>
+<p>Traces from agents, CoWork, CoCo, Search and TruLens apps land in <code>SNOWFLAKE.LOCAL.AI_OBSERVABILITY_EVENTS</code>, which uses the standard event table layout (<code>TRACE</code>, <code>RECORD</code>, <code>RECORD_ATTRIBUTES</code>, <code>VALUE</code>, timestamps) and is immutable. Direct Cortex Analyst requests go to <code>SNOWFLAKE.LOCAL.CORTEX_ANALYST_REQUESTS_RAW</code> instead. Read through the table functions, which scope results to one object, rather than selecting from the table.</p>
+<pre><code>-- All events for one agent; filter to user feedback
+SELECT TIMESTAMP, RECORD_ATTRIBUTES
+FROM TABLE(SNOWFLAKE.LOCAL.GET_AI_OBSERVABILITY_EVENTS(
+       'SUPPORT_DB', 'AGENTS', 'HELPDESK', 'CORTEX AGENT'))
+WHERE RECORD:name = 'CORTEX_AGENT_FEEDBACK';</code></pre>
+<ul>
+<li>Agent type is <code>'CORTEX AGENT'</code>, <code>'EXTERNAL AGENT'</code>, <code>'CORTEX SEARCH SERVICE'</code> or <code>'SNOWFLAKE COCO'</code> (pass empty strings for database, schema and name). All need <code>SNOWFLAKE.CORTEX_USER</code>; agents need <code>MONITOR</code> (or ownership); External Agents need <code>USAGE</code>; search services need <code>MONITOR</code> and request logging enabled; CoCo needs the <code>AI_OBSERVABILITY_COCO_READER</code> or <code>AI_OBSERVABILITY_ADMIN</code> application role.</li>
+<li>Filter on <code>TRACE:trace_id</code> to see one turn's spans. Compare span timings to find latency; check tool and SQL spans for errors.</li>
+<li><code>GET_AI_OBSERVABILITY_LOGS</code> returns warnings and errors for a run; <code>GET_AI_RECORD_TRACE</code> returns one evaluated record's trace; <code>GET_AI_EVALUATION_DATA</code> returns run results.</li>
+<li>Without <code>READ UNREDACTED AI OBSERVABILITY EVENTS TABLE</code>, a role sees metadata (tool names, tokens, latency, errors) but not tool inputs and outputs, conversation text or feedback text.</li>
+</ul>
+<h3>Measuring adoption</h3>
+<p>Adoption combines usage views and event tables. Usage views give active users, requests and credits per user and per agent (<code>CORTEX_AGENT_USAGE_HISTORY</code>, <code>SNOWFLAKE_COWORK_USAGE_HISTORY</code>, <code>USER_AI_USAGE_HISTORY</code>, <code>CORTEX_ANALYST_USAGE_HISTORY</code>). Event tables add threads, turns per thread, completion, latency percentiles and positive versus negative feedback. Typical measures: distinct users per week, repeat users, questions per user, feedback ratio, and cost per answer.</p>
+<pre><code>SELECT DATE_TRUNC('week', start_time) AS wk, agent_name,
+       COUNT(DISTINCT user_name) AS active_users, COUNT(*) AS requests,
+       SUM(token_credits) AS credits
+FROM snowflake.account_usage.cortex_agent_usage_history
+GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
+<div class="key"><b>Exam angles</b>Low context relevance is a retrieval fix; low groundedness with good context is a generation fix. Answer relevance does not check facts; correctness needs ground truth. A TruLens app is an External Agent; scores live in AI_OBSERVABILITY_EVENTS. AI_COMPLETE from SQL leaves no trace. Use usage views for cost, event tables for behaviour.</div>
+</div></section>
+
+<section class="band" id="evaluations"><div class="wrap">
+<h2>Agent and Analyst evaluations, judges and release gates</h2>
+<h3>Cortex Agent evaluations</h3>
+<p>Agent evaluations batch-test a native Cortex Agent against a dataset before or after release. They use a Goal-Plan-Action approach that scores each stage of the agent's work, not only the final answer.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Metric</th><th>Measures</th><th>Ground truth</th></tr></thead><tbody>
+<tr><td>Answer correctness</td><td>How well the final answer matches the expected answer rubric</td><td><code>ground_truth_output</code></td></tr>
+<tr><td>Tool selection accuracy (preview)</td><td>Whether the agent called the expected tools; deterministic, no judge</td><td><code>ground_truth_invocations</code></td></tr>
+<tr><td>Tool execution accuracy (preview)</td><td>Whether each tool got suitable input and returned suitable output</td><td><code>ground_truth_invocations</code></td></tr>
+<tr><td>Logical consistency</td><td>Whether instructions, plan and tool calls agree with each other</td><td>None (reference-free)</td></tr>
+<tr><td>Custom metrics</td><td>Your own LLM-judge prompt and rubric</td><td>Optional</td></tr>
+</tbody></table></div>
+<p>The dataset is a table with <code>input_query</code> (VARCHAR) and <code>ground_truth</code> (VARIANT, built with <code>PARSE_JSON</code>). Run from the agent's Evaluations tab in Snowsight, or in SQL with <code>EXECUTE_AI_EVALUATION</code> (jobs <code>START</code>, <code>STATUS</code>, <code>CANCEL</code>, <code>DELETE</code>) pointing at a YAML config on a stage, which a task can schedule.</p>
+<pre><code>INSERT INTO eval_db.sets.helpdesk_eval (input_query, ground_truth)
+SELECT 'What was EMEA revenue in Q3 2026?',
+       PARSE_JSON('{"ground_truth_output": "EMEA revenue for Q3 2026 of 4.2M USD, within 1%",
+                    "ground_truth_invocations": [{"tool_name": "sales_analyst"}]}');
+
+-- Start a run: job 'START', a run-parameters object, and the staged YAML config.
+-- STATUS, CANCEL and DELETE use the same three-argument shape.
+CALL EXECUTE_AI_EVALUATION('START',
+  OBJECT_CONSTRUCT('run_name', 'helpdesk_v7_gate'),
+  '@eval_db.sets.cfg/helpdesk_eval.yaml');</code></pre>
+<p>How to tune from the results:</p>
+<ul>
+<li>Low tool selection accuracy: improve orchestration instructions and tool descriptions so routing is unambiguous.</li>
+<li>Low tool execution accuracy: fix the tool's inputs, for example the semantic view behind Analyst or the search service's filters.</li>
+<li>Low logical consistency: instructions conflict or the plan ignores them; simplify and de-duplicate instructions.</li>
+<li>Low answer correctness with good tool scores: the tools return right data but the response step mangles it; check response instructions and the orchestration model.</li>
+</ul>
+<p>Limitations: MCP connector tools are not called during runs; agents relying on session attributes or row access policies tied to the session cannot be evaluated accurately; files written by code execution are not kept; relative-time questions ("this quarter") drift, so use absolute dates.</p>
+<h3>Cortex Analyst monitoring and verified query suggestions</h3>
+<p>Every Analyst request is logged with the user, question, generated SQL, errors and warnings, visible after a minute or two. View it on the semantic view's Monitoring tab or with <code>SNOWFLAKE.LOCAL.CORTEX_ANALYST_REQUESTS('SEMANTIC_VIEW', '&lt;db.schema.view&gt;')</code>; this needs <code>SELECT</code> on the tables plus <code>MONITOR</code> or <code>OWNERSHIP</code> on the semantic view. Admins with the <code>CORTEX_ANALYST_REQUESTS_ADMIN</code> or <code>_VIEWER</code> application role can read all requests through <code>CORTEX_ANALYST_REQUESTS_V</code>. Requests that pass inline YAML are not returned by the table function.</p>
+<p>Snowflake turns these logs and recent query history into <span class="hi">verified query suggestions</span>: candidate question-and-SQL pairs for the Verified Query Repository (VQR), up to 10 at a time. They are never applied automatically; you accept, edit or dismiss each one. Use the logs to find gaps (repeated errors, missing metrics, ambiguous terms), then fix them with verified queries, synonyms or custom instructions. Semantic view design and promotion are covered in "Cortex Analyst, CoWork and CoCo" and "Governance, access and AI safety".</p>
+<h3>Cortex Analyst evaluations</h3>
+<p>Analyst evaluations measure SQL accuracy for one semantic view using its own verified queries as ground truth. Selected verified queries are removed from a temporary copy of the view, Analyst answers them, and a judge compares the result sets (<code>sql_correctness</code>). Output is accuracy, regressions (previously correct queries now wrong) and latency. The <b>Improve</b> action suggests semantic view changes from failures; re-run to check for regressions. Single-turn only, one semantic view per run, and all privileges must be on one primary role because runs use tasks.</p>
+<h3>Choosing a judge and estimating cost</h3>
+<p>Evaluation cost is roughly: number of records times (app or agent cost per record plus judge cost per metric per record), times how often you run it, plus warehouse and storage.</p>
+<ul>
+<li>Data set size: 500 questions with five judged metrics is 2,500 judge calls per run.</li>
+<li>Cadence: nightly runs cost thirty times a monthly run. Gate every release, but sample for routine monitoring.</li>
+<li>Judge choice: a large judge gives more reliable scores at higher token cost; a small judge is cheaper but noisier. Tool selection accuracy uses no judge.</li>
+<li>Long traces (big tool outputs) make judge prompts longer and more expensive and can time out; split datasets or focus each metric.</li>
+</ul>
+<p>Judges: TruLens runs default to a Cortex model you can change with <code>llm_judge_name</code> (the default may change). Agent and Analyst evaluations pin the judge through a <span class="hi">metric version</span>; the current default version uses a Claude judge, or an OpenAI judge if Anthropic models are not allowed (at the time of writing, agent metrics default to <code>v3</code>: claude-sonnet-4-6 or openai-gpt-5.4; <code>v1</code> reached end of life on 14 October 2026). Versions are written <code>v3</code> (takes minor refinements) or <code>v3_0</code> (frozen). Pinned versions keep scores comparable but fail once their judge reaches end of life. Unpinned versions move forward and can shift scores. If model access control blocks the judge, scores come back as 0 with no clear error. Agent judge usage is billed through <code>CORTEX_REST_API_USAGE_HISTORY</code>; the agent runs appear in <code>CORTEX_AGENT_USAGE_HISTORY</code>.</p>
+<h3>Evaluation thresholds as release gates</h3>
+<div class="flow"><div><b>Baseline</b><span>Run the same set several times to learn normal variance</span></div><i>→</i><div class="o"><b>Set gates</b><span>Minimum per metric, below the baseline range</span></div><i>→</i><div><b>Pin</b><span>Metric version, agent version, orchestration model</span></div><i>→</i><div class="o"><b>Gate</b><span>CI/CD runs evaluation; block deploy if below threshold</span></div></div>
+<p>Because the agent re-runs each time, scores vary between runs even with a pinned judge. Answer correctness is usually the most stable; a change in tool selection accuracy means the agent's tool calls really changed. Compare candidate and production runs on the same dataset and block on regressions, not just on averages.</p>
+<div class="key"><b>Exam angles</b>Wrong tool chosen: tool selection accuracy, fixed with orchestration instructions. Analyst gaps: Monitoring logs plus verified query suggestions, reviewed by a human. All-zero scores: judge model blocked by access control. Comparable gate scores need a pinned metric version and a variance baseline. Eval cost scales with rows, metrics, cadence and judge size.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A Cortex Search service over an internal wiki costs credits every day, even on weekends when nobody queries it. What is the cause and the fix?</summary><p>Serving is billed per GB of indexed data for every hour the service is resumed, whether or not it gets queries. Suspend serving during known idle periods or set AUTO_SUSPEND (preview), with client retries for the resume period.</p></details>
+<details><summary>A nightly job rebuilds the source table of a search service with CREATE OR REPLACE, and embedding credits are huge every day though only 1% of rows change. What should change?</summary><p>CREATE OR REPLACE forces a full re-embed of every row. Load the table with MERGE and define a primary key on the service so only changed rows are re-embedded.</p></details>
+<details><summary>A team wants AI_CLASSIFY over 50 million rows to finish faster, and proposes moving from a MEDIUM to a 2XL warehouse. Good idea?</summary><p>No. Inference runs on Snowflake-managed capacity, and Snowflake recommends no larger than MEDIUM for AI function queries, so a bigger warehouse adds cost without speeding the model. Reduce tokens per row, keep label descriptions short and process only new rows.</p></details>
+<details><summary>The finance lead wants every user blocked automatically once they spend 20 credits a month across AI functions, agents and CoCo. Which control?</summary><p>A per-user quota on the AI FUNCTION, CORTEX AGENT and SNOWFLAKE COCO domains with a 20-credit monthly limit and block enforcement. Budgets would set one shared ceiling and do not block by themselves.</p></details>
+<details><summary>A quota of 50 credits per user is set for 40 users. What is the most these users can spend in a cycle?</summary><p>About 2,000 credits, plus a small overshoot from enforcement lag. Per-user limits are never pooled; each user is evaluated on their own.</p></details>
+<details><summary>A customer-facing chatbot with steady, heavy traffic sees latency spikes at peak hours on one model. What should the architect consider?</summary><p>Provisioned Throughput for that model: reserved PTUs for a monthly term give consistent throughput, used through the REST API with provisioned_throughput_id. It bills per PTU-hour whether used or not, so it suits steady load, not spiky traffic.</p></details>
+<details><summary>A TruLens evaluation shows high groundedness but low context relevance. Where is the problem?</summary><p>In retrieval. The model faithfully used the context it was given, but that context did not fit the question. Improve chunking, the embedding model, filters or top-k rather than the generation prompt.</p></details>
+<details><summary>An agent evaluation shows low tool selection accuracy while answer correctness is fine when the right tool is used. What do you tune?</summary><p>The orchestration instructions and tool descriptions, so the agent routes each question type to the right tool. Tool selection accuracy is deterministic, so its score shows real changes in tool calls.</p></details>
+<details><summary>An Analyst evaluation run returns scores of 0 for every query, but direct model calls work. What is the likely cause?</summary><p>The role cannot use the judge model because model-level access control blocks it. The judge call is denied quietly and scores come back as 0. Allow the judge model for that role.</p></details>
+<details><summary>A team wants evaluation scores to block bad agent releases in CI/CD. What must they set up first?</summary><p>Run the same dataset several times to learn normal variance, then set thresholds below that range. Pin the metric version, agent version and orchestration model so scores stay comparable, and block on regressions versus the production baseline.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-cost">Cost considerations for Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-func-cost-management">Managing Cortex AI Function costs with Account Usage</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/cortex_ai_functions_usage_history">CORTEX_AI_FUNCTIONS_USAGE_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/cortex_agent_usage_history">CORTEX_AGENT_USAGE_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/sql-reference/account-usage/user_ai_usage_history">USER_AI_USAGE_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/snowflake_cowork_usage_history_view">SNOWFLAKE_COWORK_USAGE_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-cost-management-and-governance">AI cost management and governance</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/budgets/per-user-quotas">Per-user quotas</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/budgets/per-user-quotas-create">Create and configure a per-user quota</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/budgets/per-user-quotas-reference">Per-user quota method reference</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cortex-code/cost-controls">Cost controls for CoCo</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cortex-code/credit-usage-limit">Daily credit usage limits for CoCo</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/snowflake-cortex/cortex-agents-resource-budgets">Resource budgets for Cortex Agents</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-costs">Cortex Search costs</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-overview">Cortex Search overview</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/batch-cortex-search">Batch Cortex Search</a></li>
+<li><a href="https://docs.snowflake.com/ja/user-guide/snowflake-cortex/provisioned-throughput">Provisioned Throughput (Japanese edition; English page not found in December 2026)</a></li>
+<li><a href="https://docs.snowflake.com/ja/sql-reference/sql/create-provisioned-throughput">CREATE PROVISIONED THROUGHPUT (Japanese edition)</a></li>
+<li><a href="https://docs.snowflake.com/release-notes/2025/other/2025-05-05-provisioned-throughput">Provisioned Throughput general availability release note</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents">Cortex Agents</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-manage">Create and manage agents</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-skills">Agent skills</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-monitor">Monitor Cortex Agents</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-evaluations">Cortex Agent evaluations</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst">Cortex Analyst</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst/admin-observability">Cortex Analyst administrator monitoring</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst/verified-query-suggestions">Suggestions for semantic models and views</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst-evaluations">Cortex Analyst evaluations</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-observability">AI Observability with Snowflake Cortex</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-observability/trace-applications-trulens">Trace and monitor applications with TruLens</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-observability/evaluate-applications-trulens">Evaluate applications with TruLens</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-observability/reference">Snowflake AI Observability Reference</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/cortex_aisql_usage_history">CORTEX_AISQL_USAGE_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/get_ai_observability_events-snowflake-local">GET_AI_OBSERVABILITY_EVENTS</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/un-bundled/bcr-read-unredacted-ai-observability-events">Account privilege READ UNREDACTED AI OBSERVABILITY EVENTS TABLE</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-gen-ai/governance/">← 6. Governance, access and AI safety</a></div><div><a class="back" href="/certifications/snowflake/snowpro-gen-ai/">Back to the guide overview →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

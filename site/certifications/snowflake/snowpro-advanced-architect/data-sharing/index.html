@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data sharing and the Marketplace · Architect study guide</title>
+<meta name="description" content="Direct shares, listings, Cross-Cloud Auto-Fulfillment, Data Exchange, Marketplace, reader accounts, clean rooms, sharing semantic views and open table formats, and Native App sharing.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-architect/data-sharing/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-architect/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Architect study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 5 of 11 · Domain 2 · 27%</p>
+<h1>Data sharing and the Marketplace</h1>
+<p class="lede">Direct shares, listings, Cross-Cloud Auto-Fulfillment, Data Exchange, Marketplace, reader accounts, clean rooms, sharing semantic views and open table formats, and Native App sharing.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#sharing-model">How Secure Data Sharing works</a><a href="#direct-shares">Creating and consuming direct shares</a><a href="#security-patterns">Security patterns for shared data</a><a href="#listings">Listings, the Marketplace and Data Exchange</a><a href="#cross-region">Cross-region and cross-cloud sharing</a><a href="#non-snowflake">Sharing with consumers who are not on Snowflake</a><a href="#clean-rooms">Snowflake Data Clean Rooms</a><a href="#new-objects">Sharing semantic views, open table formats and Native Apps</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="sharing-model"><div class="wrap">
+<h2>How Secure Data Sharing works</h2>
+<p>Secure Data Sharing lets one Snowflake account (the <span class="hi">provider</span>) give another account (the <span class="hi">consumer</span>) read access to live objects without copying them. The provider's data stays in the provider's storage. The share is a metadata object in the services layer that lists which objects are exposed and to which accounts. When the consumer queries, Snowflake reads the provider's micro-partitions directly.</p>
+<p>This model explains most exam answers about sharing:</p>
+<ul>
+<li><b>No copy, no ETL.</b> Changes the provider makes are visible to consumers immediately. There is no refresh step for a direct share in the same region.</li>
+<li><b>Read-only.</b> Every shared object is read-only in the consumer account. Consumers cannot insert, update, or create objects inside the shared database.</li>
+<li><b>Who pays.</b> The provider pays for storage, because the data lives in its account. The consumer pays for the compute (its own warehouse) used to query. The exception is a reader account, where the provider pays for compute too.</li>
+<li><b>One database per share.</b> The consumer creates one read-only database from each share. A share can be consumed only once per account.</li>
+<li><b>Same region only for direct shares.</b> A direct share works only between accounts in the same cloud region. Anything else needs a listing with Cross-Cloud Auto-Fulfillment or replication, both of which create a copy in the remote region.</li>
+<li><b>Revocable.</b> The provider can remove an account, revoke a grant, or drop the share at any time. Removing an account or dropping a share invalidates the consumer database at once.</li>
+</ul>
+<h3>What you can share</h3>
+<p>Shareable objects include databases, schemas, standard tables, dynamic tables, external tables, Apache Iceberg tables (Snowflake-managed and externally managed), Delta Lake tables exposed through catalog-linked databases, secure views, secure materialized views, semantic views, user-defined functions (secure and, in some cases, non-secure, depending on the handler language), Cortex Search services, and some model types. Regular (non-secure) views are only allowed when the share is created with <code>SECURE_OBJECTS_ONLY = FALSE</code>. Streams cannot be shared; the consumer creates its own stream on a shared table or view. Check the docs for the current list, because Snowflake adds object types often.</p>
+<h3>The four sharing methods</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Method</th><th>What it is</th><th>Choose it when</th></tr></thead><tbody>
+<tr><td>Direct share</td><td>A share object granted straight to named accounts</td><td>Consumers are known Snowflake accounts in the same region, and you do not need metadata, pricing or metrics</td></tr>
+<tr><td>Listing</td><td>A share or application package plus metadata (title, description, sample queries, data dictionary), offered privately, inside your organization, or on the Marketplace</td><td>You need cross-region delivery, monetization, discoverability, consumer usage metrics, or a product-style offering</td></tr>
+<tr><td>Data Exchange</td><td>A private hub of invited member accounts that publish and browse listings</td><td>An existing group of partners or business units already uses one; for new internal sharing, organizational listings are the current choice</td></tr>
+<tr><td>Data Clean Room</td><td>A controlled collaboration where only approved query templates can run against each party's data</td><td>Parties must combine data (for example, audience overlap) without either side seeing the other's rows</td></tr>
+</tbody></table></div>
+<h3>Matching the use case to the method</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Use case</th><th>Typical design</th></tr></thead><tbody>
+<tr><td>Same account (teams in one account)</td><td>No share. Use RBAC: grant roles, database roles, or secure views. Shares are for other accounts.</td></tr>
+<tr><td>Different accounts, same organization, same region</td><td>Direct share, or an organizational listing on the Internal Marketplace for discoverability and governance</td></tr>
+<tr><td>Different accounts, different regions or clouds (same org or not)</td><td>Listing with Cross-Cloud Auto-Fulfillment; or replicate the database and share to an account in the target region, then share locally</td></tr>
+<tr><td>Different organization, same region</td><td>Direct share or private listing</td></tr>
+<tr><td>Consumer has no Snowflake account</td><td>Reader account (SQL access to provider data), or open data sharing through the Iceberg REST Catalog for external engines</td></tr>
+<tr><td>Joint analysis without exposing raw rows</td><td>Snowflake Data Clean Rooms, or projection and aggregation policies for simpler cases</td></tr>
+<tr><td>Data plus logic or UI</td><td>Snowflake Native App distributed through a listing</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>Expect "least effort, no data movement" scenarios: same-region accounts point to a direct share; different regions point to a listing with auto-fulfillment. A trap answer suggests unloading files to cloud storage for another Snowflake account, which is never the best answer. Another trap: a direct share to an account in another region simply does not work.</div>
+</div></section>
+
+<section class="band" id="direct-shares"><div class="wrap">
+<h2>Creating and consuming direct shares</h2>
+<h3>Provider side</h3>
+<p>Creating a share needs ACCOUNTADMIN or a role with the global <code>CREATE SHARE</code> privilege. To grant objects to the share, the role needs to own the objects or hold them with grant option. You must grant <code>USAGE</code> on the database before you add consumer accounts, or <code>ALTER SHARE ... ADD ACCOUNTS</code> fails.</p>
+<pre><code>USE ROLE ACCOUNTADMIN;
+CREATE SHARE sales_s COMMENT = 'Aggregated sales for partners';
+
+-- Option A: direct grants to the share
+GRANT USAGE  ON DATABASE sales_db                    TO SHARE sales_s;
+GRANT USAGE  ON SCHEMA   sales_db.published          TO SHARE sales_s;
+GRANT SELECT ON VIEW     sales_db.published.v_orders TO SHARE sales_s;
+
+-- Option B: a database role, which lets the consumer split access
+CREATE DATABASE ROLE sales_db.partner_read;
+GRANT USAGE  ON SCHEMA sales_db.published               TO DATABASE ROLE sales_db.partner_read;
+GRANT SELECT ON VIEW   sales_db.published.v_orders      TO DATABASE ROLE sales_db.partner_read;
+GRANT DATABASE ROLE sales_db.partner_read TO SHARE sales_s;
+
+SHOW GRANTS TO SHARE sales_s;
+ALTER SHARE sales_s ADD ACCOUNTS = partnerorg.analytics_acct;</code></pre>
+<p>Account identifiers use the <code>orgname.accountname</code> form (account locators such as <code>xy12345</code> are also accepted, and only accounts in the same region can be added). Adding an account that does not exist completes without an error but does nothing, so verify with <code>SHOW SHARES</code>.</p>
+<h3>Direct grants versus database roles</h3>
+<div class="grid"><div>
+<h3>Direct grants</h3>
+<ul><li>Simplest. Everything in the share is one unit.</li>
+<li>The consumer grants <code>IMPORTED PRIVILEGES</code> on the whole database to its roles. It cannot give one team only part of the share.</li>
+<li>Required when a shared view spans databases (see REFERENCE_USAGE).</li></ul>
+</div><div>
+<h3>Database roles</h3>
+<ul><li>The provider groups objects into several database roles and grants them to the share.</li>
+<li>The consumer grants each shared database role to different account roles, giving fine-grained access.</li>
+<li>Needed for policies that check <code>IS_DATABASE_ROLE_IN_SESSION</code>.</li>
+<li>No future grants in shared database roles. Renaming or dropping a shared role affects consumers.</li></ul>
+</div></div>
+<h3>Views that reference several databases</h3>
+<p>A share can have <code>USAGE</code> on only one database. If a secure view in that database reads tables in other databases of the same account, grant <code>REFERENCE_USAGE</code> on each other database before you add the view. <code>REFERENCE_USAGE</code> cannot be granted to a database role, so multi-database shares must use direct grants. If the view calls a UDF in another database, that UDF must be secure.</p>
+<pre><code>GRANT USAGE ON DATABASE sales_db TO SHARE sales_s;
+GRANT USAGE ON SCHEMA sales_db.published TO SHARE sales_s;
+GRANT REFERENCE_USAGE ON DATABASE ref_db TO SHARE sales_s;   -- referenced, not exposed
+GRANT SELECT ON VIEW sales_db.published.v_orders_enriched TO SHARE sales_s;</code></pre>
+<h3>Consumer side</h3>
+<p>Consuming needs ACCOUNTADMIN or a role with <code>IMPORT SHARE</code> plus <code>CREATE DATABASE</code>. By default only the role that created the database can see its contents.</p>
+<pre><code>SHOW SHARES;                          -- inbound shares appear with kind INBOUND
+DESC SHARE provorg.prov_acct.sales_s; -- inspect before mounting
+CREATE DATABASE partner_sales FROM SHARE provorg.prov_acct.sales_s;
+
+-- Direct-grant share: all or nothing
+GRANT IMPORTED PRIVILEGES ON DATABASE partner_sales TO ROLE analyst;
+-- Database-role share: granular
+GRANT DATABASE ROLE partner_sales.partner_read TO ROLE analyst;</code></pre>
+<p>Limits on an imported database: it is read-only; you cannot clone it or its objects, use Time Travel on it, edit its comment, replicate it, or transfer its ownership with <code>GRANT OWNERSHIP</code>. To track changes, the consumer creates a stream in one of its own databases on the shared table or view. That only works if the provider has enabled change tracking on the shared tables and kept enough data retention; a stream on shared data does not extend the provider's retention.</p>
+<h3>Resharing</h3>
+<p>A consumer cannot attach imported objects directly to a new share. Where resharing is allowed (check the <code>resharing_settings</code> column in <code>SHOW DATABASES</code>), the consumer builds a secure view in its own database over the shared data and shares that. Direct shares can be reshared only to accounts in the consumer's own organization. For listings, the provider controls this in the manifest with <code>resharing.enabled</code> and <code>resharing.only_within_organization</code>. A pending behavior change makes direct-share resharing within the consumer's organization the default, so check whether it is enabled for your account.</p>
+<h3>Things that surprise people</h3>
+<ul>
+<li>New objects are not automatically in a share. A table you recreate with <code>CREATE OR REPLACE</code> must be granted again, because it is a new object.</li>
+<li>Provider sharing is enabled by default for most but not all accounts; an error on <code>CREATE SHARE</code> may need Snowflake Support.</li>
+<li>Re-adding a removed account does not revive the old consumer database. The consumer must create a new one.</li>
+<li>Clustering the base tables behind secure views helps consumer query performance, because consumers can only prune what the provider's layout allows.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Consumer wants to give two teams different subsets of the shared data": provider uses database roles. "Shared view joins tables from two databases": REFERENCE_USAGE plus direct grants, not database roles. "Consumer tries to clone or Time Travel the shared database": not possible; they must copy data into a local table first (CTAS), which then costs them storage.</div>
+</div></section>
+
+<section class="band" id="security-patterns"><div class="wrap">
+<h2>Security patterns for shared data</h2>
+<h3>Expose secure objects, not base tables</h3>
+<p>Keep base tables in a private schema that is never granted to the share. Share a public schema containing secure views or secure UDFs. A secure view hides its definition from consumers and stops the optimizer from pushing down filters in ways that could leak rows. Shares accept only secure views by default. Do not rely on <code>CURRENT_USER</code> or <code>CURRENT_ROLE</code> in shared secure objects: you can grant such a view or UDF to a share, but when a consumer queries it these functions always return NULL (they also return NULL inside masking or row access policies on shared tables).</p>
+<h3>One share, per-consumer rows: the entitlement table</h3>
+<p>When many consumers subscribe to one share but each may see only its own rows, add a mapping table that links an access key to consumer account names, and filter on <code>CURRENT_ACCOUNT()</code>, which returns the consumer's account locator at query time.</p>
+<pre><code>CREATE TABLE sales_db.private.entitlements (access_id INT, consumer_account STRING);
+INSERT INTO sales_db.private.entitlements VALUES (10, 'XY12345'), (20, 'YZ23456');
+
+CREATE SECURE VIEW sales_db.published.v_orders AS
+SELECT o.order_id, o.region, o.amount
+FROM sales_db.private.orders o
+JOIN sales_db.private.entitlements e ON o.access_id = e.access_id
+WHERE e.consumer_account = CURRENT_ACCOUNT();
+
+-- Test as a consumer before granting the view to the share
+ALTER SESSION SET SIMULATED_DATA_SHARING_CONSUMER = 'XY12345';
+SELECT COUNT(*) FROM sales_db.published.v_orders;
+ALTER SESSION UNSET SIMULATED_DATA_SHARING_CONSUMER;</code></pre>
+<p>Account values stored in the mapping table are case-sensitive strings, so store them in uppercase. <code>SIMULATED_DATA_SHARING_CONSUMER</code> is documented for testing shared views (secure views and secure materialized views); the simulation only works when the current role owns the view. Set it per session, never at account level.</p>
+<h3>Masking and row access policies on shared tables</h3>
+<p>Policies attached in the provider account are enforced when consumers query the shared object; the consumer cannot remove or see them. To vary results by consumer user group, write the policy with <code>IS_DATABASE_ROLE_IN_SESSION('ANALYST_DBROLE')</code> and share that database role. Rules from the docs:</p>
+<ul>
+<li>The database role must live in the same database as the protected table, and that database must be in the share. The database holding the policy itself does not need to be shared.</li>
+<li>The consumer must make the mounted database active (<code>USE DATABASE</code> or fully qualified names), or the shared database role is not in the session and the check returns false.</li>
+<li>A mapping table used by a row access policy must be in the same database as the protected table.</li>
+<li><code>INVOKER_SHARE()</code> returns the name of the share through which an object is being accessed, which lets one policy behave differently per share. Using it in a masking policy needs Enterprise Edition or higher.</li>
+</ul>
+<p>Aggregation policies (minimum group size) and projection policies (a column can be filtered on but not selected) are another way to let consumers analyse shared data without seeing individual rows. Their mechanics belong to the chapter Access control and data governance.</p>
+<h3>Edition and compliance restrictions</h3>
+<p>By default Snowflake blocks a direct share from a Business Critical (or higher) account to a lower-edition account, and from a HIPAA account to a non-HIPAA account. A role with the global <code>OVERRIDE SHARE RESTRICTIONS</code> privilege (ACCOUNTADMIN has it by default), plus ownership of the share or <code>CREATE SHARE</code>, can override this per consumer.</p>
+<pre><code>GRANT OVERRIDE SHARE RESTRICTIONS ON ACCOUNT TO ROLE sysadmin;
+ALTER SHARE sales_s ADD ACCOUNTS = partnerorg.std_acct SHARE_RESTRICTIONS = FALSE;</code></pre>
+<p>Listings work the other way round: Snowflake does not enforce these restrictions on listings by default. An ACCOUNTADMIN can turn them on for all private external listings with <code>ALTER ACCOUNT SET ENABLE_LISTING_SHARE_RESTRICTIONS = TRUE</code>, or a listing owner can set <code>share_restrictions: TRUE</code> in one listing's manifest. Enabling it does not revoke existing consumers. If the provider uses Tri-Secret Secure, consumer access depends on the provider's customer-managed key, so revoking that key cuts off consumers too.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter or privilege</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>CREATE SHARE</code> (global)</td><td>Create and manage shares</td></tr>
+<tr><td><code>IMPORT SHARE</code> (global)</td><td>View inbound shares and create databases from them</td></tr>
+<tr><td><code>CREATE LISTING</code> (global)</td><td>Create external (private or Marketplace) listings</td></tr>
+<tr><td><code>CREATE ORGANIZATION LISTING</code></td><td>Create organizational listings</td></tr>
+<tr><td><code>CREATE ACCOUNT</code> (global)</td><td>Create reader (managed) accounts</td></tr>
+<tr><td><code>OVERRIDE SHARE RESTRICTIONS</code></td><td>Share from Business Critical or HIPAA to lower accounts</td></tr>
+<tr><td><code>MANAGE LISTING AUTO FULFILLMENT</code></td><td>Configure Cross-Cloud Auto-Fulfillment, after ORGADMIN delegation</td></tr>
+<tr><td><code>SIMULATED_DATA_SHARING_CONSUMER</code> (session)</td><td>Test secure views as a named consumer</td></tr>
+<tr><td><code>ENABLE_LISTING_SHARE_RESTRICTIONS</code> (account)</td><td>Enforce edition and HIPAA rules on private external listings</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>"Each subscriber must see only its own rows from one share": secure view filtered on CURRENT_ACCOUNT() with a mapping table. A distractor uses CURRENT_ROLE() or CURRENT_USER(), which return NULL in the consumer account. "Business Critical provider cannot add a Standard account": OVERRIDE SHARE RESTRICTIONS with SHARE_RESTRICTIONS = FALSE, after a data sensitivity review.</div>
+</div></section>
+
+<section class="band" id="listings"><div class="wrap">
+<h2>Listings, the Marketplace and Data Exchange</h2>
+<p>A listing wraps a data product (a share or an application package) with metadata and access rules. Compared with a bare share it adds: delivery to any region through auto-fulfillment, a title, description, sample queries and data dictionary, consumer usage metrics, optional pricing, and discovery. A direct share can be converted to a listing.</p>
+<h3>Listing types</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>Audience</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Private (external) listing</td><td>Specific accounts or organizations you name</td><td>Works in any region with auto-fulfillment. Free or paid. No Snowflake approval needed for free private listings.</td></tr>
+<tr><td>Public listing</td><td>Anyone on the Snowflake Marketplace</td><td>Needs an approved provider profile. Free, limited trial, or paid. Data dictionary and usage examples required.</td></tr>
+<tr><td>Organizational listing</td><td>Accounts in your own organization, through the Internal Marketplace</td><td>Discovery and access controlled by account and role targeting. No pricing plans or offers.</td></tr>
+</tbody></table></div>
+<h3>Access options</h3>
+<ul>
+<li><b>Free:</b> instant access to the full product.</li>
+<li><b>Limited trial:</b> Marketplace only. A trial of 1 to 90 days (Provider Studio offers presets of 1, 7, 30, 60 or 90 days; a trial can also be usage-limited or, for apps, function-limited); consumers then request full access, and the provider decides terms.</li>
+<li><b>Paid:</b> uses Snowflake's billing. Pricing plans offer several SKUs in one listing; offers set consumer-specific terms, schedules and contract dates. Only available in supported regions and billing countries; payouts go through Stripe.</li>
+</ul>
+<p>A listing cannot be converted from one access type to another (for example, trial to paid). You create a new listing instead.</p>
+<h3>Becoming a provider</h3>
+<p>Requirements: a full (not trial, not reader) account; ACCOUNTADMIN or a role with <code>CREATE LISTING</code>; an ORGADMIN must accept the provider and consumer terms (free private listings can rely on the data sharing terms instead); and, for Marketplace or paid listings, a provider profile that Snowflake approves. The role that attaches the share or application package must own it; if another role owns the listing, the share owner needs <code>MODIFY</code> on the listing.</p>
+<pre><code>CREATE EXTERNAL LISTING weather_global
+  SHARE weather_s
+  AS $$
+title: "Global weather history"
+subtitle: "Daily observations by postcode"
+description: "Cleaned daily weather observations."
+listing_terms:
+  type: "OFFLINE"
+targets:
+  accounts: ["PARTNERORG.ANALYTICS_ACCT"]
+auto_fulfillment:
+  refresh_type: "SUB_DATABASE"
+  refresh_schedule: "60 MINUTE"
+resharing:
+  enabled: false
+$$
+  PUBLISH = FALSE REVIEW = FALSE;   -- save as draft
+
+ALTER LISTING weather_global PUBLISH;</code></pre>
+<p><code>PUBLISH</code> and <code>REVIEW</code> default to TRUE; you cannot publish without review. A manifest can also be read from a stage or Git repository clone with <code>FROM '@stage/path'</code>, which suits CI/CD. The docs describe V1 manifests (<code>targets</code>) and V2 manifests (<code>external_targets</code> and <code>locations</code>, in preview) that target organizations, roles and regions and support pricing plans.</p>
+<h3>Organizational listings and the Internal Marketplace</h3>
+<p>For sharing between business units of one organization, an organizational listing publishes to the Internal Marketplace, visible only inside the organization. Each has a Uniform Listing Locator (ULL), a stable organization-wide identifier, so consumers can query a listing's data without knowing which account owns it. The manifest's <code>organization_targets</code> separates <i>discovery</i> (who can see the listing) from <i>access</i> (who can get the data), down to specific accounts and roles. When the manifest specifies <code>discovery</code>, a <code>support_contact</code> is required, and an <code>approver_contact</code> is required for request-and-approve flows (unless an external approval configuration is named), so people who can discover but not access the listing can request it. These listings can use auto-fulfillment across regions and support semantic views and Native Apps.</p>
+<pre><code>CREATE ORGANIZATION LISTING finance_kpis
+  SHARE finance_kpis_s
+  AS $$
+title: "Finance KPIs"
+description: "Certified monthly finance metrics"
+organization_targets:
+  access:
+    - account: "EMEA_ANALYTICS"
+      roles: ["FINANCE_ANALYST"]
+support_contact: "data-platform@example.com"
+$$;</code></pre>
+<h3>Data Exchange</h3>
+<p>A Data Exchange is a private hub, hosted by one account (the Data Exchange Admin), that invited members join as providers, consumers, or both. Providers publish listings inside the exchange; consumers browse and request them. It must be requested from Snowflake Support, and ACCOUNTADMIN in the host account manages membership. The docs still describe it but steer most new use cases to listings: private listings for named partners, organizational listings for internal sharing, and the Marketplace for broad reach. The docs do not say Data Exchange is deprecated.</p>
+<h3>Monitoring consumption</h3>
+<p>Providers see listing metrics in Provider Studio and in the <code>SNOWFLAKE.DATA_SHARING_USAGE</code> schema (for example, listing access and consumption views). Usage from Data Exchange listings appears only there. Organization-wide auto-fulfillment costs appear in <code>ORGANIZATION_USAGE</code>.</p>
+<div class="key"><b>Exam angles</b>"Provider wants to see which consumers query the data and sell it": listing, not direct share. "Internal teams across regions need a self-service catalog with request and approval": organizational listings on the Internal Marketplace. "Trial account wants to publish on the Marketplace": not allowed. A limited-trial listing cannot be converted to a paid listing in place; create a new listing.</div>
+</div></section>
+
+<section class="band" id="cross-region"><div class="wrap">
+<h2>Cross-region and cross-cloud sharing</h2>
+<p>Because a share only points at storage, it cannot reach across regions. Data must be physically copied into the consumer's region. Snowflake offers two ways, both built on its replication layer (often called Snowgrid).</p>
+<h3>Cross-Cloud Auto-Fulfillment</h3>
+<p>With auto-fulfillment, the provider publishes a listing once and Snowflake replicates the data product into a secure share area (SSA) in each remote region where a consumer gets it. For private listings, fulfillment starts when targeted consumers get the listing; for Marketplace listings, when a consumer in that region does. A database used by several listings is fulfilled once per region. Consumers cannot see or touch the SSA.</p>
+<div class="flow"><div><b>Step 1</b><span>ORGADMIN runs SYSTEM$ENABLE_GLOBAL_DATA_SHARING_FOR_ACCOUNT</span></div><i>→</i><div class="o"><b>Step 2</b><span>Grant MANAGE LISTING AUTO FULFILLMENT to a role (optional)</span></div><i>→</i><div><b>Step 3</b><span>Attach share or app package to a listing</span></div><i>→</i><div class="o"><b>Step 4</b><span>Set refresh_type and refresh schedule</span></div><i>→</i><div><b>Step 5</b><span>Consumer in remote region gets listing; Snowflake fulfills</span></div></div>
+<pre><code>USE ROLE ORGADMIN;
+SELECT SYSTEM$ENABLE_GLOBAL_DATA_SHARING_FOR_ACCOUNT('PROVIDER_ACCT');
+SELECT SYSTEM$IS_GLOBAL_DATA_SHARING_ENABLED_FOR_ACCOUNT('PROVIDER_ACCT');
+
+-- After setup, refresh on demand
+SELECT SYSTEM$TRIGGER_LISTING_REFRESH('LISTING', 'WEATHER_GLOBAL');</code></pre>
+<p>Key settings and limits:</p>
+<ul>
+<li><b>Refresh type:</b> <code>SUB_DATABASE</code> (the default and recommended; only objects in the share are replicated), <code>SUB_DATABASE_WITH_REFERENCE_USAGE</code> (application packages), <code>FULL_DATABASE</code> (deprecated).</li>
+<li><b>Refresh schedule:</b> an interval in minutes (the manifest accepts 10 to 11,520 minutes, which is 8 days; the overview page says from one minute, so check the current value) or a cron expression. Or trigger refreshes on demand. Remote consumers see data as of the last refresh, not live.</li>
+<li><b>Size:</b> a default 10 TB limit on the estimated size of the initial refresh, changed with the account parameter <code>LISTING_AUTO_FULFILLMENT_INITIAL_REFRESH_SIZE_LIMIT_IN_TB</code> (default 10.0; 0.0 removes the limit). No default limit applies to later refreshes.</li>
+<li><b>Not supported or different:</b> trial accounts; interval-based and schedule-based refresh cannot be used together; accounts that signed up through a cloud provider's marketplace can fulfill only to regions on that cloud; private listings cannot be replicated manually to other regions; account-level masking policies are not applied during fulfillment; Tri-Secret Secure requires Snowflake Support; storage lifecycle policies are not supported on tables in auto-fulfilled listings; apps that share external tables cannot be auto-fulfilled.</li>
+</ul>
+<p><b>Cost:</b> the provider pays for the compute that runs refreshes, the storage of copies in each SSA, and data transfer between regions or clouds. A higher refresh frequency costs more. Monitor with <code>LISTING_AUTO_FULFILLMENT_USAGE_HISTORY</code> in <code>ORGANIZATION_USAGE</code> and storage views in <code>DATA_SHARING_USAGE</code>. Egress Cost Optimizer can cut transfer costs for broad cross-cloud fulfillment. Consumers still pay only for their own query compute.</p>
+<h3>Replication plus a local direct share</h3>
+<p>The older pattern: the provider has (or creates) its own account in the target region, adds the database and the share to a replication group, replicates to that account, and shares from there. Every database referenced by shared views must be in the same group. Refreshes are scheduled with <code>REPLICATION_SCHEDULE</code>. This keeps one copy per region, not per consumer. Mechanics of replication groups are in the chapter Recovery, replication and business continuity.</p>
+<pre><code>-- In the source account
+CREATE REPLICATION GROUP share_rg
+  OBJECT_TYPES = DATABASES, SHARES
+  ALLOWED_DATABASES = sales_db
+  ALLOWED_SHARES = sales_s
+  ALLOWED_ACCOUNTS = myorg.provider_euw
+  REPLICATION_SCHEDULE = '60 MINUTE';
+-- In myorg.provider_euw
+CREATE REPLICATION GROUP share_rg AS REPLICA OF myorg.provider_use.share_rg;
+-- Then ALTER SHARE sales_s ADD ACCOUNTS = ... for local consumers</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Auto-fulfillment</th><th>Replication + direct share</th></tr></thead><tbody>
+<tr><td>Accounts to manage</td><td>None in remote regions</td><td>One provider account per region</td></tr>
+<tr><td>Packaging</td><td>Must be a listing</td><td>Plain share</td></tr>
+<tr><td>Who triggers copy</td><td>Consumer demand in a region</td><td>Provider, ahead of time</td></tr>
+<tr><td>Best for</td><td>Many or unknown consumers, Marketplace, any region</td><td>Full control, existing DR accounts, no listing wanted</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>"Least operational overhead to share with consumers on another cloud": listing with Cross-Cloud Auto-Fulfillment. "Who pays for cross-region copies": the provider. "Remote consumer sees stale data": data is current only as of the last refresh; increase frequency or trigger a refresh, at higher cost.</div>
+</div></section>
+
+<section class="band" id="non-snowflake"><div class="wrap">
+<h2>Sharing with consumers who are not on Snowflake</h2>
+<h3>Reader accounts</h3>
+<p>A reader account (created as a managed account) is a small Snowflake account that the provider creates, owns and pays for, so a customer without Snowflake can query shared data with SQL or BI tools.</p>
+<pre><code>USE ROLE ACCOUNTADMIN;   -- or a role with CREATE ACCOUNT
+CREATE MANAGED ACCOUNT acme_reader
+  ADMIN_NAME = acme_admin, ADMIN_PASSWORD = '&lt;set-by-admin&gt;',
+  TYPE = READER;
+SHOW MANAGED ACCOUNTS;   -- returns the account locator and URL
+ALTER SHARE sales_s ADD ACCOUNTS = &lt;reader_account_locator&gt;;</code></pre>
+<ul>
+<li>It can consume data only from the provider that created it. It has the provider's edition and region.</li>
+<li>Users can query shared data and create objects such as warehouses, users, roles and materialized views. They cannot load or change data (no INSERT, UPDATE, DELETE, MERGE, COPY INTO table), create shares, stages, pipes, masking or row access policies, Streamlit apps, or unload through a storage integration.</li>
+<li>The provider pays for all compute in the reader account, and warehouses there can use unlimited credits. Put a resource monitor on every reader warehouse.</li>
+<li>Reader users have no support contract with Snowflake; the provider handles support.</li>
+<li>Default limit of 75 reader accounts per provider; dropped accounts count for 7 days.</li>
+<li>Provisioning can take a few minutes before you can add it to a share.</li>
+<li>Dynamic tables cannot refresh in a reader account, so building a dynamic-table pipeline on shared data needs a full consumer account.</li>
+</ul>
+<h3>Open data sharing through the Iceberg REST Catalog</h3>
+<p>For consumers who use engines such as Spark or Trino instead of Snowflake, a provider can expose live, read-only Snowflake-managed Iceberg tables through standard Iceberg REST Catalog APIs. Snowflake governs access; the consumer brings its own engine and compute.</p>
+<pre><code>CREATE EXTERNAL CONSUMER acme_spark REGION = 'PUBLIC.AWS_US_WEST_2';
+ALTER EXTERNAL CONSUMER acme_spark ADD WORKLOAD IDENTITY ...;  -- or ADD PAT
+
+CREATE EXTERNAL LISTING open_orders SHARE orders_s AS $$
+title: "Orders for Acme"
+open_sharing:
+  catalog_identifier: "acme_orders"
+external_targets:
+  access:
+    - external_consumers: ["ACME_SPARK"]
+$$;
+SELECT SYSTEM$GET_LISTING_URL_FOR_EXTERNAL_CONSUMER('OPEN_ORDERS', 'ACME_SPARK');</code></pre>
+<ul>
+<li>Only Snowflake-managed Iceberg tables (<code>CATALOG = 'SNOWFLAKE'</code>) are visible to external consumers. Standard tables and externally managed Iceberg tables in the same share are hidden from them but still visible to Snowflake consumers.</li>
+<li>An external consumer is a restricted identity bound to one region, which cannot be changed. Authentication is a programmatic access token (shown once) or workload identity federation (no secret to distribute).</li>
+<li>Consumers outside the provider's region require <code>auto_fulfillment</code> in the listing; remote regions are limited to AWS and Azure commercial regions at the time of writing.</li>
+<li>Requires ACCOUNTADMIN or <code>CREATE EXTERNAL CONSUMER</code>. Failover is not supported for external consumers, and network policies are enforced only in the provider's region.</li>
+</ul>
+<h3>Clean room managed accounts</h3>
+<p>The legacy clean room product let a provider invite a non-Snowflake party through a clean room managed account, paid for by that consumer. Those terms end on 1 June 2027 and new managed accounts are already restricted, so do not design new solutions on them.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Choose</th><th>Who pays compute</th></tr></thead><tbody>
+<tr><td>Non-Snowflake customer wants SQL or BI access</td><td>Reader account</td><td>Provider</td></tr>
+<tr><td>Non-Snowflake customer has its own lakehouse engine</td><td>Open data sharing (external consumer)</td><td>Consumer's own engine</td></tr>
+<tr><td>Customer is willing to get Snowflake</td><td>Full consumer account with a share or listing</td><td>Consumer</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>"Customer has no Snowflake account and must not be billed": reader account, with resource monitors because the provider pays. "Customer wants to load its own data next to the shared data": a reader account cannot load data; they need a full account. "External Spark team needs live tables": open data sharing works only for Snowflake-managed Iceberg tables.</div>
+</div></section>
+
+<section class="band" id="clean-rooms"><div class="wrap">
+<h2>Snowflake Data Clean Rooms</h2>
+<p>A data clean room lets several parties analyse combined data while each party controls exactly what the others can do with its rows. A typical case: an advertiser and a publisher measure audience overlap without either seeing the other's customer list. Snowflake Data Clean Rooms is a Snowflake-built application installed once per account by ACCOUNTADMIN. It is built on Secure Data Sharing and the Native App Framework, so data is not copied to a third party.</p>
+<h3>Two generations</h3>
+<p>The legacy model has a provider (creates the clean room) and consumers (invited accounts). It is being discontinued; migrate with Snowflake's tool. The current model, called collaboration, is generally available. Its roles are:</p>
+<ul>
+<li><b>Owner:</b> creates the collaboration, assigns roles, tears it down. Ownership cannot be transferred.</li>
+<li><b>Data provider:</b> registers data offerings (live views over source data, not snapshots) and says which analysis runners may use them, which columns are exposed, and which policies apply.</li>
+<li><b>Analysis runner:</b> runs approved templates on approved offerings and pays for that compute.</li>
+</ul>
+<p>Templates are JinjaSQL queries. Results come back directly or are activated (written) to a collaborator's account. Free-form SQL is possible only when permitted. Each party sets join, projection and export rules on its columns, and differential privacy can add noise to protect individuals. Resources are defined in YAML specs and versioned in a registry. All collaborators must join before resources are usable; a party that leaves cannot rejoin.</p>
+<h3>Interfaces, editions and cost</h3>
+<ul>
+<li>A clean rooms web UI (separate URL, Snowflake sign-in) for business users; an API of stored procedures (role <code>SAMOOHA_APP_ROLE</code> in the legacy API, the Collaboration API in the new model) for custom templates, multi-provider analysis and automation.</li>
+<li>Data providers need Enterprise Edition or higher to share through policy-enforced clean rooms; owners and runners can be Standard. Activating results into another account also needs Enterprise.</li>
+<li>Collaborators in other regions must enable Cross-Cloud Auto-Fulfillment before joining.</li>
+<li>Not available in government or VPS deployments or for trial accounts.</li>
+<li>Costs: warehouse compute paid by whoever runs the workload, serverless tasks for background operations, plus charges under your Snowflake contract.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Two companies must find overlapping customers without exposing PII to each other": Data Clean Rooms. A plain secure view share is wrong because one side would see the other's rows. "Simple case: let a partner count rows but never list them": aggregation and projection policies on a share may be enough, without a clean room.</div>
+</div></section>
+
+<section class="band" id="new-objects"><div class="wrap">
+<h2>Sharing semantic views, open table formats and Native Apps</h2>
+<h3>Semantic views</h3>
+<p>A semantic view is a schema object that defines business metrics, dimensions and relationships over tables (covered in Data models, table types and the object hierarchy). Sharing one lets consumers use the provider's business definitions with Cortex Analyst, Cortex Agents or SQL. Semantic views can be shared through private listings, public Marketplace listings and organizational listings (generally available since November 2025).</p>
+<pre><code>CREATE SHARE retail_sv_s;
+GRANT USAGE ON DATABASE retail TO SHARE retail_sv_s;
+GRANT USAGE ON SCHEMA retail.semantic TO SHARE retail_sv_s;
+GRANT REFERENCES, SELECT ON SEMANTIC VIEW retail.semantic.sales_sv TO SHARE retail_sv_s;
+DESCRIBE SEMANTIC VIEW retail.semantic.sales_sv;   -- find base tables
+GRANT SELECT ON TABLE retail.core.orders    TO SHARE retail_sv_s;
+GRANT SELECT ON TABLE retail.core.customers TO SHARE retail_sv_s;
+-- then CREATE EXTERNAL LISTING ... SHARE retail_sv_s</code></pre>
+<p>The base tables must be granted to the share as well, because the view resolves to them at query time. In Snowsight, picking a semantic view for a listing selects its tables automatically. Consider sharing secure views as the base objects if consumers must not query raw tables. The main docs page does not discuss cross-region support; an earlier limited-access page said replication and auto-fulfillment were not supported for semantic views, so check the current docs before designing cross-region semantic view sharing.</p>
+<h3>Open table formats</h3>
+<ul>
+<li><b>Snowflake-managed Iceberg tables</b> can go in direct shares and listings like normal tables, and are the only kind readable by external (non-Snowflake) consumers.</li>
+<li><b>Externally managed Iceberg and Delta Lake tables</b> are shared from a catalog-linked database; only catalog-linked databases using an Iceberg REST catalog integration can be shared. You share the tables, not the catalog-linked database itself, and each table should be queried once before sharing.</li>
+<li><b>Cross-region:</b> auto-fulfillment reads the source files and writes a Snowflake-managed Iceberg copy in each consumer region. Catalog information is not replicated. The provider pays storage, compute and transfer at the serverless replication rate.</li>
+<li><b>Streams and dynamic tables</b> on shared Iceberg v2 tables (or views on them) are not supported; Iceberg v3 tables support them.</li>
+<li>If the external volume is in another region from the listing, egress costs can apply.</li>
+</ul>
+<h3>Native Apps and declarative sharing</h3>
+<p>A Snowflake Native App bundles data and logic (stored procedures, UDFs, Streamlit, even containers) into an <span class="hi">application package</span> with a manifest and setup script. The provider attaches the package to a private or Marketplace listing; the consumer installs it, which creates an application object in the consumer account where the logic runs. Providers release versions and patches; shared data is not versioned, so all versions read the same live data. Apps distributed outside the provider's organization go through Snowflake's automated security scan.</p>
+<p>How an app exposes provider data has changed:</p>
+<div class="grid"><div>
+<h3>Manifest-based sharing (recommended)</h3>
+<ul><li>Declare a <code>shared_content</code> section in the app manifest. The framework handles privileges, object resolution and versioning, with no GRANT statements or proxy views.</li>
+<li>Supports tables, dynamic tables, secure views, semantic views and Cortex Search services. Semantic views and Cortex Search services cannot be shared through the legacy grant path.</li>
+<li>A patch that declares <code>shared_content</code> uses only the declarative engine for authorization.</li></ul>
+</div><div>
+<h3>Grant-based sharing (legacy)</h3>
+<ul><li><code>GRANT ... TO SHARE IN APPLICATION PACKAGE</code>, <code>REFERENCE_USAGE</code> for outside databases, and proxy views in a versioned schema created by the setup script, exposed through application roles.</li>
+<li>Still works for existing versions.</li>
+<li>No automatic migration from proxy views to manifest sharing.</li></ul>
+</div></div>
+<pre><code>-- Legacy grant-based pattern (still seen in exams and existing apps)
+GRANT REFERENCE_USAGE ON DATABASE ref_db TO SHARE IN APPLICATION PACKAGE app_pkg;
+GRANT USAGE ON SCHEMA app_pkg.shared TO SHARE IN APPLICATION PACKAGE app_pkg;
+GRANT SELECT ON VIEW app_pkg.shared.v_ref TO SHARE IN APPLICATION PACKAGE app_pkg;</code></pre>
+<p>Declarative Sharing as a standalone product (a <code>DATA</code> application package that shared data plus notebooks, stored procedures and UDFs without a setup script) is now marked deprecated in the docs: do not use it for new listings. Its manifest syntax lives on inside Native Apps as <code>shared_content</code>. The docs now advise: for data, semantic views, Cortex Agents or secure UDFs, use a normal share listing; for data with code, UI or containers, use a Native App. Auto-fulfillment of an app uses <code>refresh_type: SUB_DATABASE_WITH_REFERENCE_USAGE</code>, is set at the account level, and fails for apps that include external tables. Building apps is covered in Development lifecycle, tools and AI architecture.</p>
+<div class="key"><b>Exam angles</b>"Share a semantic view for Cortex Analyst": grant REFERENCES and SELECT on the view and SELECT on its base tables, then use a listing. "Provider must ship data with a Streamlit UI and protect its logic": Native App, not a share. "Share a Cortex Search service inside an app": manifest-based shared_content, because proxy views cannot expose it. If a question names "declarative sharing for Native Apps", think manifest-declared shared content handled by the framework.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A provider in AWS us-east-1 adds an account in Azure West Europe to a direct share. What happens and what should they do?</summary><p>Direct shares only work within one region, so the consumer cannot use it. The lowest-effort fix is to publish a private listing with Cross-Cloud Auto-Fulfillment, after ORGADMIN enables global data sharing for the account. The provider pays the replication, storage and transfer costs.</p></details>
+<details><summary>Fifty subscribers get the same share, but each must see only rows tagged for them. How do you design it?</summary><p>Share a secure view that joins the data to an entitlement table and filters on CURRENT_ACCOUNT(). Store account values in uppercase and test with SIMULATED_DATA_SHARING_CONSUMER before granting the view to the share. CURRENT_ROLE or CURRENT_USER cannot be used because they return NULL when a consumer queries a shared secure view.</p></details>
+<details><summary>A secure view in DB_A joins a table in DB_B. Granting the view to a share fails. Why, and can the provider use a database role?</summary><p>The share needs REFERENCE_USAGE on DB_B before the view can be added. REFERENCE_USAGE cannot be granted to a database role, so this share must use direct grants, and both databases must be in the provider's account.</p></details>
+<details><summary>A consumer wants the marketing team to see only two of five shared views. What must the provider have done?</summary><p>The provider must group the views into separate database roles and grant those roles to the share. With direct grants, the consumer can only grant IMPORTED PRIVILEGES on the whole database, which exposes everything.</p></details>
+<details><summary>A partner with no Snowflake account needs to query your data in Tableau. You are worried about cost. What do you set up?</summary><p>A reader account added to the share, with a resource monitor on its warehouses, because the provider pays all reader-account compute and the credit use has no limit by default. The partner can query but cannot load data or create shares.</p></details>
+<details><summary>A Business Critical provider gets an error adding a Standard Edition account to a direct share. What are the options?</summary><p>Snowflake blocks this by default. A role with OVERRIDE SHARE RESTRICTIONS can run ALTER SHARE ... ADD ACCOUNTS ... SHARE_RESTRICTIONS = FALSE after confirming the data is not sensitive. A safer pattern is to share less sensitive data from a separate non-Business Critical account.</p></details>
+<details><summary>Business units in three regions want a searchable internal catalog of certified datasets, with request and approval. Which feature fits best?</summary><p>Organizational listings on the Internal Marketplace. They separate discovery from access by account and role, need an approver contact for requests, and can use auto-fulfillment across regions. Direct shares lack discovery and do not cross regions.</p></details>
+<details><summary>An advertiser and a retailer want to measure overlap between their customer lists without exposing PII to each other. What do you recommend?</summary><p>Snowflake Data Clean Rooms. Each party registers data offerings and controls which templates can run and which columns can be joined or projected, optionally with differential privacy. A normal share would expose one side's rows to the other.</p></details>
+<details><summary>A data science team on Spark outside Snowflake needs live read access to some of your tables. Which tables qualify and how do they authenticate?</summary><p>Only Snowflake-managed Iceberg tables can be read by external consumers through the Iceberg REST Catalog. You create an external consumer bound to a region, authenticate it with workload identity federation or a programmatic access token, and add it to a listing with open_sharing in the manifest.</p></details>
+<details><summary>A provider shares a semantic view, but consumer queries through Cortex Analyst fail with access errors on tables. What was missed?</summary><p>The base tables the semantic view references must also be granted to the share, along with REFERENCES and SELECT on the semantic view. DESCRIBE SEMANTIC VIEW lists the tables to grant.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-sharing-intro">About Secure Data Sharing</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-sharing-provider">Create and configure shares</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-sharing-gs">Use database roles with shared data</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-sharing-mutiple-db">Share data from multiple databases</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-share-consumers">Consume imported data</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-sharing-secure-views">Use secure objects to control data access</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-sharing-policy-protected-data">Share data protected by a policy</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/direct-share-restrictions">Direct share restrictions</a></li>
+<li><a href="https://docs.snowflake.com/en/collaboration/listing-share-restrictions">Listing share restrictions</a></li>
+<li><a href="https://docs.snowflake.com/en/collaboration/reshare-listings">Resharing listings</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-sharing-reader-create">Manage reader accounts</a></li>
+<li><a href="https://docs.snowflake.com/en/collaboration/collaboration-listings-about">About listings</a></li>
+<li><a href="https://docs.snowflake.com/en/collaboration/provider-becoming">Become a listing provider</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-listing">CREATE EXTERNAL LISTING</a></li>
+<li><a href="https://docs.snowflake.com/en/progaccess/listing-manifest-reference">Listing manifest reference</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/collaboration/listings/organizational/org-listing-about">Organizational listings</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/collaboration/listings/organizational/org-listing-manifest-reference">Organization listing manifest reference</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-exchange">Data Exchange</a></li>
+<li><a href="https://docs.snowflake.com/en/collaboration/provider-listings-auto-fulfillment">Auto-fulfillment for listings</a></li>
+<li><a href="https://docs.snowflake.com/en/collaboration/provider-listings-auto-fulfillment-setup">Set up Cross-Cloud Auto-Fulfillment</a></li>
+<li><a href="https://docs.snowflake.com/en/collaboration/provider-understand-cost-auto-fulfillment">Auto-fulfillment costs</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/secure-data-sharing-across-regions-platforms">Share data securely across regions and cloud platforms</a></li>
+<li><a href="https://docs.snowflake.com/en/collaboration/open-format-sharing">Open Data Sharing</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/open-data-sharing">Share data with non-Snowflake consumers</a></li>
+<li><a href="https://docs.snowflake.com/en/collaboration/use-auto-fulfillment-with-open-table-formats">Using auto-fulfillment with open table formats</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/sharing-semantic-views">Sharing semantic views</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/overview">Overview of semantic views</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cleanrooms/introduction">Snowflake Data Clean Rooms</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cleanrooms/getting-started">Overview of provider and consumer clean rooms</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cleanrooms/managed-accounts">Clean room managed accounts</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cleanrooms/cleanroom-cost">Snowflake Data Clean Rooms operational costs</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/native-apps/native-apps-about">About the Snowflake Native App Framework</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/native-apps/sharing-manifest-about">Share content using the manifest in a Snowflake Native App</a></li>
+<li><a href="https://docs.snowflake.com/developer-guide/native-apps/preparing-data-content">Share data content with grants (legacy)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/current_role">CURRENT_ROLE (behaviour in shared objects)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/invoker_share">INVOKER_SHARE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/parameters">Parameters (SIMULATED_DATA_SHARING_CONSUMER, LISTING_AUTO_FULFILLMENT_INITIAL_REFRESH_SIZE_LIMIT_IN_TB)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/system_trigger_listing_refresh">SYSTEM$TRIGGER_LISTING_REFRESH</a></li>
+<li><a href="https://docs.snowflake.com/en/collaboration/provider-listings-reference">Configure listings</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/declarative-sharing/about">Declarative Sharing in the Native App Framework</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/data-models-tables/">← 4. Data models, table types and the object hierarchy</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/lifecycle-tools-ai/">6. Development lifecycle, tools and AI architecture →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choosing the right Cortex AI capability · Gen AI study guide</title>
+<meta name="description" content="Which Cortex feature fits which job, how to pick a model, RAG vs fine-tuning vs prompting, cross-region inference, access patterns, MCP, and the model lifecycle.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-gen-ai/choosing-cortex-ai/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-gen-ai/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Gen AI study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 1 of 7 · Domain 1 · 24%</p>
+<h1>Choosing the right Cortex AI capability</h1>
+<p class="lede">Which Cortex feature fits which job, how to pick a model, RAG vs fine-tuning vs prompting, cross-region inference, access patterns, MCP, and the model lifecycle.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#cortex-map">The Cortex AI capability map</a><a href="#picking-feature">Matching the job to the feature</a><a href="#model-selection">Choosing a model: context window, modality, cost and latency</a><a href="#customize">Prompting, RAG or fine-tuning</a><a href="#cross-region">Cross-region inference</a><a href="#access-patterns">Access patterns and MCP</a><a href="#lifecycle">Managing the Cortex model lifecycle</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="cortex-map"><div class="wrap">
+<h2>The Cortex AI capability map</h2>
+<p>Snowflake Cortex is the set of Snowflake-managed AI services that run inside the Snowflake security and governance perimeter. Most exam questions in this domain give you a business problem and ask which Cortex capability fits. To answer them fast, you need a mental map of what each service does, what kind of data it works on, and how it is called.</p>
+
+<div class="tw"><table class="stack"><thead><tr><th>Capability</th><th>What it does</th><th>Data it works on</th><th>Main surface</th></tr></thead><tbody>
+<tr><td>Cortex AI Functions (formerly "LLM functions", the <code>SNOWFLAKE.CORTEX.*</code> functions)</td><td>Row-level and aggregate AI in SQL: <code>AI_COMPLETE</code>, <code>AI_CLASSIFY</code>, <code>AI_FILTER</code>, <code>AI_EXTRACT</code>, <code>AI_SENTIMENT</code>, <code>AI_SUMMARIZE</code>, <code>AI_AGG</code>, <code>AI_SUMMARIZE_AGG</code>, <code>AI_EMBED</code>, <code>AI_SIMILARITY</code>, <code>AI_TRANSCRIBE</code>, <code>AI_PARSE_DOCUMENT</code>, <code>AI_REDACT</code>, <code>AI_TRANSLATE</code></td><td>Text, images, documents, audio, video in tables or stages</td><td>SQL (batch)</td></tr>
+<tr><td>Cortex Search</td><td>Managed hybrid search (vector + keyword + semantic reranking) that keeps its own index fresh</td><td>Unstructured text, optionally with filterable attribute columns</td><td>REST API, Python SDK, SQL preview function, agent tool</td></tr>
+<tr><td>Cortex Analyst</td><td>Natural language to SQL over a semantic view, then runs the SQL</td><td>Structured tables</td><td>REST API, Snowsight, agent tool</td></tr>
+<tr><td>Cortex Agents</td><td>Managed orchestration loop that plans, calls tools (Analyst, Search, custom functions, code execution, MCP connectors, web search) and reflects</td><td>Mixed structured and unstructured</td><td>REST API (<code>agent:run</code>), Snowflake CoWork, Snowsight</td></tr>
+<tr><td>Snowflake CoWork (formerly Snowflake Intelligence)</td><td>Ready-made conversational app for business users on top of agents</td><td>Whatever its agents can reach</td><td>Web UI, mobile app</td></tr>
+<tr><td>Cortex Code, "CoCo"</td><td>Snowflake's coding agent for developers</td><td>Your Snowflake account and code</td><td>Snowsight, CLI, Desktop, IDE extensions, SDK</td></tr>
+<tr><td>Cortex REST API and Cortex AI Gateway</td><td>Direct model inference over HTTP in standard API formats (OpenAI-style chat completions, Anthropic-style messages); the gateway adds central access, cost attribution and logging</td><td>Prompts you send</td><td>HTTP endpoints, SDKs, coding agents</td></tr>
+<tr><td>Cortex Fine-tuning and Cortex Training (preview)</td><td>Customize a base model with your own examples</td><td>Prompt/completion training pairs</td><td>SQL <code>FINETUNE</code>, Training client/CLI</td></tr>
+</tbody></table></div>
+
+<p>The other chapters cover each service in depth: the SQL functions in "Cortex AI functions in production", retrieval in "Cortex Search, RAG and document processing", Analyst and CoWork in "Cortex Analyst, CoWork and CoCo", agents in "Cortex Agents and agentic workflows". This chapter is about choosing between them.</p>
+
+<h3>Snowflake-managed Cortex versus external AI integrations</h3>
+<p>You can also reach AI outside Cortex: call a provider's API through an external access integration from a UDF or stored procedure, host your own model in Snowpark Container Services, or let an outside agent use Snowflake data through MCP. The choice comes down to governance, effort and model reach.</p>
+<div class="grid"><div>
+<h3>Choose managed Cortex when</h3>
+<ul>
+<li>Data must stay inside the Snowflake perimeter and under existing RBAC, masking and row access policies.</li>
+<li>You want no infrastructure: no API keys to rotate, no GPUs, no network rules.</li>
+<li>The model you need is in the Cortex catalogue (directly or through cross-region inference).</li>
+<li>You want one bill in credits and usage in Account Usage views.</li>
+</ul>
+<p>Snowflake states that it does not use customer data to train models offered to other customers, and that models in Cortex run inside the service perimeter.</p>
+</div><div>
+<h3>Consider an external integration when</h3>
+<ul>
+<li>You need a model or vendor feature that Cortex does not offer.</li>
+<li>You run a custom or proprietary model (Snowpark Container Services; <code>AI_COMPLETE</code> can call a container-hosted model service in open preview).</li>
+<li>An existing external system (Jira, Salesforce, a custom app) holds the data or action you need: use an MCP connector from an agent rather than copying data in.</li>
+<li>An external agent or IDE needs governed access to Snowflake: expose a Snowflake-managed MCP server.</li>
+</ul>
+<p>External calls through external access integrations send data outside Snowflake, so you own the security review, keys and egress.</p>
+</div></div>
+
+<div class="key"><b>Exam angles</b>"Keep data in Snowflake, no infrastructure, governed by existing roles" points to managed Cortex. "Model not available in Cortex" or "custom model" points to Snowpark Container Services or an external integration. "Agent must act in Jira or Salesforce" points to an MCP connector, not a data pipeline.</div>
+</div></section>
+
+<section class="band" id="picking-feature"><div class="wrap">
+<h2>Matching the job to the feature</h2>
+
+<h3>Retrieval: which service finds the data</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Best fit</th><th>Why</th></tr></thead><tbody>
+<tr><td>"Find the passages that answer this question" over documents, tickets, wiki pages</td><td>Cortex Search</td><td>Hybrid vector plus keyword plus reranking, managed embeddings, incremental refresh through <code>TARGET_LAG</code>, low-latency serving</td></tr>
+<tr><td>"What was revenue by region last quarter?"</td><td>Cortex Analyst</td><td>Generates exact SQL against a semantic view, so numbers are computed, not guessed</td></tr>
+<tr><td>Similarity between two items, clustering, dedup inside a SQL pipeline</td><td><code>AI_EMBED</code> plus <code>VECTOR_COSINE_SIMILARITY</code> or <code>AI_SIMILARITY</code></td><td>Batch, set-based, no service to run; you manage storage and refresh yourself</td></tr>
+<tr><td>Facts spread over thousands of documents, answered analytically ("how many contracts have an auto-renew clause")</td><td>Analytical search (preview) through agents or CoWork</td><td>Extracts structured facts from document collections; see "Cortex Agents and agentic workflows"</td></tr>
+</tbody></table></div>
+<p>A common trap: building your own vector table with <code>AI_EMBED</code> for an interactive chatbot. It works, but Cortex Search already handles chunk embedding, keyword matching, reranking, refresh and serving. Hand-rolled vectors make sense for batch similarity jobs, not for a search experience.</p>
+
+<h3>Tables or free text: Cortex Analyst or AI functions</h3>
+<p>Cortex Analyst answers questions that SQL can answer. It reads a semantic view (the business definitions of tables, metrics, dimensions and relationships), writes SQL, and runs it on a warehouse. The answer is as accurate as the data and the semantic view. It cannot summarize a free-text column or judge sentiment.</p>
+<p>AI functions work on unstructured content one row (or one group) at a time. Use <code>AI_SENTIMENT</code>, <code>AI_CLASSIFY</code> or <code>AI_EXTRACT</code> to turn text into columns, and then plain SQL or Analyst can aggregate those columns. A good pattern is: enrich unstructured text with AI functions in a pipeline, store the results, and let Analyst query the enriched table.</p>
+<p>Snowflake now recommends Cortex Agents for new Analyst-style applications, with Analyst as one of the agent's tools. Analyst bills per successful message, plus warehouse cost for the SQL it runs.</p>
+
+<h3>Agent workflow versus direct function call</h3>
+<p>An agent adds a planning loop: it reads the request, picks tools, checks results, and may loop again. That flexibility costs tokens, latency and predictability. A direct function call does one fixed thing per row.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Signal in the scenario</th><th>Choose</th></tr></thead><tbody>
+<tr><td>Fixed task, known input, runs on many rows (nightly labelling of 50,000 tickets, summarizing every call transcript)</td><td>Direct AI function in a SQL <code>SELECT</code>, scheduled by a task</td></tr>
+<tr><td>Open-ended user questions that may need numbers, documents, or both</td><td>Cortex Agent with Analyst and Search tools</td></tr>
+<tr><td>Multi-turn conversation with memory of earlier turns</td><td>Agent with threads</td></tr>
+<tr><td>Steps that depend on earlier results, or actions in other systems</td><td>Agent (custom tools, MCP connectors)</td></tr>
+<tr><td>Strict latency, deterministic output, auditable single step</td><td>Direct call (SQL function or REST inference)</td></tr>
+</tbody></table></div>
+
+<h3>General versus task-specific functions</h3>
+<p><code>AI_COMPLETE</code> is the general prompt-in, text-out function. Task-specific functions (<code>AI_CLASSIFY</code>, <code>AI_SENTIMENT</code>, <code>AI_EXTRACT</code>, <code>AI_FILTER</code>, <code>AI_AGG</code>) have the prompt and model chosen for you. They run on a Snowflake-managed model, and Snowflake's model deprecation notices state that managed functions are not impacted by those deprecations. Choose a task-specific function when one fits the task; choose <code>AI_COMPLETE</code> when you need a custom prompt, a specific model, or a structured output schema. The details are in "Cortex AI functions in production".</p>
+
+<div class="key"><b>Exam angles</b>Batch over many rows with a fixed task: AI function in SQL, not an agent. Questions about numbers in tables: Analyst. Questions about document content: Search. Both in one conversation: an agent with both tools. Cortex Search is the retrieval answer for chatbots, not a hand-built <code>AI_EMBED</code> table.</div>
+</div></section>
+
+<section class="band" id="model-selection"><div class="wrap">
+<h2>Choosing a model: context window, modality, cost and latency</h2>
+<p>When you call <code>AI_COMPLETE</code>, the REST API, or configure an agent, you choose the model. Four properties drive the choice.</p>
+
+<div class="tw"><table class="stack"><thead><tr><th>Property</th><th>What it means</th><th>How it decides the choice</th></tr></thead><tbody>
+<tr><td>Context window</td><td>Maximum input in tokens (one token is about four characters of English). Frontier models range roughly from 200K to 1M tokens; embedding models are much smaller (often 512 tokens).</td><td>Input that exceeds the window returns an error. Output is capped by the model's max output and by whatever room the input leaves.</td></tr>
+<tr><td>Modality</td><td>Text only, or also images, documents, audio, video</td><td>Only some models accept images or files. Check the model table and the function's own support.</td></tr>
+<tr><td>Cost</td><td>Credits per million tokens, set per model in the Service Consumption Table</td><td>Larger models cost more per token. Generative functions bill input and output tokens.</td></tr>
+<tr><td>Latency</td><td>Time to first token and total time</td><td>Smaller models are faster. Cross-region routing can add network time.</td></tr>
+</tbody></table></div>
+
+<h3>Model size tiers</h3>
+<ul>
+<li><b>Large</b> models: complex reasoning, coding, agentic work, very large documents. Highest quality, highest cost and latency.</li>
+<li><b>Medium</b> models: the balance point for most production workloads.</li>
+<li><b>Small</b> models: fast and cheap, good for high-volume classification, extraction and short summaries.</li>
+</ul>
+<p>Snowflake's guidance is to start with a large model to set a quality baseline, then test smaller models against it and keep the cheapest one that meets your bar. The Cortex AI Function Evaluation and Optimization feature (<code>AI_FUNCTION_EVALUATION</code>, <code>AI_FUNCTION_OPTIMIZATION</code>, and the AI Function Studio UI) automates this: it scores a custom AI function against a labelled <code>SNOWFLAKE.ML.DATASET</code> (about 50 to 200 rows recommended) and searches prompts and candidate models, reporting quality against cost.</p>
+<p>Model names, context sizes and regions change often. Check the "Models and regional availability" page, or run <code>SHOW CORTEX BASE MODELS</code> in your account, for the current list.</p>
+
+<h3>How context window size affects accuracy and cost</h3>
+<ul>
+<li><b>Cost scales with input.</b> You pay for every input token on every call. Stuffing a 200-page manual into each prompt multiplies cost per row. In multi-turn chat the full history is resent each turn, so cost grows with conversation length.</li>
+<li><b>More context is not always more accuracy.</b> Long prompts dilute the relevant facts, and models can miss details buried in the middle. A few well-chosen retrieved passages often beat the whole document.</li>
+<li><b>Too-long input fails, too-short output truncates.</b> Exceeding the window errors out. A low <code>max_tokens</code> (default 4,096 for <code>AI_COMPLETE</code>) truncates the answer.</li>
+<li><b>Aggregation without the limit.</b> <code>AI_AGG</code> and <code>AI_SUMMARIZE_AGG</code> are designed to work across many rows without hitting a single context window, so use them rather than concatenating rows into one huge prompt.</li>
+<li><b>Measure first.</b> <code>AI_COUNT_TOKENS</code> returns the token count for a given model or function and charges only compute, not tokens.</li>
+</ul>
+
+<pre><code>-- Check prompt size before a big batch run
+SELECT ticket_id,
+       AI_COUNT_TOKENS('ai_complete', 'claude-sonnet-5', body) AS tokens
+FROM support.tickets
+ORDER BY tokens DESC
+LIMIT 20;
+
+-- Small model, low temperature, capped output for a high-volume job
+SELECT ticket_id,
+       AI_COMPLETE(
+         model => 'llama3.3-70b',
+         prompt => 'Give a one-line summary of this ticket: ' || body,
+         model_parameters => {'temperature': 0, 'max_tokens': 60}
+       ) AS summary
+FROM support.tickets;</code></pre>
+
+<h3>Cost and compute basics that affect model choice</h3>
+<ul>
+<li>Generative functions bill input plus output tokens. Embedding functions bill input only. <code>AI_PARSE_DOCUMENT</code> bills per page.</li>
+<li>Some functions add their own hidden prompt text, so billed tokens exceed your text. <code>AI_CLASSIFY</code> counts labels and examples on every row.</li>
+<li>The warehouse runs while the query runs. Snowflake recommends no larger than MEDIUM for AI function queries: a bigger warehouse does not speed them up.</li>
+<li>For interactive, latency-sensitive calls, Snowflake points to the REST APIs; SQL functions are tuned for throughput on batches.</li>
+</ul>
+
+<div class="key"><b>Exam angles</b>High volume, simple task: smallest model that meets accuracy. Complex reasoning or very long input: large model with a big window. Input "too long": chunk and retrieve, or use <code>AI_AGG</code>, rather than buying a bigger window. Images in the input: a multimodal model. Do not upsize the warehouse to speed AI functions.</div>
+</div></section>
+
+<section class="band" id="customize"><div class="wrap">
+<h2>Prompting, RAG or fine-tuning</h2>
+<p>When a model's answers are not good enough, there are three levers. Each fixes a different problem.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Lever</th><th>Fixes</th><th>Cost and latency</th><th>Effort</th></tr></thead><tbody>
+<tr><td>Prompt engineering (instructions, examples, output schema, temperature)</td><td>Format, tone, task framing, consistency</td><td>No extra infrastructure; longer prompts add input tokens</td><td>Lowest; try first</td></tr>
+<tr><td>Retrieval-Augmented Generation (RAG)</td><td>Missing or changing knowledge: the model does not know your documents, or facts change often</td><td>Adds a search call and context tokens per request; index has serving and refresh cost</td><td>Medium: build a Cortex Search service</td></tr>
+<tr><td>Fine-tuning</td><td>Consistent specialized behaviour or style the base model cannot reach by prompting; lets a small model match a larger one on a narrow task</td><td>Training cost up front; then cheaper, faster inference on a smaller model with short prompts</td><td>Highest: needs labelled training pairs and retraining when the task changes</td></tr>
+</tbody></table></div>
+
+<h3>Decision rules</h3>
+<ul>
+<li>Answers must reflect current, private or frequently updated data, or must cite sources: <span class="hi">RAG</span>. Fine-tuning bakes knowledge in at training time and goes stale.</li>
+<li>The task is narrow and repetitive, a large model is accurate but too slow or too expensive, and you have a few hundred good examples: <span class="hi">fine-tune a smaller model</span>.</li>
+<li>The model is close but the format or framing is off: <span class="hi">prompt engineering</span> (and structured output with <code>response_format</code>).</li>
+<li>They combine: a fine-tuned model can still sit behind RAG.</li>
+</ul>
+
+<h3>Cortex Fine-tuning: how it works</h3>
+<p>Cortex Fine-tuning uses parameter-efficient fine-tuning (PEFT): it trains a small adapter on top of a base model instead of retraining all weights. You start a job with the <code>SNOWFLAKE.CORTEX.FINETUNE</code> function (or Snowsight, AI &amp; ML, AI Studio, Fine-tune). The job runs in the background, and the result is a model object in the Model Registry that you call by name with <code>AI_COMPLETE</code>.</p>
+<pre><code>-- Start a job: model name, base model, training query, optional validation query
+SELECT SNOWFLAKE.CORTEX.FINETUNE(
+  'CREATE',
+  'ml.models.ticket_router',
+  'llama3.1-8b',
+  'SELECT ticket_text AS prompt, team AS completion FROM ml.train.tickets_train',
+  'SELECT ticket_text AS prompt, team AS completion FROM ml.train.tickets_val'
+);                               -- returns a job ID
+
+SELECT SNOWFLAKE.CORTEX.FINETUNE('DESCRIBE', '&lt;job_id&gt;');  -- status, trained tokens
+SELECT SNOWFLAKE.CORTEX.FINETUNE('SHOW');                   -- jobs in the account
+SELECT SNOWFLAKE.CORTEX.FINETUNE('CANCEL', '&lt;job_id&gt;');
+
+-- Use the result
+SELECT AI_COMPLETE('ml.models.ticket_router', ticket_text) FROM support.new_tickets;</code></pre>
+
+<h3>Training data requirements</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Aspect</th><th>Requirement</th></tr></thead><tbody>
+<tr><td>Format</td><td>A query over a table or view that returns columns named exactly <code>prompt</code> and <code>completion</code> (alias with <code>AS</code>). Other columns are ignored.</td></tr>
+<tr><td>Quantity</td><td>Start with a few hundred examples. Many more can greatly lengthen training for little gain. Row limits depend on epochs: the effective limit is the one-epoch limit divided by the number of epochs (default 3).</td></tr>
+<tr><td>Quality</td><td>Each pair should show exactly the answer you want for that prompt. Inconsistent labels teach inconsistent behaviour.</td></tr>
+<tr><td>Length</td><td>Each pair must fit the base model's context; for the documented base model that is up to about 20K tokens of prompt and 4K of completion. Longer pairs are truncated, which hurts quality.</td></tr>
+<tr><td>Validation set</td><td>Optional. If given, validation loss is reported at the end of each epoch in <code>training_results.csv</code>.</td></tr>
+<tr><td>Synthetic data</td><td><code>AI_COMPLETE</code> with structured output can generate training pairs from a larger model (a form of distillation).</td></tr>
+</tbody></table></div>
+
+<p>Availability: training jobs run in AWS US West 2 (Oregon), AWS Europe Central 1 (Frankfurt) and Azure East US 2 (Virginia); inference on the result works in any region that supports the base model. Row limits for <code>llama3.1-8b</code>: 150K rows for one epoch, 50K at the default three epochs.</p>
+<p>Privileges: the <code>SNOWFLAKE.CORTEX_USER</code> database role (granted by ACCOUNTADMIN), USAGE on the data's database, and CREATE MODEL (or OWNERSHIP) on the target schema. Share the model by granting USAGE on it. Cost: training is billed on trained tokens (input tokens times epochs), inference on input and output tokens, plus storage. Track it in <code>SNOWFLAKE.ACCOUNT_USAGE.CORTEX_FINE_TUNING_USAGE_HISTORY</code>.</p>
+<p>Gotchas: fine-tuned models are not served through cross-region inference, so inference runs where the model lives (replicate the model to another supported region if needed). If the base model is retired, the fine-tuned model stops working too.</p>
+<div class="key"><b>Status note</b>The docs state that Cortex Fine-tuning is scheduled for deprecation in Q1 2027 and recommend Cortex Training (preview) for new work. Cortex Training is a serverless service for supervised fine-tuning and reinforcement learning on open-weight models, driven by a Python client, CLI or REST API, billed per second of GPU time in AI Credits (no minimum; queued jobs are not billed), available in commercial AWS regions, and requiring the USE CORTEX TRAINING account privilege plus CREATE EXPERIMENT on the schema. Cortex Fine-tuning itself is still GA until then. Exam questions may still describe <code>FINETUNE</code> and its prompt/completion format.</div>
+
+<h3>Prompting strategy for RAG accuracy</h3>
+<p>In RAG you retrieve passages (usually with Cortex Search) and pass them to the model with the question. Most RAG errors come from either poor retrieval or a prompt that lets the model wander. Prompt rules that improve accuracy:</p>
+<ul>
+<li><b>Ground explicitly.</b> Tell the model to answer only from the supplied context, and to say it does not know when the context lacks the answer.</li>
+<li><b>Delimit the context.</b> Wrap retrieved passages in clear markers and label each with a source ID, then ask the model to cite the IDs it used. This makes answers checkable.</li>
+<li><b>Send fewer, better chunks.</b> Retrieve the top few passages (chunks of about 512 tokens or less are recommended for Cortex Search) rather than whole documents. Use attribute filters to narrow scope.</li>
+<li><b>Keep it deterministic.</b> Use <code>temperature</code> 0 for factual answers.</li>
+<li><b>Constrain output.</b> Use <code>response_format</code> when the answer feeds a pipeline.</li>
+<li><b>Handle history.</b> In multi-turn chat, rewrite the latest question into a standalone query before searching, and trim old turns to control tokens.</li>
+</ul>
+<pre><code>SELECT AI_COMPLETE(
+  model => 'claude-sonnet-5',
+  prompt => 'You answer questions about company HR policy.
+Use ONLY the context between &lt;context&gt; tags. If the answer is not there,
+reply "I could not find this in the policy documents." Cite source ids in brackets.
+&lt;context&gt;' || :retrieved_chunks || '&lt;/context&gt;
+Question: ' || :question,
+  model_parameters => {'temperature': 0, 'max_tokens': 500}
+);</code></pre>
+<p>Measuring RAG quality (context relevance, groundedness, answer relevance) belongs to "Cost control and AI Observability"; chunking and embedding choices belong to "Cortex Search, RAG and document processing".</p>
+
+<div class="key"><b>Exam angles</b>Stale or private knowledge: RAG, not fine-tuning. Large model accurate but too slow or costly on a narrow task: fine-tune a small model. Training data must be <code>prompt</code>/<code>completion</code> columns; a few hundred quality examples is the starting point. Hallucinations in RAG: ground the prompt, cite sources, lower temperature, improve retrieval.</div>
+</div></section>
+
+<section class="band" id="cross-region"><div class="wrap">
+<h2>Cross-region inference</h2>
+<p>Not every model runs in every Snowflake region. Cross-region inference lets Snowflake process a request in another region when the model is not available (or has no capacity) in your account's home region. Most frontier models are reached this way.</p>
+
+<h3>The parameter</h3>
+<p><code>CORTEX_ENABLED_CROSS_REGION</code> is an account-level parameter. Only ACCOUNTADMIN can set it (not ORGADMIN, and not at user or session level).</p>
+<div class="tw"><table class="stack"><thead><tr><th>Value</th><th>Effect</th></tr></thead><tbody>
+<tr><td><code>DISABLED</code></td><td>Inference stays in the home region. Strictest residency; only models deployed in that region work.</td></tr>
+<tr><td>Regional: <code>AWS_US</code>, <code>AWS_EU</code>, <code>AWS_APJ</code>, <code>AWS_JP</code>, <code>AWS_AU</code>, <code>AWS_IN</code>, <code>AWS_KR</code>, <code>AWS_UK</code>, <code>AWS_CA</code>, <code>AZURE_US</code>, <code>AZURE_EU</code>, <code>GCP_US</code></td><td>Routing limited to that cloud and geography. Regional and cloud-specific values can be combined, comma-separated.</td></tr>
+<tr><td>Cloud-specific: <code>AWS_GLOBAL</code>, <code>AZURE_GLOBAL</code>, <code>GCP_GLOBAL</code></td><td>Any region on that one cloud.</td></tr>
+<tr><td><code>ANY_REGION</code></td><td>Any supported region on any cloud. Widest model choice and capacity.</td></tr>
+</tbody></table></div>
+<pre><code>USE ROLE ACCOUNTADMIN;
+-- EU data residency, still reach models in other EU regions
+ALTER ACCOUNT SET CORTEX_ENABLED_CROSS_REGION = 'AWS_EU';
+-- Check what is actually in effect
+SHOW PARAMETERS LIKE 'CORTEX_ENABLED_CROSS_REGION' IN ACCOUNT;</code></pre>
+<p>Defaults matter: according to the docs, organizations created after March 9, 2026 default to <code>ANY_REGION</code>, and other commercial accounts in supported regions inherit a same-cloud geography value. If you have residency rules, set the value explicitly and verify it with <code>SHOW PARAMETERS</code>.</p>
+
+<h3>Compliance and latency tradeoffs</h3>
+<div class="grid"><div>
+<h3>Data handling</h3>
+<ul>
+<li>Stored data stays in the home region.</li>
+<li>Prompts and responses travel to the processing region only for the duration of the request and are not persisted there.</li>
+<li>Same-cloud routing stays on the provider's private backbone.</li>
+<li>Cross-cloud routing crosses the public internet, protected by mutual TLS.</li>
+<li>Government regions keep traffic inside their compliance boundary (US Commercial Gov, FedRAMP High and DoD use <code>AWS_US</code>; <code>ANY_REGION</code> there still processes within the United States).</li>
+</ul>
+</div><div>
+<h3>Performance and cost</h3>
+<ul>
+<li>Latency can rise and varies with network conditions; test your workload.</li>
+<li>Credits are charged in the requesting region, at normal rates.</li>
+<li>No data egress charges.</li>
+<li>Broader settings (Cross Cloud, AWS Global, Azure Global) can raise REST API rate limits for some models.</li>
+<li>Fine-tuned models are not served cross-region (stated on the Fine-tuning page).</li>
+</ul>
+</div></div>
+
+<div class="key"><b>Exam angles</b>"Data must not be processed outside the EU": a regional EU value, not <code>ANY_REGION</code>; <code>DISABLED</code> only if processing must stay in the home region itself. "Model not available in our region": enable cross-region inference. "Data must not cross the public internet": avoid cross-cloud values. Only ACCOUNTADMIN sets it, at account level. No egress fee; billed in the requesting region.</div>
+</div></section>
+
+<section class="band" id="access-patterns"><div class="wrap">
+<h2>Access patterns and MCP</h2>
+<p>Each Cortex service can be called in a few ways. Questions test whether you know which surface suits an application, a test, or an end user.</p>
+
+<div class="tw"><table class="stack"><thead><tr><th>Service</th><th>Surface</th><th>Use it for</th></tr></thead><tbody>
+<tr><td rowspan="3">Cortex Search</td><td>REST API: <code>POST /api/v2/databases/{db}/schemas/{schema}/cortex-search-services/{name}:query</code></td><td>Production apps in any language. Low latency, responses up to 10 MB.</td></tr>
+<tr><td>Python SDK (<code>snowflake.core</code>, <code>Root(...).cortex_search_services[...].search()</code>)</td><td>Python apps and Streamlit. Same characteristics as REST.</td></tr>
+<tr><td>SQL: <code>SNOWFLAKE.CORTEX.SEARCH_PREVIEW</code></td><td>Testing and validation from a worksheet or notebook. Higher latency, string literals only (no batch over a table), 300 KB response cap.</td></tr>
+<tr><td rowspan="2">Cortex Analyst</td><td>REST API (message endpoint, stateless; send the full message history each turn)</td><td>Embedding text-to-SQL in your own app</td></tr>
+<tr><td>Snowsight</td><td>Authoring and testing semantic views, trying questions interactively</td></tr>
+<tr><td rowspan="2">Cortex Agents</td><td>REST API: <code>agent:run</code> (optionally <code>/versions/{version}:run</code>), with threads for conversation state; SQL <code>DATA_AGENT_RUN</code> also exists</td><td>Custom applications</td></tr>
+<tr><td>Snowflake CoWork</td><td>Business users chatting with published agents, no code</td></tr>
+<tr><td>Models directly</td><td>Cortex REST API (<code>/api/v2/cortex/v1/chat/completions</code> for all models, <code>/messages</code> for Claude) or Cortex AI Gateway</td><td>Low-latency inference from apps, SDKs and coding agents</td></tr>
+</tbody></table></div>
+
+<p>REST endpoints authenticate with a bearer token: a programmatic access token (PAT), key-pair JWT, or OAuth. Privileges follow the service: USAGE on the Search service (it runs with owner's rights, so callers see all indexed data), <code>CORTEX_USER</code> or the narrower <code>CORTEX_ANALYST_USER</code>, <code>CORTEX_AGENT_USER</code> and <code>CORTEX_REST_API_USER</code> database roles, plus privileges on the objects tools touch. The details belong to "Governance, access and AI safety".</p>
+<p>For new apps and coding agents, Snowflake recommends sending model requests through Cortex AI Gateway rather than straight to the REST API. Each account has one gateway named <code>SNOWFLAKE</code>; USAGE on it (granted to PUBLIC by default) allows requests, MONITOR allows reading usage and traces. The gateway does not widen model access; that still depends on Cortex roles and model grants.</p>
+
+<h3>Model Context Protocol (MCP)</h3>
+<p>MCP is an open protocol that lets an AI client discover a server's tools (<code>tools/list</code>) and call them (<code>tools/call</code>). Snowflake uses it in two directions.</p>
+<div class="grid"><div>
+<h3>Inbound: Snowflake-managed MCP server</h3>
+<p>Expose Snowflake to external agents and IDEs. You create an MCP server object whose YAML spec lists tools. Tool types: <code>CORTEX_AGENT_RUN</code>, <code>CORTEX_ANALYST_MESSAGE</code> (semantic view), <code>CORTEX_SEARCH_SERVICE_QUERY</code>, <code>SYSTEM_EXECUTE_SQL</code>, <code>CODING_AGENT</code>, and <code>GENERIC</code> (UDF or procedure). Every tool needs <code>name</code>, <code>type</code>, <code>title</code> and <code>description</code>; most also need <code>identifier</code>.</p>
+<pre><code>CREATE MCP SERVER sales_db.ai.sales_mcp
+  FROM SPECIFICATION $$
+  tools:
+    - name: "sales_agent"
+      type: "CORTEX_AGENT_RUN"
+      identifier: "sales_db.ai.sales_agent"
+      title: "Sales agent"
+      description: "Answers questions about sales"
+  $$;</code></pre>
+<ul>
+<li>Endpoint: <code>/api/v2/databases/{db}/schemas/{schema}/mcp-servers/{name}</code>.</li>
+<li>Auth: OAuth (recommended; Snowflake OAuth by default, or External OAuth such as Okta or Entra ID; dynamic client registration is not supported) or a PAT for scripts and services, ideally with a least-privileged role.</li>
+<li>USAGE on the server lets a client list and call tools, but each tool's object needs its own grant.</li>
+<li>Limits include 50 tools per server, 15-minute tool timeout, tools only (no MCP resources or prompts). No ALTER: use CREATE OR REPLACE and reapply grants. Not replicated by failover groups.</li>
+<li>Snowflake suggests exposing one governed agent rather than raw SQL, which could bypass the agent's guardrails.</li>
+</ul>
+</div><div>
+<h3>Outbound: MCP connectors</h3>
+<p>Let Cortex Agents and CoWork use tools in external systems (guided setup for Atlassian, GitHub, Glean, Linear, Salesforce; any MCP endpoint as a custom connector).</p>
+<pre><code>-- Pattern from the MCP Connectors page (Atlassian, dynamic client registration)
+CREATE API INTEGRATION jira_mcp_api_integration
+  API_PROVIDER = external_mcp
+  API_ALLOWED_PREFIXES = ('https://mcp.jira.atlassian.com')
+  API_USER_AUTHENTICATION = (
+    TYPE = OAUTH_DYNAMIC_CLIENT
+    OAUTH_RESOURCE_URL = 'https://mcp.atlassian.com/v1/mcp'
+  )
+  ENABLED = TRUE;
+
+CREATE EXTERNAL MCP SERVER atlassian_mcp_server
+  WITH DISPLAY_NAME = 'Atlassian (Jira &amp; Confluence)'
+  URL = 'https://mcp.atlassian.com/v1/mcp'
+  API_INTEGRATION = jira_mcp_api_integration;
+
+-- Then list the server in the agent spec, under mcp_servers
+-- (ALTER AGENT ... MODIFY LIVE VERSION SET SPECIFICATION, or the REST PUT on the agent)</code></pre>
+<ul>
+<li>Configuration: an API integration with <code>API_PROVIDER = external_mcp</code> holding OAuth settings (<code>TYPE = OAUTH_DYNAMIC_CLIENT</code> for dynamic client registration, or <code>TYPE = OAUTH2</code> with full client ID, secret, endpoints and scopes), an external MCP server object, then add it to the agent spec.</li>
+<li>Only OAuth is supported. Auth is per user; users authenticate with the third-party service (in CoWork) and re-authenticate when tokens expire. For <code>TYPE = OAUTH2</code>, set <code>OAUTH_REFRESH_TOKEN_VALIDITY</code> to a finite value (minimum 3600 seconds; the default 0 means the token never expires). This setting does not apply to dynamic client registration.</li>
+<li>Privileges: CREATE EXTERNAL MCP SERVER on the schema to create one; USAGE on both the MCP server and the API integration to connect and discover tools. By default only account admins hold these.</li>
+<li>Tool calls are traced in <code>SNOWFLAKE.LOCAL.AI_OBSERVABILITY_EVENTS</code> as part of the agent trace; full tool inputs and outputs may be redacted without the READ UNREDACTED AI OBSERVABILITY EVENTS TABLE privilege.</li>
+<li>Snowflake does not vet third-party servers; you do.</li>
+</ul>
+</div></div>
+<p>The SQL above follows the documented Atlassian example. The <code>API_ALLOWED_PREFIXES</code> and URLs differ per provider, so take them from the MCP Connectors page for the provider you connect.</p>
+<p>When to choose MCP: the tool or data lives in an external system that already offers an MCP server, or an outside AI client needs governed Snowflake access. When the logic is your own code over Snowflake data, a custom tool (UDF or stored procedure) is simpler.</p>
+
+<div class="key"><b>Exam angles</b>Production app querying Search: REST or Python SDK, never <code>SEARCH_PREVIEW</code>. Business users chatting with agents: CoWork. Claude Desktop or an IDE needs Snowflake data: Snowflake-managed MCP server. Agent must create Jira tickets: MCP connector (API integration + external MCP server + per-user OAuth). Access to the MCP server does not grant access to its tools.</div>
+</div></section>
+
+<section class="band" id="lifecycle"><div class="wrap">
+<h2>Managing the Cortex model lifecycle</h2>
+
+<h3>Lifecycle stages</h3>
+<p>Every Cortex base model has a lifecycle status. You read it with <code>SHOW CORTEX BASE MODELS</code>, which lists the models your current role is allowed to use (it is filtered by model grants; roles with MANAGE GRANTS, by default ACCOUNTADMIN and SECURITYADMIN, see all of them). Snowflake retires models in two stages, legacy and then end-of-life, and announces the dates for specific models in unbundled behavior change releases (for example "Cortex model deprecations for August 2026").</p>
+<div class="tw"><table class="stack"><thead><tr><th>Status</th><th>Meaning</th><th>Support implication</th></tr></thead><tbody>
+<tr><td><code>GA</code></td><td>Generally available</td><td>Supported and recommended for production. Snowflake gives at least 60 days' notice before deprecating a GA model (reasonable efforts).</td></tr>
+<tr><td><code>PUPR</code></td><td>Public preview</td><td>Any account can use it, with possible limits. Not for production; the 60-day notice target does not apply, so it may be deprecated with shorter notice.</td></tr>
+<tr><td><code>PRPR</code></td><td>Private preview</td><td>Only accounts Snowflake has enabled.</td></tr>
+<tr><td><code>LEGACY</code></td><td>Past its legacy date</td><td>Accounts that used it before the legacy date can keep using it until end of life. Accounts that never used it cannot start. Migrate now.</td></tr>
+<tr><td><code>EOL</code></td><td>End of life</td><td>No account can use it. Queries and API calls naming it fail.</td></tr>
+<tr><td><code>NULL</code></td><td>No stage assigned yet</td><td>Check the docs.</td></tr>
+</tbody></table></div>
+<pre><code>SHOW CORTEX BASE MODELS LIKE '%claude%' IN SCHEMA SNOWFLAKE.MODELS;
+
+-- Find models that are legacy or have an end-of-life date
+SHOW CORTEX BASE MODELS IN SCHEMA SNOWFLAKE.MODELS
+  -&gt;&gt; SELECT "name", "lifecycle_status", "legacy_date", "eol_date",
+             "cross_region_availability"
+      FROM $1
+      WHERE "lifecycle_status" IN ('LEGACY', 'EOL') OR "eol_date" IS NOT NULL;</code></pre>
+<p>Other useful columns: <code>in_region_availability</code> (regions that serve it without cross-region inference) and <code>cross_region_availability</code> (which <code>CORTEX_ENABLED_CROSS_REGION</code> values reach it). <code>legacy_date</code> and <code>eol_date</code> are free-form strings and may contain text such as "no sooner than", so do not parse them blindly. Always include <code>IN SCHEMA SNOWFLAKE.MODELS</code>; without it the command can return no rows when another database is current. No warehouse is needed.</p>
+<p>The <code>SNOWFLAKE.MODELS</code> schema refreshes daily; ACCOUNTADMIN can run <code>CALL SNOWFLAKE.MODELS.CORTEX_BASE_MODELS_REFRESH();</code> after Snowflake adds a model. Model access itself is granted through application roles such as <code>SNOWFLAKE."CORTEX-MODEL-ROLE-ALL"</code>; the older <code>CORTEX_MODELS_ALLOWLIST</code> parameter is deprecated (covered in "Governance, access and AI safety").</p>
+
+<h3>Pin a version or track the default</h3>
+<p>"Pinning" means naming an exact model or version so behaviour does not change under you. "Tracking" means letting Snowflake or your release process move you to newer versions automatically.</p>
+<p><b>How this section was built:</b> Snowflake does not publish one "pin versus track" policy for Cortex. The table below puts together facts from separate doc pages: the model deprecation notices (task-specific functions), the <code>AI_COMPLETE</code> reference, the Cortex Agents page (the <code>auto</code> orchestration model), Cortex Agent versioning, and the Model Registry. The "rules of thumb" paragraph after it is this guide's own advice, not Snowflake wording.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Where</th><th>Track</th><th>Pin</th></tr></thead><tbody>
+<tr><td>Task-specific AI functions (<code>AI_CLASSIFY</code>, <code>AI_FILTER</code>, <code>AI_AGG</code>...)</td><td>Always: they run on a "Snowflake managed model", and the model deprecation notices state that managed functions such as <code>AI_CLASSIFY</code>, <code>AI_FILTER</code> and <code>AI_AGG</code> are not impacted by those deprecations</td><td>Not possible; use <code>AI_COMPLETE</code> with a named model if you need control</td></tr>
+<tr><td><code>AI_COMPLETE</code> and REST inference</td><td>No automatic default: you always name a model</td><td>The named model is effectively pinned until its EOL, then calls fail</td></tr>
+<tr><td>Cortex Agent orchestration model</td><td><code>auto</code> (<code>models: orchestration: auto</code> in the spec): Cortex selects the highest-quality model available to the account, and quality improves as new models become available (Snowflake's recommendation)</td><td>Select a specific model for predictable behaviour and cost</td></tr>
+<tr><td>Cortex Agent object versions</td><td>Unless you set it explicitly, <code>DEFAULT</code> is the latest committed version, so if you never set <code>DEFAULT_VERSION</code>, each commit changes what unversioned callers get</td><td><code>ALTER AGENT ... SET DEFAULT_VERSION = 'VERSION$3'</code>, or call a specific version or alias</td></tr>
+<tr><td>Model Registry models (incl. your own)</td><td>Call the default version: <code>my_model!predict(...)</code></td><td>Call <code>MODEL(my_model, v2)!predict(...)</code>, or an alias set with <code>ALTER MODEL my_model VERSION v2 SET ALIAS = production</code> and called as <code>MODEL(my_model, production)!predict(...)</code></td></tr>
+</tbody></table></div>
+<p>Rules of thumb (guide advice): pin in regulated or validated production pipelines where output drift must be reviewed (and re-run your evaluation before moving the pin). Track the default for exploratory or user-facing assistants where newer quality matters more than byte-for-byte stability. Either way, a pinned model still reaches end of life, so pinning is not a way to avoid migration.</p>
+
+<pre><code>-- Agent: freeze a release and point users at it
+ALTER AGENT sales_agent COMMIT COMMENT = 'Release 2027-01';
+ALTER AGENT sales_agent SET DEFAULT_VERSION = LAST;
+ALTER AGENT sales_agent MODIFY VERSION VERSION$4 SET ALIAS = production;
+ALTER AGENT sales_agent ADD LIVE VERSION FROM LAST;   -- resume editing
+
+-- Model Registry: promote, keep rollback, then clean up
+ALTER MODEL ml.models.ticket_router SET DEFAULT_VERSION = v2;
+ALTER MODEL ml.models.ticket_router DROP VERSION v1;  -- cannot drop the default</code></pre>
+<p>Doc wording to note: the Model Registry guide writes <code>SET DEFAULT_VERSION</code>, while the DROP VERSION reference page writes <code>SET DEFAULT VERSION</code>; the guide's form is used above.</p>
+<p>Agent detail worth knowing: requests that name no version go to <code>DEFAULT</code> once a committed version beyond <code>VERSION$1</code> exists; otherwise they go to <code>LIVE</code>, so uncommitted edits are immediately visible in CoWork. Publishing in Snowsight commits and sets the default for you. You cannot drop the live version, the default version, or a version another version is based on. In the Model Registry, a model must always have a default version; to drop it, first set another default, and if there is only one version, drop the whole model.</p>
+
+<h3>Migration path for a deprecated model</h3>
+<div class="flow"><div><b>Step 1</b><span>Detect: watch release notes and <code>SHOW CORTEX BASE MODELS</code> for LEGACY or an <code>eol_date</code></span></div><i>→</i><div class="o"><b>Step 2</b><span>Inventory every SQL, task, REST call, agent spec and fine-tuned model that names it (search code and <code>CORTEX_AI_FUNCTIONS_USAGE_HISTORY</code> by model)</span></div><i>→</i><div><b>Step 3</b><span>Pick a GA replacement available in your region or cross-region setting, with enough context and the right modality</span></div><i>→</i><div class="o"><b>Step 4</b><span>Evaluate on a labelled set against the old model: quality, tokens, latency; adjust prompts</span></div><i>→</i><div><b>Step 5</b><span>Cut over behind a config value or alias, keep rollback, finish before EOL</span></div></div>
+<ul>
+<li>Do not hard-code model names across hundreds of queries; keep the model name in a config table, variable, or wrapper (a custom AI function), so one change migrates everything.</li>
+<li>Prompts tuned for one model may behave differently on another; re-test output format and length, especially with structured output.</li>
+<li>Fine-tuned models depend on their base model; when the base is retired, retrain on a supported base.</li>
+<li>Plan to the earliest announced EOL; open-weight models may have dates "no sooner than" a given time.</li>
+<li>Legacy access is per account: a new account (for example a new DR or dev account) that never used the model cannot start using it after the legacy date.</li>
+<li>Consider whether a task-specific function now covers the job; those are migrated by Snowflake.</li>
+</ul>
+<p>Old function names follow the same idea: <code>SNOWFLAKE.CORTEX.COMPLETE</code> is the legacy form of <code>AI_COMPLETE</code>, and its reference page says the legacy function will be deprecated by the end of 2026, so new code should use the <code>AI_*</code> names. Some legacy-to-AI migrations change output shape (for example <code>AI_CLASSIFY</code> returns a <code>labels</code> array), so they need code changes, not just renames.</p>
+
+<div class="key"><b>Exam angles</b>LEGACY means existing users continue until EOL, new users are blocked; EOL means all calls fail. <code>SHOW CORTEX BASE MODELS IN SCHEMA SNOWFLAKE.MODELS</code> shows the status. A pipeline breaking "suddenly" after a date: the named model hit EOL. Validated pipeline: pin and re-evaluate before moving. Agent default moves with every commit unless you set <code>DEFAULT_VERSION</code>. You cannot drop a default version.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>Each night a team must label and summarize about 60,000 new support tickets using Snowflake-hosted models. Should they build a Cortex Agent?</summary><p>No. This is a fixed task over many rows, so call AI functions (for example <code>AI_CLASSIFY</code> and <code>AI_SUMMARIZE</code> or <code>AI_COMPLETE</code>) directly in a SQL <code>SELECT</code> run by a task. An agent's planning loop adds tokens, latency and unpredictability with no benefit here.</p></details>
+<details><summary>Sales managers want to ask "what were bookings by region last quarter, and what did customers complain about in lost deals?" in one chat. What do you build?</summary><p>A Cortex Agent with two tools: Cortex Analyst over a semantic view for the bookings numbers, and Cortex Search over deal notes for the complaints. Publish it in Snowflake CoWork for the managers.</p></details>
+<details><summary>A chatbot must answer from an HR policy library that changes weekly and must cite the source paragraph. Fine-tune or RAG?</summary><p>RAG with Cortex Search. Knowledge that changes often and needs citations should be retrieved at query time; a fine-tuned model would bake in last month's policy and cannot point to sources.</p></details>
+<details><summary>A large model routes tickets to teams accurately but is too slow and expensive at volume. The team has 600 labelled examples. What do they do?</summary><p>Fine-tune a smaller model on the examples, supplied as a query returning <code>prompt</code> and <code>completion</code> columns. A few hundred consistent examples is the documented starting point, and the smaller tuned model gives lower latency and token cost. Note that new work is steered toward Cortex Training as Cortex Fine-tuning is scheduled for deprecation.</p></details>
+<details><summary>An EU company must keep AI processing inside the EU but needs a model that is not deployed in its home region. What setting?</summary><p>ACCOUNTADMIN sets <code>CORTEX_ENABLED_CROSS_REGION</code> to an EU regional value such as <code>AWS_EU</code>. <code>ANY_REGION</code> could route outside the EU, and <code>DISABLED</code> would block the model. Data is not stored in the processing region, and there are no egress fees.</p></details>
+<details><summary>A developer's production Streamlit app calls <code>SNOWFLAKE.CORTEX.SEARCH_PREVIEW</code> and is slow and hits response size errors. What should change?</summary><p>Use the Python SDK (<code>snowflake.core</code>) or the REST query endpoint. <code>SEARCH_PREVIEW</code> is meant for testing, has higher latency and a 300 KB response cap, while the API surfaces allow up to 10 MB with lower latency.</p></details>
+<details><summary>A Cortex Agent must create and update Jira tickets. What configuration is required?</summary><p>An MCP connector: an API integration with <code>API_PROVIDER = external_mcp</code> and OAuth settings, an external MCP server object pointing at Jira's MCP URL, and the server added to the agent. Users authenticate with their own OAuth, and their roles need USAGE on both the server and the integration.</p></details>
+<details><summary>A pipeline calling <code>AI_COMPLETE</code> with a named model started failing for every row on a specific date, with no code change. What is the likely cause and fix?</summary><p>The model reached end of life, so all calls naming it fail. Check <code>SHOW CORTEX BASE MODELS IN SCHEMA SNOWFLAKE.MODELS</code>, choose a GA replacement, evaluate it, and update the model name (ideally kept in one config place). This should have been done during the legacy period.</p></details>
+<details><summary>A new dev account tries a model that the production account still uses daily, and gets an access error. Why?</summary><p>The model is in LEGACY status. Legacy access applies only to accounts that used the model before the legacy date; the new account never did, so it cannot start. Move both accounts to a supported model.</p></details>
+<details><summary>After each agent commit, CoWork users see behaviour changes the compliance team has not reviewed. How do you stop this?</summary><p>Set <code>DEFAULT_VERSION</code> to a reviewed version (or route through an alias such as production) instead of letting <code>DEFAULT</code> follow the latest commit. Move the default only after review; consider pinning the orchestration model rather than <code>auto</code> if model changes also need review.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/guides-overview-ai-features">Snowflake AI and ML</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql">Snowflake Cortex AI Functions (including LLM functions)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_complete">AI_COMPLETE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_complete-single-string">AI_COMPLETE (single string)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-regional-availability">Models and regional availability for Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/model-availability">Model availability for Snowflake Cortex AI</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-cost">Cost considerations for Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-function-studio">Cortex AI Function Evaluation and Optimization</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-finetuning">Fine-tuning (Snowflake Cortex)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-training">Cortex Training</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cross-region-inference">Cross-region inference</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-overview">Cortex Search</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/query-cortex-search-service">Query a Cortex Search Service</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst">Cortex Analyst</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents">Cortex Agents</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-versioning">Cortex Agent versioning</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork">Overview of Snowflake CoWork</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-rest-api">Cortex REST API</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-ai-gateway">Cortex AI Gateway</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp-connectors">MCP Connectors</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp">Snowflake-managed MCP server</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/governance-and-availability/model-access-control">Model access control</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/show-cortex-base-models">SHOW CORTEX BASE MODELS</a></li>
+<li><a href="https://docs.snowflake.com/release-notes/bcr-bundles/un-bundled/bcr-august-model-deprecations">Cortex model deprecations for August 2026</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-ml/model-registry/model-management">Managing models with the Snowflake Model Registry</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/alter-model-drop-version">ALTER MODEL ... DROP VERSION</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-mcp-server">CREATE MCP SERVER</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/complete-snowflake-cortex">COMPLETE (SNOWFLAKE.CORTEX), legacy</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-migrate-legacy-functions">Migrate legacy SNOWFLAKE.CORTEX functions to AI Functions</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-gen-ai/">← Guide overview</a></div><div><a class="back" href="/certifications/snowflake/snowpro-gen-ai/ai-functions/">2. Cortex AI functions in production →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

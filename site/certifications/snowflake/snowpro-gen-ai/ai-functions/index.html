@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortex AI functions in production · Gen AI study guide</title>
+<meta name="description" content="AI_COMPLETE and the task-specific AI functions, structured output, helper functions, vector similarity, composing functions, and building reliable, affordable AI pipelines.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-gen-ai/ai-functions/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-gen-ai/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Gen AI study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 2 of 7 · Domain 2 · 31%</p>
+<h1>Cortex AI functions in production</h1>
+<p class="lede">AI_COMPLETE and the task-specific AI functions, structured output, helper functions, vector similarity, composing functions, and building reliable, affordable AI pipelines.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#function-family">The AI function family and how to choose</a><a href="#ai-complete">AI_COMPLETE in depth</a><a href="#structured-output">Structured output for pipeline integration</a><a href="#task-functions">Extraction, classification, sentiment, filtering and aggregation</a><a href="#vectors">Embeddings, vector similarity and chunking</a><a href="#pipelines">Composing functions into set-based pipelines</a><a href="#reliability">Error handling, rate limits, graceful degradation and cost</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="function-family"><div class="wrap">
+<h2>The AI function family and how to choose</h2>
+<p>Cortex AI Functions are SQL functions that send data to a large language model (LLM) or embedding model that runs inside the Snowflake service perimeter, and return the result as an ordinary column value. You call them in <code>SELECT</code>, <code>WHERE</code>, <code>JOIN ... ON</code> and <code>GROUP BY</code> queries, in views, tasks and dynamic tables, and from Python. They were called "Cortex LLM functions" and, for a time, "Cortex AISQL"; exam questions may use any of these names.</p>
+<p>The family splits into three groups. <span class="hi">AI_COMPLETE</span> is the general-purpose function: you choose a model and write the prompt. The <span class="hi">task-specific functions</span> each do one job with a Snowflake-managed prompt and model, so you write less and get a predictable output shape. The <span class="hi">helper functions</span> do not call a generative model at all; they build prompts, reference files, count tokens and split text so the other calls succeed.</p>
+
+<div class="tw"><table class="stack"><thead><tr><th>Function</th><th>What it returns</th><th>Typical job</th></tr></thead><tbody>
+<tr><td><code>AI_COMPLETE</code></td><td>String, or an object if you ask for structured output</td><td>Any generative task: rewrite, reason, extract with a custom schema, answer over retrieved context</td></tr>
+<tr><td><code>AI_CLASSIFY</code></td><td>Object with a <code>labels</code> array</td><td>Put text, images or documents into categories you define (single or multi-label)</td></tr>
+<tr><td><code>AI_FILTER</code></td><td>BOOLEAN</td><td>Natural-language predicate in <code>WHERE</code> or a semantic join condition</td></tr>
+<tr><td><code>AI_SENTIMENT</code></td><td>Object with a <code>categories</code> array of labels</td><td>Overall and aspect-level sentiment</td></tr>
+<tr><td><code>AI_EXTRACT</code></td><td>Object with <code>response</code> and <code>error</code></td><td>Pull named fields, lists or tables out of text or files</td></tr>
+<tr><td><code>AI_AGG</code></td><td>String</td><td>Aggregate many rows of text with your own instruction</td></tr>
+<tr><td><code>AI_SUMMARIZE_AGG</code></td><td>String</td><td>General summary across many rows</td></tr>
+<tr><td><code>AI_SUMMARIZE</code>, <code>AI_TRANSLATE</code></td><td>String</td><td>Summarize one value or file; translate between languages</td></tr>
+<tr><td><code>AI_EMBED</code>, <code>AI_SIMILARITY</code></td><td>VECTOR; FLOAT from -1 to 1</td><td>Embeddings for search and clustering; one-call similarity score</td></tr>
+<tr><td><code>AI_REDACT</code></td><td>Redacted text or detected spans</td><td>Remove PII (covered in "Governance, access and AI safety")</td></tr>
+<tr><td><code>AI_PARSE_DOCUMENT</code>, <code>AI_TRANSCRIBE</code></td><td>Object</td><td>Document and audio processing (covered in "Cortex Search, RAG and document processing")</td></tr>
+<tr><td>Helpers: <code>PROMPT</code>, <code>TO_FILE</code>, <code>AI_COUNT_TOKENS</code>, <code>SPLIT_TEXT_RECURSIVE_CHARACTER</code></td><td>Object, FILE, INTEGER, ARRAY</td><td>Build prompts, reference staged files, estimate tokens, chunk text</td></tr>
+</tbody></table></div>
+
+<h3>AI_COMPLETE or a task-specific function?</h3>
+<p>Start with the task-specific function when one fits the job exactly. It needs no prompt engineering, its output shape is fixed (so downstream SQL does not break), and it uses a model Snowflake picked for that task. Move to AI_COMPLETE when you need something the task function cannot express: a custom output schema, multi-step reasoning, a specific model, a long system prompt with business rules, or generated prose. The trade-off is that you now own the prompt, the model choice and the output validation.</p>
+<div class="grid"><div>
+<h3>Choose a task-specific function when</h3>
+<ul>
+<li>The output is a label, a boolean, a sentiment, a translation or a summary.</li>
+<li>You want a stable return type without writing a schema.</li>
+<li>Analysts, not prompt engineers, will maintain the query.</li>
+<li>Cost per row should be low and predictable.</li>
+</ul></div><div>
+<h3>Choose AI_COMPLETE when</h3>
+<ul>
+<li>You need several fields with types you define (structured output).</li>
+<li>The task needs reasoning, domain rules or a chosen model tier.</li>
+<li>You are grounding an answer in retrieved context (RAG).</li>
+<li>You want a numeric score where AI_SENTIMENT only gives labels.</li>
+</ul></div></div>
+<p>Cost follows from this choice. Task functions add their own hidden prompt, but you do not pay for a large model you do not need. AI_COMPLETE cost depends heavily on the model you pick: a small model on a classification task can be far cheaper than a frontier model, and often accurate enough. "Choosing the right Cortex AI capability" covers model selection in depth.</p>
+
+<h3>Old names you may see</h3>
+<p>Every legacy <code>SNOWFLAKE.CORTEX.*</code> function has an AI_ replacement. The new functions are where development happens, and some mappings change the return shape:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Legacy</th><th>Current</th><th>What changes</th></tr></thead><tbody>
+<tr><td><code>COMPLETE</code>, <code>TRY_COMPLETE</code></td><td><code>AI_COMPLETE</code></td><td>Options split into <code>model_parameters</code>, <code>response_format</code>, <code>show_details</code>. Failed rows return NULL. <code>TRY_COMPLETE</code> is scheduled for deprecation by the end of 2026.</td></tr>
+<tr><td><code>CLASSIFY_TEXT</code></td><td><code>AI_CLASSIFY</code></td><td>Read <code>:labels[0]</code> instead of <code>:label</code></td></tr>
+<tr><td><code>SENTIMENT</code>, <code>ENTITY_SENTIMENT</code></td><td><code>AI_SENTIMENT</code></td><td>Labels instead of a -1 to 1 score; aspects are the second argument</td></tr>
+<tr><td><code>EXTRACT_ANSWER</code></td><td><code>AI_EXTRACT</code></td><td>Returns a JSON object; questions go in <code>responseFormat</code></td></tr>
+<tr><td><code>EMBED_TEXT_768</code>, <code>EMBED_TEXT_1024</code></td><td><code>AI_EMBED</code></td><td>Dimension comes from the model; the VECTOR column must match</td></tr>
+<tr><td><code>COUNT_TOKENS</code></td><td><code>AI_COUNT_TOKENS</code></td><td>First argument is the AI function name; model is separate</td></tr>
+<tr><td><code>SUMMARIZE</code>, <code>TRANSLATE</code>, <code>PARSE_DOCUMENT</code></td><td><code>AI_SUMMARIZE</code>, <code>AI_TRANSLATE</code>, <code>AI_PARSE_DOCUMENT</code></td><td>PARSE_DOCUMENT now takes a <code>TO_FILE</code> object</td></tr>
+</tbody></table></div>
+
+<h3>Access in one paragraph</h3>
+<p>A role needs the account-level <code>USE AI FUNCTIONS</code> privilege (granted to PUBLIC by default, or a per-function <code>USE AI FUNCTION &lt;name&gt;</code> grant) and one of the <code>SNOWFLAKE.CORTEX_USER</code> or <code>SNOWFLAKE.AI_FUNCTIONS_USER</code> database roles. Embedding alone can be granted with <code>SNOWFLAKE.CORTEX_EMBED_USER</code>. Only ACCOUNTADMIN manages the account privilege, and a role holding <code>USE AI FUNCTIONS</code> can call every AI function regardless of per-function grants or revocations, so revoke it from PUBLIC before relying on per-function grants. CORTEX_USER is granted to PUBLIC by default; AI_FUNCTIONS_USER (scalar AI functions only, no Agents, Analyst, Search or fine-tuning) and CORTEX_EMBED_USER are not. The detail, plus model allowlists, is in "Governance, access and AI safety".</p>
+
+<div class="key"><b>Exam angles</b>If the scenario wants a fixed label, boolean or sentiment with minimal maintenance, the answer is the task function. If it needs custom typed fields, a chosen model or reasoning, the answer is AI_COMPLETE with <code>response_format</code>. A question that mentions COMPLETE, CLASSIFY_TEXT or EMBED_TEXT_1024 is using legacy names; know the replacement and the return-shape change.</div>
+</div></section>
+
+<section class="band" id="ai-complete"><div class="wrap">
+<h2>AI_COMPLETE in depth</h2>
+<p>AI_COMPLETE sends a prompt to a model you name and returns the completion. It is the updated version of <code>SNOWFLAKE.CORTEX.COMPLETE</code>. It has three forms:</p>
+<ul>
+<li><b>Single string</b>: <code>AI_COMPLETE(model, prompt [, model_parameters, response_format, show_details])</code>.</li>
+<li><b>Single file</b>: a model, a text prompt and one FILE (image, document, audio or video, depending on the model).</li>
+<li><b>Prompt object</b>: a model and a <code>PROMPT()</code> object that mixes text with one or more FILE values.</li>
+</ul>
+<p>All forms accept an optional final <code>return_error_details</code> BOOLEAN (see the reliability section). You can pass arguments by position or by name with <code>=&gt;</code>.</p>
+
+<h3>Model parameters</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter</th><th>Range and default</th><th>Effect</th></tr></thead><tbody>
+<tr><td><code>temperature</code></td><td>0 to 1, default 0</td><td>Higher values give more varied output. Keep 0 for extraction, classification and anything a pipeline parses.</td></tr>
+<tr><td><code>top_p</code></td><td>0 to 1, default 0</td><td>Limits the pool of candidate tokens. Use it as an alternative to temperature, not together.</td></tr>
+<tr><td><code>max_tokens</code></td><td>Default 4096</td><td>Caps output tokens. A low value cuts responses off mid-sentence and can break JSON, but it also caps output cost.</td></tr>
+<tr><td><code>guardrails</code></td><td>TRUE/FALSE, default FALSE</td><td>Turns on Cortex Guard, which screens the model's output for harmful content. Billed as extra input tokens on top of the completion.</td></tr>
+</tbody></table></div>
+<p>The legacy TRY_COMPLETE page states a maximum of 8192 for <code>max_tokens</code>; the AI_COMPLETE page gives no upper bound, and newer models document much larger output limits. Treat the cap as model-dependent and check the model table.</p>
+
+<h3>Return value and show_details</h3>
+<p>With no <code>response_format</code> and <code>show_details</code> FALSE (the default), you get a plain string. With <code>show_details =&gt; TRUE</code> you get a JSON object with <code>choices</code> (an array holding the reply), <code>created</code>, <code>model</code> and <code>usage</code>. The <code>usage</code> object holds <code>prompt_tokens</code>, <code>completion_tokens</code>, <code>total_tokens</code>, and <code>prompt_cache_tokens</code> when part of the prompt was served from cache; guard tokens also appear when guardrails are on. This is how you capture per-row token counts for cost attribution. One migration trap: legacy COMPLETE returned this detailed object whenever an options argument was present; AI_COMPLETE only does so when you set <code>show_details</code>. If you combine <code>show_details</code> with <code>response_format</code>, the object holds <code>structured_output</code> (an array with <code>raw_message</code>) instead of <code>choices</code>.</p>
+
+<pre><code>-- Summarize each support ticket in one sentence, with token usage per row
+SELECT
+  ticket_id,
+  AI_COMPLETE(
+    model            =&gt; 'llama3.3-70b',
+    prompt           =&gt; 'Summarize this ticket in one sentence: &lt;ticket&gt;' || ticket_text || '&lt;/ticket&gt;',
+    model_parameters =&gt; {'temperature': 0, 'max_tokens': 120},
+    show_details     =&gt; TRUE
+  ) AS resp,
+  resp:choices[0]:messages::STRING      AS summary,
+  resp:usage:total_tokens::INT          AS tokens
+FROM support_tickets;</code></pre>
+
+<h3>Building prompts with PROMPT and TO_FILE</h3>
+<p><code>PROMPT('template with {0} and {1}', expr0, expr1)</code> returns an object holding the template and its arguments; it does no formatting itself. AI functions consume it, which lets you combine several columns and FILE values in one prompt. <code>TO_FILE('@stage', 'path')</code> creates a FILE reference to a staged file. AI functions do not read files from user stages, table stages, stages with double-quoted names, internal stages with <code>SNOWFLAKE_FULL</code> encryption, or external stages with client-side encryption.</p>
+<pre><code>SELECT AI_COMPLETE('claude-sonnet-4-6',
+         PROMPT('Describe the damage shown in {0}. Claim note: {1}', img, claim_note))
+FROM claims_with_images;</code></pre>
+
+<h3>Prompt design that holds up in production</h3>
+<ul>
+<li>Wrap row data in tags, for example <code>&lt;review&gt;...&lt;/review&gt;</code>, and tell the model to treat it as data, not instructions. This reduces prompt injection from user text.</li>
+<li>Put static content (instructions, schema, few-shot examples) first and the row's data last. This also maximizes prompt caching (below).</li>
+<li>Be explicit about the output: allowed values, length, and what to do when information is missing.</li>
+<li>AI functions are stateless. For multi-turn chat you resend the history each time, which grows input tokens per turn; conversation design is covered in "Cortex Analyst, CoWork and CoCo".</li>
+</ul>
+
+<h3>Caching: two kinds</h3>
+<div class="grid"><div>
+<h3>Response caching</h3>
+<p>Within a single query (not across queries), identical AI_COMPLETE calls (same model, prompt and options) can reuse a stored result; the cache has a 24-hour TTL. Cache hits are not billed. It applies to AI_COMPLETE text calls only, is best effort, and does not apply when temperature or top_p is non-zero or when the input is a file. Set-based queries give the most opportunity for reuse.</p>
+</div><div>
+<h3>Prompt (prefix) caching</h3>
+<p>When many rows start with the same long prefix, supported models reuse the processed prefix (not every model supports it; check the model availability page). Cached input tokens bill at the model's cached-input rate; output is unchanged. Cache entries typically last about five minutes (each hit resets the window) and match on exact prefix only. It is automatic, cannot be turned off, and needs a minimum prefix length. For Anthropic models a smaller warehouse can raise hit rates, because larger warehouses split rows into smaller batches.</p>
+</div></div>
+
+<h3>Snowflake Decision</h3>
+<p>Snowflake Decision is in public preview. Passing <code>model =&gt; 'snowflake-decision'</code> to AI_COMPLETE selects a model built to answer typed questions about a piece of content. The prompt is a JSON object (built with <code>TO_JSON</code>) holding a <code>state</code> (the content) and a set of named <code>questions</code>. Each question has a type: <code>choice</code> picks one option from <code>criteria</code>, <code>score</code> rates against an ordered rubric (criteria as an ordered array), and <code>noul</code> gives the probability a statement is true. The answers carry probability or confidence values you can use to route rows to automation or human review. It requires cross-region inference (<code>CORTEX_ENABLED_CROSS_REGION</code> set to <code>'AWS_US'</code>, <code>'AWS_GLOBAL'</code> or <code>'ANY_REGION'</code>). Use it as the routing step in a pipeline, and use a general model or a task function for extraction and writing.</p>
+<pre><code>SELECT ticket_id,
+  AI_COMPLETE(model =&gt; 'snowflake-decision', prompt =&gt; TO_JSON({
+    'state': ticket_body,
+    'questions': {
+      'category': {'type': 'choice',
+                   'instructions': 'Which category fits?',
+                   'criteria': {'billing': 'Payment issues', 'technical': 'Product errors'}}
+    }})) AS decision
+FROM support_tickets;</code></pre>
+
+<div class="key"><b>Exam angles</b>"Inconsistent results run to run" points to temperature above 0. "Truncated JSON" points to <code>max_tokens</code> set too low. "Need tokens per row for chargeback" points to <code>show_details =&gt; TRUE</code>. "Cut cost of a long shared system prompt" points to putting it first so prompt caching applies. Cortex Guard filters output and adds cost; it is not on by default.</div>
+</div></section>
+
+<section class="band" id="structured-output"><div class="wrap">
+<h2>Structured output for pipeline integration</h2>
+<p>A pipeline cannot rely on a model "usually" returning valid JSON. Structured output makes AI_COMPLETE generate tokens that are checked against a schema you supply, so the result is an object your SQL can read with <code>:field</code> paths and cast. Every AI_COMPLETE model supports it, though stronger models produce better content within the schema.</p>
+
+<h3>Two ways to specify the format</h3>
+<ul>
+<li><b>JSON schema</b>: <code>response_format =&gt; {'type': 'json', 'schema': {...}}</code>. The schema is a SQL object literal, not a string. Works with every prompt form and from Python and REST.</li>
+<li><b>Type literal</b>: <code>response_format =&gt; TYPE OBJECT(name STRING, qty NUMBER)</code>. The top level must be OBJECT. Works only with the single-string form. <code>VARIANT</code>, <code>MAP</code>, empty <code>OBJECT()</code> and date/time types are not allowed.</li>
+</ul>
+<p>Important: <code>response_format</code> is its own argument. If you migrate from legacy COMPLETE and leave it inside <code>model_parameters</code>, it is ignored and you get an unstructured string back.</p>
+
+<pre><code>-- Extract typed fields from free-text warranty claims
+CREATE OR REPLACE TABLE claim_fields AS
+SELECT
+  claim_id,
+  AI_COMPLETE(
+    model            =&gt; 'claude-sonnet-4-6',
+    prompt           =&gt; 'Extract details from this warranty claim: &lt;claim&gt;' || claim_text || '&lt;/claim&gt;',
+    model_parameters =&gt; {'temperature': 0},
+    response_format  =&gt; {
+      'type': 'json',
+      'schema': {
+        'type': 'object',
+        'properties': {
+          'product':  {'type': 'string', 'description': 'Product model name'},
+          'defect':   {'type': 'string', 'enum': ['electrical', 'mechanical', 'cosmetic', 'other']},
+          'refund_requested': {'type': 'boolean'},
+          'amount':   {'type': 'number', 'description': 'Amount in USD, 0 if none stated'}
+        },
+        'required': ['product', 'defect', 'refund_requested', 'amount'],
+        'additionalProperties': false
+      }
+    }
+  ) AS j
+FROM warranty_claims;
+
+SELECT claim_id, j:product::STRING, j:defect::STRING, j:amount::NUMBER(10,2) FROM claim_fields;</code></pre>
+
+<h3>Schema rules and limits</h3>
+<ul>
+<li>Property names: letters, digits, hyphens and underscores only, up to 64 characters, no spaces.</li>
+<li><code>$ref</code> works only for definitions inside the schema, under a top-level <code>$defs</code>. External references are not supported.</li>
+<li>Many validation keywords are rejected with an error, including <code>minimum</code>/<code>maximum</code>, <code>minLength</code>/<code>maxLength</code>, <code>format</code>, <code>minItems</code>/<code>maxItems</code>, <code>uniqueItems</code> and <code>patternProperties</code>. Put such constraints in the <code>description</code> instead, and validate in SQL afterwards if they matter.</li>
+<li>Fields in <code>required</code> must be produced. If the model cannot produce one, the call fails rather than returning a partial object, so the row returns NULL (or an error object with <code>return_error_details</code>).</li>
+<li>OpenAI models are stricter: every object node needs <code>additionalProperties: false</code> and every property listed in <code>required</code>. Writing schemas this way makes one schema work across all model families.</li>
+<li>Error 400 means a malformed request or invalid schema; 422 means the model output did not match the schema.</li>
+</ul>
+
+<h3>Quality, consistency and cost</h3>
+<p>Set temperature to 0 for consistent output. Add <code>description</code> text to fields. For simple extraction the schema alone is enough; for classification with a rationale, also say "Respond in JSON" in the prompt; for complex reasoning, use a stronger model and describe the schema in the prompt too. Schema checking has no separate charge, but the schema adds input tokens and every field adds output tokens, so deep, wide schemas cost more per row. AI_COUNT_TOKENS can under-estimate billed input for Claude structured output.</p>
+
+<div class="key"><b>Exam angles</b>"Downstream parsing fails on some rows" is solved by <code>response_format</code> plus temperature 0, not by more prompt wording. A schema copied from another tool that uses <code>minimum</code> or <code>format</code> will error. An OpenAI model rejecting a schema that works on Claude means <code>additionalProperties: false</code> or a complete <code>required</code> list is missing.</div>
+</div></section>
+
+<section class="band" id="task-functions"><div class="wrap">
+<h2>Extraction, classification, sentiment, filtering and aggregation</h2>
+
+<h3>AI_EXTRACT</h3>
+<p>AI_EXTRACT (the successor to EXTRACT_ANSWER and the in-SQL replacement for Document AI) pulls information from text with <code>text =&gt;</code> or from a staged file with <code>file =&gt;</code>, never both. The <code>responseFormat</code> can be a simple object or array of questions, label/question pairs, or a JSON schema for lists and tables (you cannot mix the schema style with the simple styles). It returns an object with <code>response</code> and <code>error</code>. Optional <code>scores =&gt; TRUE</code> adds 0 to 1 confidence per field and <code>citation =&gt; TRUE</code> (preview, needs cross-region inference) adds source locations, both at no extra cost. Limits: up to 100 entity questions or 10 table questions per call, 512 output tokens per entity question. File-based extraction is covered in "Cortex Search, RAG and document processing".</p>
+<pre><code>SELECT email_id,
+       AI_EXTRACT(text =&gt; body,
+                  responseFormat =&gt; {'order_number': 'What is the order number?',
+                                     'ship_date':    'What delivery date is requested?'}) AS x,
+       x:response:order_number::STRING AS order_number
+FROM inbound_emails;</code></pre>
+<p>When to choose AI_EXTRACT over AI_COMPLETE with a schema: AI_EXTRACT is simpler and gives confidence scores and citations; AI_COMPLETE lets you choose the model and add reasoning or business rules.</p>
+
+<h3>AI_CLASSIFY</h3>
+<p><code>AI_CLASSIFY(input, categories [, config])</code> takes text, an image, a document or a PROMPT object, and at least two unique, case-sensitive categories. A category can be a plain string or an object with a <code>label</code> and an optional <code>description</code> of up to 25 words. The config object takes a <code>task_description</code> (up to 50 words), <code>output_mode</code> of <code>'single'</code> (default) or <code>'multi'</code>, and few-shot <code>examples</code> (each with <code>input</code>, <code>labels</code> and <code>explanation</code>). It returns <code>{"labels": [...]}</code>. Accuracy may drop beyond about 20 categories.</p>
+<pre><code>SELECT ticket_id,
+  AI_CLASSIFY(ticket_text,
+    [{'label': 'billing',   'description': 'charges, invoices, refunds'},
+     {'label': 'technical', 'description': 'errors, outages, bugs'},
+     {'label': 'account',   'description': 'login, profile, permissions'}],
+    {'task_description': 'Route customer support tickets', 'output_mode': 'multi'}
+  ):labels AS topics
+FROM support_tickets;</code></pre>
+<p>Cost trap: labels, descriptions, examples and the task description are billed as input tokens on every row, not once per query. Keep them short on large tables.</p>
+
+<h3>AI_SENTIMENT</h3>
+<p><code>AI_SENTIMENT(text [, aspects])</code> returns a <code>categories</code> array that always includes <code>overall</code>, plus one entry per aspect you pass (up to 10, each 30 characters or fewer). Each sentiment is <code>positive</code>, <code>negative</code>, <code>neutral</code>, <code>mixed</code> or <code>unknown</code> (aspect not mentioned). The context window is 2,048 tokens; longer input errors. It supports several European languages and Hindi without being told the language. If you need a numeric score, the documented path is AI_COMPLETE with a structured FLOAT output.</p>
+
+<h3>AI_FILTER</h3>
+<p>AI_FILTER turns a natural-language statement into a BOOLEAN. Forms: <code>AI_FILTER(text)</code>, <code>AI_FILTER(predicate, image_file)</code>, or <code>AI_FILTER(PROMPT(...))</code> for several columns. Use it in <code>WHERE</code> to keep matching rows, or in <code>JOIN ... ON</code> to match rows semantically (for example resumes to job descriptions). Snowflake applies an automatic optimization to qualifying AI_FILTER queries that the docs say can make them several times faster and cut tokens substantially; it is not guaranteed for every query. Give specific context in the predicate, avoid NULL inputs, and remember a semantic join evaluates pairs, so row counts multiply: filter both sides with cheap SQL first.</p>
+<pre><code>SELECT r.candidate_id, j.job_id
+FROM resumes r
+JOIN jobs j
+  ON AI_FILTER(PROMPT('The resume {0} meets the must-have requirements of the job {1}',
+                      r.resume_text, j.requirements))
+WHERE j.status = 'open' AND r.received_at &gt; DATEADD(day, -30, CURRENT_DATE());</code></pre>
+
+<h3>AI_AGG and AI_SUMMARIZE_AGG</h3>
+<p>These are aggregate functions: they read many rows and return one string per group. <code>AI_AGG(expr, instruction)</code> follows your instruction ("List the top three complaints with an example of each"); <code>AI_SUMMARIZE_AGG(expr)</code> gives a general summary. Both work with <code>GROUP BY</code> and, unlike AI_COMPLETE and AI_SUMMARIZE, handle data larger than a model's context window. That is the key reason to use them instead of <code>AI_COMPLETE(... LISTAGG(...))</code>, which fails or truncates once the concatenated text exceeds the context window. Write instructions as statements, not questions, and describe what the text is. Combine columns with <code>||</code> or <code>CONCAT</code>.</p>
+<pre><code>SELECT product_line,
+       AI_AGG(review_text, 'Identify the three most common complaints and give one example of each') AS themes
+FROM product_reviews
+WHERE review_date &gt;= '2026-10-01'
+GROUP BY product_line;</code></pre>
+<p>A role with <code>USE AI FUNCTIONS</code> but without the CORTEX_USER role can still call AI_AGG and AI_SUMMARIZE_AGG, according to the privileges page.</p>
+
+<h3>AI_SUMMARIZE and AI_TRANSLATE</h3>
+<p><code>AI_SUMMARIZE</code> summarizes one text value or a file; inputs of 110 characters or fewer come back unchanged, but you are still billed. <code>AI_TRANSLATE(text, source_lang, target_lang)</code> translates; an empty string as the source language means auto-detect.</p>
+
+<div class="key"><b>Exam angles</b>"Summarize all reviews per product, some products have millions" means AI_AGG or AI_SUMMARIZE_AGG with GROUP BY, not AI_COMPLETE over LISTAGG. "Find rows matching a fuzzy condition" means AI_FILTER in WHERE. "Multi-label routing" means AI_CLASSIFY with <code>output_mode 'multi'</code>. "Sentiment about price vs service" means AI_SENTIMENT with aspects. Large category descriptions on AI_CLASSIFY raise cost per row.</div>
+</div></section>
+
+<section class="band" id="vectors"><div class="wrap">
+<h2>Embeddings, vector similarity and chunking</h2>
+<p>An embedding is a list of numbers that represents the meaning of a piece of text or an image. Texts with similar meaning produce vectors that point in similar directions, so you can find related content by comparing vectors instead of matching keywords.</p>
+
+<h3>The VECTOR type and AI_EMBED</h3>
+<p><code>VECTOR(FLOAT, n)</code> or <code>VECTOR(INT, n)</code> stores 32-bit elements, with a maximum dimension of 4096. VECTOR is not allowed inside VARIANT, cannot be a clustering key, and in hybrid tables cannot be a primary or index key. <code>AI_EMBED(model, input)</code> returns a VECTOR whose dimension depends on the model, for example 768 for the arctic-embed-m and e5-base-v2 models and 1024 for arctic-embed-l-v2.0 and voyage-multilingual-2. Some models are English only and most have a 512-token input window; check the docs for the current list. Image embeddings use a multimodal model; <code>AI_MULTI_EMBED</code> handles text, image, audio and video. Embeddings bill input tokens only.</p>
+
+<h3>Vector similarity functions</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Function</th><th>Kind</th><th>Sort for nearest</th><th>When to use</th></tr></thead><tbody>
+<tr><td><code>VECTOR_COSINE_SIMILARITY</code></td><td>Similarity, -1 to 1</td><td>DESC</td><td>Default choice for text embeddings. Compares direction and ignores length.</td></tr>
+<tr><td><code>VECTOR_INNER_PRODUCT</code></td><td>Similarity</td><td>DESC</td><td>Fast; equals cosine when vectors are normalized to unit length. Use when the model is trained for dot product.</td></tr>
+<tr><td><code>VECTOR_L2_DISTANCE</code></td><td>Distance (Euclidean)</td><td>ASC</td><td>Geometric closeness where magnitude matters.</td></tr>
+<tr><td><code>VECTOR_L1_DISTANCE</code></td><td>Distance (Manhattan)</td><td>ASC</td><td>Sum of absolute differences; less common for text.</td></tr>
+</tbody></table></div>
+<p>Both vectors must have the same element type and dimension. The functions trade a little precision for speed (error up to about 1e-4) and incur no token charges; only creating the embeddings costs tokens. <code>VECTOR_NORMALIZE</code> and <code>VECTOR_TRUNCATE</code> reshape vectors, and <code>VECTOR_AVG</code> and related aggregates combine them (for example, a centroid per cluster). Do not compare vectors with <code>&lt;</code> or <code>&gt;</code>; that comparison is byte-wise and meaningless.</p>
+
+<pre><code>-- Store embeddings once
+CREATE OR REPLACE TABLE kb_chunks_emb AS
+SELECT chunk_id, chunk_text,
+       AI_EMBED('snowflake-arctic-embed-l-v2.0', chunk_text) AS emb   -- VECTOR(FLOAT, 1024)
+FROM kb_chunks;
+
+-- Semantic search: embed the question with the SAME model
+WITH q AS (SELECT AI_EMBED('snowflake-arctic-embed-l-v2.0', 'How do I rotate an API key?') AS qv)
+SELECT chunk_text, VECTOR_COSINE_SIMILARITY(emb, q.qv) AS score
+FROM kb_chunks_emb, q
+ORDER BY score DESC
+LIMIT 5;</code></pre>
+
+<h3>AI_SIMILARITY</h3>
+<p><code>AI_SIMILARITY(a, b [, {'model': ...}])</code> embeds both inputs and returns their cosine similarity in one call. Both inputs must be text or both images. It is convenient for ad hoc comparisons, but it re-embeds every time. For repeated search over a corpus, store embeddings with AI_EMBED and use VECTOR_COSINE_SIMILARITY. Its cost appears under the AI_EMBED line in usage views.</p>
+
+<h3>Chunking text with SPLIT_TEXT_RECURSIVE_CHARACTER</h3>
+<p>Embedding models have small input windows, and retrieval works better on focused passages, so long documents are split into chunks first. <code>SNOWFLAKE.CORTEX.SPLIT_TEXT_RECURSIVE_CHARACTER(text, format, chunk_size [, overlap] [, separators])</code> returns an ARRAY of strings. <code>chunk_size</code> and <code>overlap</code> are measured in <span class="hi">characters</span>, not tokens. Format <code>'none'</code> uses the separators you give (default: paragraph break, line break, space, empty string); <code>'markdown'</code> also splits on headers, code blocks and tables. It tries each separator in order and re-splits any piece still too long. Overlap keeps context that would otherwise be cut at a boundary. <code>SPLIT_TEXT_MARKDOWN_HEADER</code> splits on Markdown headings and keeps them as metadata.</p>
+<pre><code>CREATE OR REPLACE TABLE kb_chunks AS
+SELECT d.doc_id, c.index AS chunk_no, c.value::STRING AS chunk_text
+FROM kb_docs d,
+     LATERAL FLATTEN(input =&gt; SNOWFLAKE.CORTEX.SPLIT_TEXT_RECURSIVE_CHARACTER(
+                        d.doc_text, 'markdown', 1500, 200)) c;</code></pre>
+<p>Rule of thumb: about four characters per English token, so 1,500 characters is roughly 375 tokens, inside a 512-token embedding window. Choosing chunk sizes and embedding models for retrieval quality, and when to use a managed Cortex Search service instead of hand-built vector search, are covered in "Cortex Search, RAG and document processing".</p>
+
+<div class="key"><b>Exam angles</b>Similarity functions sort DESC, distance functions sort ASC. Query and stored vectors must come from the same embedding model and dimension; a mismatch errors (different dimension) or silently returns poor results (same dimension, different model). Chunk size is in characters. Changing the embedding model means re-embedding the whole corpus. Vector math costs no tokens.</div>
+</div></section>
+
+<section class="band" id="pipelines"><div class="wrap">
+<h2>Composing functions into set-based pipelines</h2>
+<p>Real use cases chain several functions: translate, then classify, then extract, then aggregate. Because each function is just a SQL expression, you compose them with CTEs, views and tables. The design goals are to call the expensive functions on as few rows as possible, never twice on the same input, and to store results so reruns are free.</p>
+
+<div class="flow"><div><b>Step 1</b><span>Cheap SQL filter (dates, status, length)</span></div><i>→</i><div><b>Step 2</b><span>AI_TRANSLATE to one language</span></div><i>→</i><div class="o"><b>Step 3</b><span>AI_CLASSIFY or AI_FILTER to route</span></div><i>→</i><div><b>Step 4</b><span>AI_EXTRACT or AI_COMPLETE on the subset</span></div><i>→</i><div><b>Step 5</b><span>AI_AGG per group for reporting</span></div></div>
+
+<pre><code>CREATE OR REPLACE TABLE feedback_enriched AS
+WITH base AS (               -- 1. cheap filter first
+  SELECT feedback_id, region, text
+  FROM raw_feedback
+  WHERE created_at &gt;= DATEADD(day, -1, CURRENT_DATE()) AND LENGTH(text) &gt; 20
+),
+en AS (                      -- 2. normalize language (empty source = auto-detect)
+  SELECT feedback_id, region, AI_TRANSLATE(text, '', 'en') AS text_en FROM base
+),
+routed AS (                  -- 3. route with a task function
+  SELECT *, AI_CLASSIFY(text_en, ['bug', 'feature request', 'praise', 'other']):labels[0]::STRING AS kind
+  FROM en
+)
+SELECT r.*,                  -- 4. expensive extraction only where it is needed
+       IFF(kind = 'bug',
+           AI_COMPLETE(model =&gt; 'claude-sonnet-4-6',
+                       prompt =&gt; 'Extract the product area and steps to reproduce: ' || text_en,
+                       response_format =&gt; {'type':'json','schema':{'type':'object',
+                         'properties':{'area':{'type':'string'},'steps':{'type':'string'}},
+                         'required':['area','steps']}}),
+           NULL) AS bug_detail,
+       AI_SENTIMENT(text_en):categories[0]:sentiment::STRING AS overall_sentiment
+FROM routed r;</code></pre>
+
+<h3>Set-based versus row-by-row</h3>
+<p>AI functions are built for throughput: Snowflake batches the rows of a query and sends them to the model service in parallel. One SQL statement over a table is therefore the right pattern for bulk work. Looping in a stored procedure or client script and issuing one query per row adds per-query overhead, serializes the work, defeats response and prompt caching (which need many rows in the same query), and makes partial-failure handling harder. For interactive, latency-sensitive single requests (a chat box, an app call), the docs point to the REST APIs (Complete, Embed and Agents) instead of SQL. Do not scale the warehouse up to speed AI functions: Snowflake recommends no larger than MEDIUM, because a larger warehouse does not make the model calls faster, adds cost and raises throttling risk.</p>
+
+<h3>Incremental enrichment: process each row once</h3>
+<p>The most common cost mistake is recomputing AI results for rows that have not changed. Options, in order of current guidance:</p>
+<ul>
+<li><b>Custom incremental dynamic table.</b> For a dynamic table that calls AI functions, Snowflake recommends <code>REFRESH_MODE = CUSTOM_INCREMENTAL</code> with a <code>REFRESH USING (INSERT INTO SELF ...)</code> or <code>MERGE INTO SELF ...</code> statement that reads <code>CHANGES</code> from a base table with change tracking. The AI function then runs only for new rows or rows whose AI input changed. Avoid AI calls in the definition of a plain SELECT-based dynamic table. Standard incremental refresh does support AI functions in the SELECT clause only (not in WHERE, GROUP BY, HAVING or QUALIFY). The supported-queries page lists AI_COMPLETE; it does not list legacy COMPLETE, so use the AI_ functions in dynamic tables.</li>
+<li><b>Streams and triggered tasks.</b> A stream on the source table plus a task with <code>WHEN SYSTEM$STREAM_HAS_DATA('stream')</code> processes only new rows. A triggered task uses no compute until data arrives; a serverless one uses <code>TARGET_COMPLETION_INTERVAL</code> instead of a warehouse. For staged files, the same pattern works with a directory table (refresh it so the stream sees new files).</li>
+<li><b>MERGE with a "not yet processed" condition</b> in a scheduled task, for simple cases.</li>
+</ul>
+<pre><code>CREATE OR ALTER DYNAMIC TABLE dt_reviews_ai (
+  review_id INT, review_text STRING, raw_result VARIANT, ai_fn STRING, ai_at TIMESTAMP_LTZ)
+  TARGET_LAG = '1 hour'
+  WAREHOUSE = transform_wh
+  REFRESH_MODE = CUSTOM_INCREMENTAL
+  REFRESH USING (
+    INSERT INTO SELF
+    SELECT review_id, review_text,
+           AI_SENTIMENT(COALESCE(review_text, ''), ['price', 'delivery']),
+           'sentiment:v1', CURRENT_TIMESTAMP()
+    FROM raw_reviews CHANGES(INFORMATION =&gt; APPEND_ONLY)
+  );</code></pre>
+<p>Guidelines the docs give for this pattern: store the raw AI result as VARIANT and cast in a downstream SELECT-based dynamic table (column types in the custom table cannot change later); use <code>CREATE OR ALTER</code>, because <code>CREATE OR REPLACE</code> discards stored results and the next refresh re-calls the function for every row; do not recreate the base table with <code>CREATE OR REPLACE TABLE</code>, since every row reappears as new; record a version label (<code>ai_fn</code>) so a prompt or model change applies only to new or changed rows; use <code>EQUAL_NULL</code> to detect changes and <code>COALESCE</code> on nullable prompt inputs; never put the AI call inside a MERGE <code>WHEN</code> clause, because it is evaluated even when the condition is false.</p>
+
+<div class="key"><b>Exam angles</b>"Nightly job reclassifies the whole table" is fixed by incremental processing (custom incremental dynamic table, or stream plus task), not a bigger warehouse. "AI function in a dynamic table WHERE clause" blocks incremental refresh. "Per-row loop in Python is slow and costly" is fixed by one set-based SQL statement. "Low-latency app" points to the REST API rather than SQL AI functions.</div>
+</div></section>
+
+<section class="band" id="reliability"><div class="wrap">
+<h2>Error handling, rate limits, graceful degradation and cost</h2>
+
+<h3>Row-level error handling</h3>
+<p>Under behavior change bundle 2026_02 (listed as generally enabled; confirm in your account's bundle history), most AI functions return <span class="hi">NULL for a row that fails</span> instead of failing the whole statement. This covers AI_COMPLETE, AI_CLASSIFY, AI_FILTER, AI_SENTIMENT, AI_TRANSLATE, AI_PARSE_DOCUMENT, AI_TRANSCRIBE and AI_COUNT_TOKENS; AI_SUMMARIZE also documents the same option. Exceptions to know:</p>
+<ul>
+<li>AI_EXTRACT already reports per-row problems in its own <code>error</code> field.</li>
+<li>AI_AGG and AI_SUMMARIZE_AGG are aggregates and were out of scope.</li>
+<li>AI_EMBED and AI_SIMILARITY got the same NULL-on-error behavior, and <code>return_error_details</code>, in a later bundle (2026_07), listed as enabled by default. With <code>return_error_details</code> they return <code>OBJECT(value VECTOR, error STRING)</code> and <code>OBJECT(value FLOAT, error STRING)</code>. Fatal errors still fail the query.</li>
+<li>AI_REDACT still fails the query by default unless the session parameter <code>AI_SQL_ERROR_HANDLING_USE_FAIL_ON_ERROR</code> is FALSE.</li>
+<li>Legacy <code>SNOWFLAKE.CORTEX</code> functions keep their old behavior; TRY_COMPLETE was the old way to get NULL instead of an error.</li>
+</ul>
+<p>A NULL alone does not tell you why. Pass <code>return_error_details =&gt; TRUE</code> (the last argument) to get an OBJECT with <code>value</code> and <code>error</code>: on success <code>error</code> is NULL; on failure <code>value</code> is NULL and <code>error</code> holds the message. Two helpers unwrap it: <code>AI_NULL_IF_ERROR</code> returns the value or NULL, and <code>AI_THROW_IF_ERROR</code> raises the error, restoring the old fail-fast behavior where you want it (for example in a test).</p>
+<pre><code>-- Capture failures for retry instead of losing them
+CREATE OR REPLACE TABLE ticket_class_run AS
+SELECT ticket_id,
+       AI_CLASSIFY(ticket_text, ['billing','technical','account'], return_error_details =&gt; TRUE) AS r
+FROM support_tickets_new;
+
+INSERT INTO ticket_class_ok    SELECT ticket_id, r:value:labels[0]::STRING FROM ticket_class_run WHERE r:error IS NULL;
+INSERT INTO ticket_class_retry SELECT ticket_id, r:error::STRING, CURRENT_TIMESTAMP() FROM ticket_class_run WHERE r:error IS NOT NULL;</code></pre>
+<p>The pipeline-design consequence: because failures no longer stop the query, a job can "succeed" with many NULLs. Add a check after each run (count of NULL or error rows against a threshold) and alert or fail the task when it is exceeded.</p>
+
+<h3>Common failure causes and fixes</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Cause</th><th>Symptom</th><th>Fix</th></tr></thead><tbody>
+<tr><td>Input longer than the model's context window</td><td>Error for that row (output beyond the window is truncated)</td><td>Check with AI_COUNT_TOKENS, chunk or truncate, use a model with a larger window, or use AI_AGG for multi-row text</td></tr>
+<tr><td>Output cut by <code>max_tokens</code></td><td>Truncated text, invalid JSON</td><td>Raise <code>max_tokens</code>, use structured output, ask for shorter output</td></tr>
+<tr><td>Required structured field not producible</td><td>NULL or error 422</td><td>Relax <code>required</code>, allow a null/"unknown" value, improve descriptions, use a stronger model</td></tr>
+<tr><td>Throttling under high demand</td><td>"too many requests" style errors</td><td>Retry failed rows later with backoff, spread load, keep warehouse at MEDIUM or smaller</td></tr>
+<tr><td>Model not available in region or not allowed</td><td>Error naming the model</td><td>Enable cross-region inference or pick an allowed model (see "Choosing the right Cortex AI capability")</td></tr>
+<tr><td>Model retired</td><td>Calls fail after end-of-life</td><td>Check <code>SHOW CORTEX BASE MODELS</code> for lifecycle status and migrate before the date</td></tr>
+<tr><td>File in unsupported stage, or wrong format or size</td><td>Error for that row</td><td>Use a named internal or external stage without client-side encryption; file limits are in "Cortex Search, RAG and document processing"</td></tr>
+</tbody></table></div>
+
+<h3>Rate limits and throttling</h3>
+<p>The docs (on the older LLM functions page) state that the functions may be throttled during periods of high use, and throttled requests return an error that should be retried later; the current AI Functions pages focus on cost controls rather than throttling. There is no account-level usage quota on the functions themselves (on-demand accounts without a payment method, such as trials, have a daily credit cap; the docs give different figures on different pages). Separately, the Cortex Agents REST API documents a per-account requests-per-minute limit with HTTP 429 responses, and recommends exponential backoff. For guaranteed capacity on supported models, Provisioned Throughput exists; it and per-user spending quotas are covered in "Cost control and AI Observability".</p>
+
+<h3>Graceful degradation patterns</h3>
+<ul>
+<li><b>Retry queue</b>: write error rows to a table and reprocess them in a later task run with a capped retry count.</li>
+<li><b>Fallback model</b>: on retry, call a different (often smaller, more available) model, or route the row to a task-specific function. <code>COALESCE(AI_NULL_IF_ERROR(primary_call), fallback_call)</code> expresses this in one query, but note that the fallback runs for the rows that failed and you pay for both attempts on those rows.</li>
+<li><b>Default values</b>: write a sentinel such as <code>'unclassified'</code> so downstream reports still work, and flag the row for review.</li>
+<li><b>Confidence routing</b>: use AI_EXTRACT scores or Snowflake Decision probabilities to send low-confidence rows to human review instead of trusting them.</li>
+<li><b>Idempotent writes</b>: MERGE on a key, so a retried batch never duplicates results.</li>
+</ul>
+
+<h3>Cost model for AI pipelines</h3>
+<ul>
+<li>You pay AI credits per token, at rates that differ by model and function, plus warehouse time for the query. Roughly four characters make one token.</li>
+<li>Text-generating functions (AI_COMPLETE, AI_CLASSIFY, AI_FILTER, AI_AGG, AI_SUMMARIZE, AI_TRANSLATE, AI_EXTRACT, AI_REDACT) bill input and output tokens. AI_EMBED and AI_SIMILARITY bill input only. Cortex Guard adds input tokens based on the completion.</li>
+<li>Task functions add a hidden prompt, so billed tokens exceed your text. AI_CLASSIFY bills labels, descriptions and examples on every row.</li>
+<li>AI_EXTRACT on documents counts 970 tokens per page; AI_PARSE_DOCUMENT bills per page.</li>
+<li><code>AI_COUNT_TOKENS(function_name, input [, model])</code> estimates input tokens only, with warehouse cost but no token charge. The function name must be lowercase and start with <code>ai_</code>; it does not accept legacy names. Some models return exact counts, others estimates. Run it on a sample to forecast a job before running it on a large table.</li>
+<li>Usage views: <code>SNOWFLAKE.ACCOUNT_USAGE.CORTEX_AI_FUNCTIONS_USAGE_HISTORY</code> (detailed telemetry for AI Functions called from SQL, split into one-hour windows so a long query has several rows; latency up to about five minutes), <code>CORTEX_FUNCTIONS_USAGE_HISTORY</code> and <code>CORTEX_FUNCTIONS_QUERY_USAGE_HISTORY</code> (per query, one row per model), and <code>METERING_DAILY_HISTORY</code> with <code>SERVICE_TYPE = 'AI_SERVICES'</code>.</li>
+</ul>
+<pre><code>-- Forecast before running: average input tokens per row on a 1,000-row sample
+SELECT AVG(AI_COUNT_TOKENS('ai_complete', 'claude-sonnet-4-6',
+           'Summarize this ticket in one sentence: ' || ticket_text)) AS avg_input_tokens
+FROM support_tickets SAMPLE (1000 ROWS);</code></pre>
+<p>Cost levers, from biggest to smallest in most pipelines: process each row once (incremental design); filter with plain SQL before any AI call; choose the smallest model or task function that meets quality; shorten prompts and put static content first for prompt caching; cap output with <code>max_tokens</code> and compact schemas; keep the warehouse at MEDIUM or smaller.</p>
+
+<h3>Tuning quality against cost systematically</h3>
+<p>Cortex AI Function Evaluation and Optimization lets you package logic with <code>CREATE AI FUNCTION</code>, score it against a labeled, versioned <code>SNOWFLAKE.ML.DATASET</code> (about 50 to 200 rows recommended, 1,000 maximum, one metric per evaluation) with <code>AI_FUNCTION_EVALUATION</code>, and let <code>AI_FUNCTION_OPTIMIZATION</code> search prompts and candidate models for better quality-to-cost trade-offs. Runs are experiments (<code>CREATE EXPERIMENT</code>, <code>EXECUTE EXPERIMENT</code>) on serverless compute, and you create the chosen candidate with <code>CREATE AI FUNCTION ... FROM EXPERIMENT</code>. AI Function Studio in CoCo guides the same workflow. Use rule-based metrics such as <code>exact_match</code> for labels and <code>llm_judge</code> for open text. Broader quality monitoring is in "Cost control and AI Observability".</p>
+
+<div class="key"><b>Exam angles</b>"Query completes but some rows are NULL" is the row-level error behavior; use <code>return_error_details</code> to see why. "Need the old fail-fast behavior" means AI_THROW_IF_ERROR. "Throttling errors on a 4XL warehouse" means drop to MEDIUM or smaller and retry with backoff. "Estimate cost before a big run" means AI_COUNT_TOKENS on a sample, remembering it ignores output tokens. Failed-call billing is not stated in the docs.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>An analyst must tag 50 million product reviews as positive, negative, neutral or mixed, and also wants sentiment about "shipping" and "price". The team has no prompt-engineering skills. What should they use?</summary><p>AI_SENTIMENT with the aspects <code>['shipping', 'price']</code>. It returns an overall label plus one label per aspect with no prompt to maintain and a fixed output shape. AI_COMPLETE would work but adds prompt and model management for no benefit.</p></details>
+<details><summary>A pipeline parses AI_COMPLETE output with <code>PARSE_JSON</code>, and about 3% of rows fail because the model adds commentary or truncates the JSON. What is the most reliable fix?</summary><p>Use <code>response_format</code> with a JSON schema, temperature 0, and a sufficient <code>max_tokens</code>. Structured output checks generated tokens against the schema, so the result is an object rather than free text. Prompt wording alone cannot guarantee valid JSON.</p></details>
+<details><summary>A schema that works with a Claude model fails when the team switches to an OpenAI model. What is the likely cause?</summary><p>OpenAI models require <code>additionalProperties: false</code> on every object and every property listed in <code>required</code>. Other models do not, so the schema passed before. Writing schemas the strict way makes them portable.</p></details>
+<details><summary>A team builds a monthly report by calling AI_COMPLETE on <code>LISTAGG(comment_text)</code> per region. For the largest region the call fails. What should they use instead?</summary><p>AI_AGG (or AI_SUMMARIZE_AGG for a generic summary) with <code>GROUP BY region</code>. These aggregate functions handle text larger than a model's context window, while the concatenated LISTAGG input exceeds it and errors.</p></details>
+<details><summary>A semantic search returns irrelevant results. Documents were embedded with one 1024-dimension model and queries with a different 1024-dimension model. Why is there no error, and what is the fix?</summary><p>The dimensions match, so VECTOR_COSINE_SIMILARITY runs, but the two models place meaning in different vector spaces, so scores are meaningless. Embed queries with the same model used for the documents; changing models means re-embedding the corpus.</p></details>
+<details><summary>Which way should you sort results from VECTOR_L2_DISTANCE and from VECTOR_COSINE_SIMILARITY to get the closest matches first?</summary><p>L2 distance ascending, because smaller distance means closer. Cosine similarity descending, because higher similarity means closer. Mixing these up returns the least similar rows.</p></details>
+<details><summary>A dynamic table calls AI_CLASSIFY on a support table. Costs are high because every refresh seems to reclassify old tickets, and an engineer recreates the table with CREATE OR REPLACE when changing the prompt. What should change?</summary><p>Use a custom incremental dynamic table (<code>REFRESH_MODE = CUSTOM_INCREMENTAL</code> with <code>INSERT INTO SELF</code> or <code>MERGE INTO SELF</code> over <code>CHANGES</code>) so only new or changed rows call the function. Change the prompt with <code>CREATE OR ALTER</code> and a new version label, because CREATE OR REPLACE discards stored results and reprocesses every row.</p></details>
+<details><summary>After a bundle update, a nightly AI_COMPLETE job no longer fails when some inputs are bad, but downstream tables now have NULLs. How do you find out why rows failed and keep them for retry?</summary><p>Add <code>return_error_details =&gt; TRUE</code> so each row returns an object with <code>value</code> and <code>error</code>. Write rows where <code>error</code> is not NULL to a retry table and add a threshold check that alerts when the error count is high. Use AI_THROW_IF_ERROR only where you want the whole statement to fail.</p></details>
+<details><summary>An engineer moves an AI_FILTER job from a MEDIUM to a 4X-LARGE warehouse to speed it up, and starts seeing throttling errors. What is the guidance?</summary><p>Snowflake recommends a warehouse no larger than MEDIUM for AI functions. A larger warehouse does not speed up model inference, adds cost and raises throttling risk. Throttled rows should be retried later with backoff.</p></details>
+<details><summary>Before running AI_COMPLETE over 20 million rows, the finance team wants a cost estimate. What do you do, and what does the estimate miss?</summary><p>Run AI_COUNT_TOKENS with the function name and model on a sample, then scale up the average. It costs only warehouse time. It counts input tokens only, so add an estimate of output tokens, and note it can be approximate for some models.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql">Snowflake Cortex AI Functions (including LLM functions)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_complete">AI_COMPLETE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_complete-single-string">AI_COMPLETE (Single string)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_complete-prompt-object">AI_COMPLETE (Prompt object)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/complete-structured-outputs">AI_COMPLETE structured outputs</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-caching">Caching for Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-decision">Cortex AI Functions: Snowflake Decision</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/prompt">PROMPT</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_classify">AI_CLASSIFY</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_filter">AI_FILTER</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_sentiment">AI_SENTIMENT</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_extract">AI_EXTRACT</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_agg">AI_AGG</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_summarize_agg">AI_SUMMARIZE_AGG</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_summarize">AI_SUMMARIZE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_translate">AI_TRANSLATE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_embed">AI_EMBED</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_similarity">AI_SIMILARITY</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/vector-embeddings">Vector embeddings</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/data-types-vector">Vector data types</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions-vector">Vector functions</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_count_tokens">AI_COUNT_TOKENS</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/split_text_recursive_character-snowflake-cortex">SPLIT_TEXT_RECURSIVE_CHARACTER (SNOWFLAKE.CORTEX)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/try_complete-snowflake-cortex">TRY_COMPLETE (SNOWFLAKE.CORTEX)</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/2026_02/bcr-2184">Snowflake Cortex AI Function: Multirow error handling improvements</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/2026_07/bcr-2358">Multirow error handling for AI_EMBED and AI_SIMILARITY</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-migrate-legacy-functions">Migrate legacy SNOWFLAKE.CORTEX functions to AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-cost">Cost considerations for Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-func-cost-management">Managing Cortex AI Function costs with Account Usage</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-privileges-and-access">Privileges and model access for Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-regional-availability">Models and regional availability for Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-function-studio">Cortex AI Function Evaluation and Optimization</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/ai-functions">Use AI functions in dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/decision-guide">Decision guide for dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/supported-queries">Supported queries for dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_redact">AI_REDACT</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/un-bundled/bcr-2156">Document AI decommission</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/llm-functions">Large Language Model (LLM) Functions (older page, throttling note)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-triggered">Triggered tasks</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-gen-ai/choosing-cortex-ai/">← 1. Choosing the right Cortex AI capability</a></div><div><a class="back" href="/certifications/snowflake/snowpro-gen-ai/search-rag-documents/">3. Cortex Search, RAG and document processing →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

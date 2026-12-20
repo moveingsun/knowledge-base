@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortex Search, RAG and document processing · Gen AI study guide</title>
+<meta name="description" content="Building Cortex Search services, chunking and embeddings, retrieval quality and hallucination control, multimodal content, and AI_PARSE_DOCUMENT and AI_EXTRACT pipelines.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-gen-ai/search-rag-documents/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-gen-ai/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Gen AI study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 3 of 7 · Domain 2 · 31%</p>
+<h1>Cortex Search, RAG and document processing</h1>
+<p class="lede">Building Cortex Search services, chunking and embeddings, retrieval quality and hallucination control, multimodal content, and AI_PARSE_DOCUMENT and AI_EXTRACT pipelines.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#cortex-search-services">RAG and Cortex Search services</a><a href="#chunking-embeddings">Chunking and embedding models</a><a href="#querying-retrieval">Querying Cortex Search and tuning retrieval</a><a href="#hallucination-control">Retrieval validation and hallucination control</a><a href="#multimodal">Multimodal content: images, audio and video</a><a href="#document-functions">AI_PARSE_DOCUMENT and AI_EXTRACT</a><a href="#document-pipelines">Automated document pipelines and troubleshooting</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="cortex-search-services"><div class="wrap">
+<h2>RAG and Cortex Search services</h2>
+<p>Retrieval-augmented generation (RAG) means you fetch relevant passages from your own data first, then give them to a large language model (LLM) inside the prompt so it answers from those passages instead of from memory. RAG is the usual answer when the facts change often, are private, or must be cited. The chapter "Choosing the right Cortex AI capability" covers when to pick RAG over fine-tuning or plain prompting. This chapter covers how to build it.</p>
+<div class="flow"><div><b>Step 1</b><span>Stage and parse documents</span></div><i>→</i><div><b>Step 2</b><span>Chunk the text</span></div><i>→</i><div><b>Step 3</b><span>Index chunks in Cortex Search</span></div><i>→</i><div><b>Step 4</b><span>Retrieve top chunks for a question</span></div><i>→</i><div class="o"><b>Step 5</b><span>AI_COMPLETE answers from the chunks</span></div></div>
+<h3>What Cortex Search is</h3>
+<p>Cortex Search is a managed retrieval service. You give it a SQL query over a table or view, and it embeds the text, builds the indexes, keeps them fresh and serves low-latency queries. It is the retrieval layer behind RAG chatbots, enterprise search boxes and the search tool of Cortex Agents (see "Cortex Agents and agentic workflows").</p>
+<p>Every query is a <span class="hi">hybrid search</span> in three stages: vector (semantic) search finds passages with similar meaning, keyword (lexical) search finds passages with matching words, and a semantic reranker reorders the merged top results. Hybrid search matters because pure vector search misses exact identifiers such as part numbers or error codes, and pure keyword search misses paraphrases.</p>
+<h3>Creating a service</h3>
+<pre><code>CREATE OR REPLACE CORTEX SEARCH SERVICE support_db.rag.policy_search
+  ON chunk                         -- the text column that is searched
+  PRIMARY KEY (chunk_id)           -- optional, TEXT columns, faster refresh
+  ATTRIBUTES region, doc_type      -- filterable columns
+  WAREHOUSE = cortex_search_wh     -- runs the source query and refreshes
+  TARGET_LAG = '1 hour'            -- maximum staleness vs base tables
+  EMBEDDING_MODEL = 'snowflake-arctic-embed-l-v2.0'
+  AS (
+    SELECT chunk, chunk_id, region, doc_type, file_url
+    FROM support_db.rag.policy_chunks
+  );</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter</th><th>What it does</th><th>Default and gotchas</th></tr></thead><tbody>
+<tr><td><code>ON</code></td><td>Single text column to search (single-index form)</td><td>Required unless you use the multi-index form</td></tr>
+<tr><td><code>ATTRIBUTES</code></td><td>Columns you can filter on</td><td>Must appear in the source query</td></tr>
+<tr><td><code>WAREHOUSE</code></td><td>Materializes the query, builds and refreshes the index</td><td>Snowflake recommends a dedicated warehouse per service, no larger than MEDIUM</td></tr>
+<tr><td><code>TARGET_LAG</code></td><td>How stale the service may get</td><td>Refresh uses dynamic table semantics; keep it shorter than the base tables' retention period</td></tr>
+<tr><td><code>EMBEDDING_MODEL</code></td><td>Model used for document and query vectors</td><td>Default <code>snowflake-arctic-embed-m-v1.5</code>; <span class="hi">cannot be changed after creation</span></td></tr>
+<tr><td><code>PRIMARY KEY</code></td><td>Lets refresh process only changed rows</td><td>TEXT columns; can be set later with ALTER</td></tr>
+<tr><td><code>REFRESH_MODE</code></td><td><code>INCREMENTAL</code> or <code>FULL</code></td><td>Default INCREMENTAL; FULL re-embeds everything on each change; cannot be altered</td></tr>
+<tr><td><code>INITIALIZE</code></td><td><code>ON_CREATE</code> or <code>ON_SCHEDULE</code></td><td>Default ON_CREATE builds synchronously and fails the CREATE if the build fails; ON_SCHEDULE returns at once but early queries may fail</td></tr>
+<tr><td><code>AUTO_SUSPEND</code> (preview)</td><td>Suspends serving after inactivity</td><td>Serving only, not indexing. Default NULL (off); minimum 1800 seconds; the next query resumes the service automatically, and that first request waits until it is back (typically up to a few minutes)</td></tr>
+</tbody></table></div>
+<p>The multi-index form (generally available since March 2026, previously preview) replaces <code>ON</code> with <code>TEXT INDEXES</code> (keyword search) and <code>VECTOR INDEXES</code> (semantic search) on several columns. A vector index can be managed (Snowflake embeds a text column), user-provided (you supply a <code>VECTOR</code> column, no embedding cost), or user-provided with a <code>query_model</code> so Snowflake embeds the query text for you. At least one vector index is required.</p>
+<h3>Refresh, change tracking and operations</h3>
+<ul>
+<li>Snowflake tries to enable change tracking on the source tables. Incremental refresh needs change tracking on every underlying object and non-zero Time Travel retention. If you recreate a base table, re-enable change tracking.</li>
+<li>Only added or changed rows are re-embedded. But a change to <em>any</em> column in a row re-embeds that row, and any change to the source query's schema, or a <code>CREATE OR REPLACE</code> of the base table, forces a full rebuild. Prefer <code>MERGE</code> for updates.</li>
+<li>After five consecutive refresh failures indexing suspends. Fix the cause, then <code>ALTER CORTEX SEARCH SERVICE ... RESUME INDEXING</code>.</li>
+<li><code>ALTER ... SUSPEND/RESUME</code> works on the indexing layer, the serving layer, or both. Serving must run for queries to work. You can also change TARGET_LAG, WAREHOUSE, ATTRIBUTES and PRIMARY KEY, and add or drop named scoring profiles.</li>
+<li><code>CREATE OR REPLACE</code> swaps metadata atomically but builds the new index after commit, so the service has no data during the rebuild.</li>
+<li>Cloning is not supported. A service not refreshed within <code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code> goes stale and must be recreated.</li>
+</ul>
+<h3>Privileges and limits</h3>
+<div class="grid"><div>
+<p><b>To create:</b> the <code>SNOWFLAKE.CORTEX_USER</code> or <code>SNOWFLAKE.CORTEX_EMBED_USER</code> database role, <code>CREATE CORTEX SEARCH SERVICE</code> on the schema, <code>SELECT</code> on source objects, <code>USAGE</code> on the warehouse.</p>
+<p><b>To query:</b> <code>USAGE</code> on the service, its database and schema. <b>To suspend or resume:</b> <code>OPERATE</code>. <b>To see refresh history:</b> MONITOR, OPERATE or OWNERSHIP.</p>
+</div><div>
+<p><b>Limits:</b> source query result under 400 million rows (contact Snowflake for more); about 20 queries per second per service and 140 per account, after which you get HTTP 429, so clients need backoff and retry.</p>
+<p><b>Owner's rights:</b> searches run as the service owner. Anyone with USAGE on the service sees the indexed text even without SELECT on the source tables.</p>
+</div></div>
+<p><b>Cost in one line:</b> warehouse credits for refreshes (none when nothing changed), embedding tokens for new or changed rows, serving charged per GB per month of indexed data even with zero queries, plus storage. Details and optimization are in "Cost control and AI Observability".</p>
+<div class="key"><b>Exam angles</b>Changing the embedding model means creating a new service and paying to re-embed everything. Owner's rights means USAGE on the service is a data access grant, so restrict it and filter sensitive rows out of the source query. Throttling (429) needs retry with backoff, not a bigger warehouse. Five failed refreshes suspend indexing until you resume it.</div>
+</div></section>
+
+<section class="band" id="chunking-embeddings"><div class="wrap">
+<h2>Chunking and embedding models</h2>
+<h3>Why chunk</h3>
+<p>An embedding model turns text into a fixed-length vector. It reads only a limited window of tokens (a token is roughly 4 characters or three quarters of an English word). In Cortex Search, text past the model's window is <span class="hi">silently truncated for the vector index</span>, although keyword search still sees the full text. A long document stored as one row therefore gets a vector that reflects only its opening. Chunking splits documents into passages small enough to embed whole and specific enough to match a question.</p>
+<p>Snowflake recommends chunks of no more than 512 tokens (about 385 English words) for Cortex Search, even when the model accepts more, because smaller chunks generally retrieve more precisely. Trade-offs:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Chunk choice</th><th>Effect</th></tr></thead><tbody>
+<tr><td>Too large</td><td>Vectors blur several topics; truncation loses content; fewer chunks fit in the LLM prompt</td></tr>
+<tr><td>Too small</td><td>Chunks lose context (a sentence without its heading); answers need many chunks</td></tr>
+<tr><td>Overlap</td><td>Repeats some characters between neighbours so a fact split at a boundary still appears whole; costs more tokens</td></tr>
+<tr><td>Header context</td><td>Prefixing each chunk with document title and section headers improves both keyword and semantic matching</td></tr>
+</tbody></table></div>
+<h3>Splitting functions</h3>
+<p><code>SNOWFLAKE.CORTEX.SPLIT_TEXT_RECURSIVE_CHARACTER(text, format, chunk_size [, overlap] [, separators])</code> splits by trying separators in order (default: paragraph break, line break, space, empty string) and re-splitting any piece that is still too long. <code>format</code> is <code>'none'</code> or <code>'markdown'</code> (markdown also respects headers, code blocks and tables). Sizes are in <span class="hi">characters</span>, not tokens. It returns an array.</p>
+<p><code>SNOWFLAKE.CORTEX.SPLIT_TEXT_MARKDOWN_HEADER(text, headers_to_split_on, chunk_size [, overlap])</code> splits Markdown on headers you name and returns objects with <code>chunk</code> and the <code>headers</code> that apply. It pairs naturally with LAYOUT-mode output from AI_PARSE_DOCUMENT, which is Markdown.</p>
+<pre><code>CREATE OR REPLACE TABLE rag.policy_chunks AS
+SELECT
+  d.relative_path || '-' || c.index::STRING           AS chunk_id,
+  d.relative_path,
+  c.value:headers:header_1::STRING                    AS section,
+  -- prefix context so the chunk is self-describing
+  d.relative_path || ' | ' || COALESCE(c.value:headers:header_1::STRING, '')
+    || ' | ' || c.value:chunk::STRING                 AS chunk
+FROM rag.parsed_docs d,
+  LATERAL FLATTEN(INPUT =&gt; SNOWFLAKE.CORTEX.SPLIT_TEXT_MARKDOWN_HEADER(
+    d.content, {'#': 'header_1', '##': 'header_2'}, 1800, 200)) c;</code></pre>
+<p>Use <code>AI_COUNT_TOKENS</code> (older name <code>SNOWFLAKE.CORTEX.COUNT_TOKENS</code>) on a sample to check that chunks stay under the token target and to estimate embedding cost.</p>
+<h3>Choosing an embedding model</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Cortex Search model</th><th>Dimensions</th><th>Context</th><th>Use when</th></tr></thead><tbody>
+<tr><td><code>snowflake-arctic-embed-m-v1.5</code> (default)</td><td>768</td><td>512 tokens</td><td>English only; fastest and cheapest to index and serve</td></tr>
+<tr><td><code>snowflake-arctic-embed-l-v2.0</code></td><td>1024</td><td>512 tokens</td><td>Multilingual or higher quality needed</td></tr>
+<tr><td><code>snowflake-arctic-embed-l-v2.0-8k</code></td><td>1024</td><td>8192 tokens</td><td>Multilingual, longer chunks unavoidable</td></tr>
+<tr><td><code>voyage-multilingual-2</code></td><td>1024</td><td>32,000 tokens</td><td>Very long passages, multilingual</td></tr>
+</tbody></table></div>
+<p>The list and regional availability change, so check the docs. The principles: larger vectors usually retrieve better but cost more to embed and more to serve (serving is billed by indexed GB, and a 1024-dimension float vector takes 4 KB per row versus 3 KB for 768). Non-English content needs a multilingual model. Outside Cortex Search, <code>AI_EMBED(model, input)</code> (replaces <code>EMBED_TEXT_768</code> and <code>EMBED_TEXT_1024</code>) creates vectors you store yourself and compare with <code>VECTOR_COSINE_SIMILARITY</code>; that do-it-yourself path is covered in "Cortex AI functions in production".</p>
+<h3>Re-embedding cost of a strategy change</h3>
+<p>Any change to chunk size, overlap, header prefixing or embedding model changes every vector. Because the embedding model is fixed at creation, you build a new service and re-embed the whole corpus. Snowflake's own worked example: 10 million rows of 500 tokens is 5 billion tokens, which at 0.05 credits per million tokens is 250 credits for the initial embed. Estimate this before switching, test on a sample in a second service, and cut over only when evaluation shows a gain.</p>
+<h3>Diagnosing embedding model mismatch</h3>
+<p>Vectors from different models live in different spaces. Comparing a query embedded with model B against documents embedded with model A gives near-random similarity, or an error if the dimensions differ. With managed embeddings Cortex Search uses the same model for both sides, so mismatch appears only when you bring your own vectors: a user-provided vector index whose <code>query_model</code> is not the model that produced the stored vectors, or a DIY table where the pipeline and the query code call <code>AI_EMBED</code> with different models. Symptoms: results that look unrelated, keyword-heavy queries still working (the text index is unaffected) while paraphrased questions fail. Fix by re-embedding with one model and recording the model name alongside the vectors. The docs only require that <code>query_model</code> be a Snowflake-managed model supported in Cortex Search (without one, a user-provided vector index can only be queried with a vector); the symptoms above follow from how embeddings work rather than from a documented error message.</p>
+<div class="key"><b>Exam angles</b>Long documents in one row lose content to truncation: chunk to about 512 tokens. Split functions measure characters, not tokens. Non-English corpus with the default model: switch to a multilingual model, which means a new service and full re-embed. Good keyword hits but poor semantic hits after a model change: suspect a query/index embedding mismatch.</div>
+</div></section>
+
+<section class="band" id="querying-retrieval"><div class="wrap">
+<h2>Querying Cortex Search and tuning retrieval</h2>
+<h3>Three ways to query</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Interface</th><th>Use for</th><th>Notes</th></tr></thead><tbody>
+<tr><td>REST API: <code>POST /api/v2/databases/{db}/schemas/{schema}/cortex-search-services/{name}:query</code></td><td>Production apps outside Snowflake</td><td>Auth by programmatic access token, key-pair JWT or OAuth; responses up to 10 MB</td></tr>
+<tr><td>Python (<code>snowflake.core</code>)</td><td>Streamlit, notebooks, Python apps</td><td>Responses up to 10 MB</td></tr>
+<tr><td><code>SNOWFLAKE.CORTEX.SEARCH_PREVIEW</code></td><td>Testing and validation in SQL</td><td>Not for end-user serving; string literals only; higher latency; responses up to 300 KB</td></tr>
+</tbody></table></div>
+<pre><code>SELECT PARSE_JSON(SNOWFLAKE.CORTEX.SEARCH_PREVIEW(
+  'support_db.rag.policy_search',
+  '{
+     "query": "refund window for annual plans",
+     "columns": ["chunk", "file_url", "region"],
+     "filter": {"@and": [ {"@eq": {"region": "EMEA"}},
+                          {"@gte": {"effective_date": "2026-01-01"}} ]},
+     "limit": 5
+   }'))['results'] AS results;</code></pre>
+<p>Request fields: <code>query</code> (required), <code>columns</code> (only the search column is returned if you omit it), <code>filter</code>, <code>limit</code> (default 10, maximum 1000), <code>scoring_config</code> and <code>scoring_profile</code> (a named profile overrides scoring_config). Filter operators are <code>@eq</code>, <code>@contains</code> (array membership), <code>@gte</code>, <code>@lte</code>, <code>@primarykey</code>, combined with <code>@and</code>, <code>@or</code>, <code>@not</code>. Filters work only on ATTRIBUTES columns.</p>
+<h3>Improving retrieval accuracy</h3>
+<ul>
+<li><b>Semantic reranking</b> is on by default. The reranker reads the query and each candidate together, so it judges relevance better than vector distance alone, at some added latency. Set <code>"reranker": "none"</code> in <code>scoring_config.weights</code> only when latency matters more than precision, for example type-ahead search.</li>
+<li><b>Component weights</b>: <code>weights</code> sets the relative influence of <code>texts</code>, <code>vectors</code> and <code>reranker</code> (only ratios matter). Raise texts for identifier-heavy queries, vectors for natural-language questions.</li>
+<li><b>Boosts and decay</b>: <code>numeric_boosts</code> lift rows with high values in a numeric column (for example, view count); <code>time_decays</code> favour recent rows, with a <code>limit_hours</code> horizon. Save a combination as a scoring profile with <code>ALTER ... ADD SCORING PROFILE</code>.</li>
+<li><b>Filters</b> narrow the candidate set before ranking: by tenant, region, product or date. They improve accuracy and are the standard way to scope results per user, since the service otherwise runs with owner's rights.</li>
+<li><b>Multi-index queries</b> (GA since March 2026) search several fields, for example a short <code>title</code> text index, an <code>address</code> text index and a <code>description</code> vector index, using <code>multi_index_query</code> keyed by index name, with <code>text_boosts</code> and <code>vector_boosts</code> to weight each. Use them when different fields carry different kinds of signal or when you bring your own vectors. Querying only text indexes is an error, and the Snowsight playground does not support multi-index services. A REST call without <code>multi_index_query</code> searches all indexed columns, which affects cost.</li>
+</ul>
+<h3>Cortex Search versus doing it yourself</h3>
+<p>You can build retrieval by hand: store <code>AI_EMBED</code> vectors in a <code>VECTOR</code> column and rank with <code>VECTOR_COSINE_SIMILARITY</code> in SQL. This suits small batch similarity jobs and analytics. Choose Cortex Search for interactive RAG because it adds keyword search, reranking, filters, incremental refresh and a low-latency serving layer you would otherwise have to build.</p>
+<div class="key"><b>Exam angles</b>SEARCH_PREVIEW in a production app is wrong; use REST or Python. Exact codes not found: increase text weight or rely on hybrid search, do not just switch embedding model. A filter on a column fails if it is not in ATTRIBUTES. Need fields weighted differently or pre-computed vectors: multi-index service.</div>
+</div></section>
+
+<section class="band" id="hallucination-control"><div class="wrap">
+<h2>Retrieval validation and hallucination control</h2>
+<p>A hallucination is a fluent answer not supported by the source data. In RAG it has two main causes: retrieval returned the wrong passages, or the model ignored or over-extended the right ones. Treat them separately.</p>
+<h3>Validate retrieval first</h3>
+<ul>
+<li>Run representative questions through <code>SEARCH_PREVIEW</code> and check whether the passage that holds the answer is in the top results. If it is not, no prompt can fix the answer: adjust chunking, filters, weights or model.</li>
+<li>Return source columns (file name, URL, page, chunk id) with every result so answers can cite them and reviewers can check them.</li>
+<li>For multi-turn chat, rewrite the latest question into a standalone query using the chat history before searching. Snowflake's PDF chatbot tutorial does this, because "what about last year?" retrieves nothing useful on its own.</li>
+<li>Measure systematically with AI Observability metrics such as context relevance and groundedness; see "Cost control and AI Observability".</li>
+</ul>
+<h3>Constrain the prompt</h3>
+<pre><code>SELECT AI_COMPLETE(
+  model =&gt; 'claude-sonnet-4-6',
+  prompt =&gt; 'You answer questions about company policy.
+Use ONLY the passages inside &lt;context&gt;. If they do not contain the answer,
+reply exactly: I don''t know based on the available documents.
+Cite the source file for every fact.
+&lt;context&gt;' || :retrieved_chunks || '&lt;/context&gt;
+&lt;question&gt;' || :question || '&lt;/question&gt;',
+  model_parameters =&gt; {'temperature': 0});</code></pre>
+<ul>
+<li>Delimit context with tags so the model can tell instructions, evidence and question apart.</li>
+<li>Give an explicit abstain phrase; an allowed "I don't know" lowers invented answers.</li>
+<li>Require citations, and use temperature 0 for factual answers.</li>
+<li>Send fewer, better chunks rather than many weak ones; irrelevant context invites drift and costs input tokens.</li>
+<li>For extraction, return structured output (JSON schema in AI_COMPLETE, or AI_EXTRACT) so downstream code can validate fields; see "Cortex AI functions in production".</li>
+</ul>
+<h3>Verified queries and guardrails</h3>
+<p>For questions over structured data, Cortex Analyst's <span class="hi">verified queries</span> are pre-approved question and SQL pairs that steer generation toward known-correct SQL instead of letting the model guess; they are covered in "Cortex Analyst, CoWork and CoCo". In a Cortex Agent, routing numeric questions to Analyst and document questions to Search avoids the model "computing" totals from text. Cortex AI Guardrails filter harmful content but do not check factual accuracy; see "Governance, access and AI safety".</p>
+<div class="key"><b>Exam angles</b>Answer wrong and the correct passage was not retrieved: fix retrieval, not the prompt. Answer wrong though the passage was retrieved: tighten the prompt (context only, abstain, cite, temperature 0). Follow-up questions failing in chat: rewrite the query with history before retrieval. Numbers from structured data: use Analyst with verified queries, not RAG.</div>
+</div></section>
+
+<section class="band" id="multimodal"><div class="wrap">
+<h2>Multimodal content: images, audio and video</h2>
+<p>Cortex AI functions read media files from stages through the <code>FILE</code> data type. You make a FILE with <code>TO_FILE('@stage', 'path')</code>, usually from a directory table, and it carries metadata such as content type, size and relative path.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Media</th><th>Functions</th><th>Typical job</th></tr></thead><tbody>
+<tr><td>Documents</td><td>AI_PARSE_DOCUMENT, AI_EXTRACT, AI_COMPLETE</td><td>Text for RAG, field extraction, document Q&amp;A</td></tr>
+<tr><td>Images</td><td>AI_COMPLETE, AI_CLASSIFY, AI_FILTER, AI_EXTRACT, AI_EMBED, AI_SIMILARITY</td><td>Captioning, classification, defect detection, image search</td></tr>
+<tr><td>Audio</td><td>AI_TRANSCRIBE, AI_COMPLETE</td><td>Call transcripts, speaker turns, tone analysis</td></tr>
+<tr><td>Video</td><td>AI_COMPLETE, AI_TRANSCRIBE, AI_MULTI_EMBED</td><td>Summaries, transcripts, scene search</td></tr>
+</tbody></table></div>
+<h3>Key functions</h3>
+<ul>
+<li><b>AI_COMPLETE with a file</b>: the single-file form <code>AI_COMPLETE(model, prompt, file)</code> takes one file; the prompt-object form with <code>PROMPT('Compare {0} and {1}', file1, file2)</code> takes several. Image input needs a vision model; audio and video input work only with certain Gemini models; document input with Claude and Gemini models. Size limits depend on the model (for example, Claude images are capped at 3.75 MB and 8000x8000 pixels). Check the docs for current models and limits.</li>
+<li><b>AI_TRANSCRIBE(file [, {'timestamp_granularity': 'word' | 'speaker'}])</b>: speech to text for audio and for video that has an audio track. Speaker granularity adds speaker labels per turn. Limits: 700 MB, 120 minutes without timestamps or 90 minutes with them. Billed at 50 tokens per second of audio with a 10-second minimum per file, so batch very short clips. Language is auto-detected.</li>
+<li><b>AI_EMBED</b> embeds text or images (image model <code>voyage-multimodal-3</code>) into one vector, enabling text-to-image search with VECTOR_COSINE_SIMILARITY.</li>
+<li><b>AI_MULTI_EMBED(model, input [, options])</b> returns several vectors per audio or video file, one per time segment and modality (visual, audio, transcription, or fused), each with start and end seconds. The model is <code>twelvelabs-marengo-embed-3-0</code>, which returns 512-dimension vectors; it also accepts images and text. Flatten them, cast to <code>VECTOR(FLOAT, 512)</code>, embed the text query with the same model, and rank segments by cosine similarity to find the moment in a video.</li>
+</ul>
+<pre><code>-- Transcribe calls with speaker turns, then score them
+CREATE OR REPLACE TABLE calls_scored AS
+SELECT relative_path,
+       AI_TRANSCRIBE(TO_FILE('@call_audio', relative_path),
+                     {'timestamp_granularity': 'speaker'}) AS transcript_json,
+       AI_SENTIMENT(PARSE_JSON(transcript_json):segments::STRING) AS sentiment
+FROM DIRECTORY(@call_audio)
+WHERE relative_path ILIKE '%.mp3';</code></pre>
+<h3>Multimodal RAG pattern</h3>
+<p>Cortex Search indexes text, so the common pattern converts media to text first: transcribe audio and video, caption or describe images with AI_COMPLETE, parse documents (AGENTIC mode can summarize charts), then chunk and index that text with a link back to the original file. For pure visual similarity, store AI_EMBED or AI_MULTI_EMBED vectors yourself, or put them in a user-provided vector index (custom vector embeddings, GA since March 2026).</p>
+<div class="key"><b>Exam angles</b>Searching inside video by meaning: AI_MULTI_EMBED segments plus vector similarity. Speaker-attributed transcripts: AI_TRANSCRIBE with speaker granularity. Audio sent to a non-Gemini model in AI_COMPLETE fails. Many tiny audio files cost more than expected because of the 10-second minimum.</div>
+</div></section>
+
+<section class="band" id="document-functions"><div class="wrap">
+<h2>AI_PARSE_DOCUMENT and AI_EXTRACT</h2>
+<p>Two functions cover most document work. <span class="hi">AI_PARSE_DOCUMENT</span> turns a whole document into text or Markdown, which suits RAG, summarization and search. <span class="hi">AI_EXTRACT</span> answers specific questions and returns structured fields, lists and tables, which suits invoices, forms and contracts. Use AI_CLASSIFY to route documents by type, and AI_COMPLETE for open-ended document Q&amp;A. Snowsight's Document Processing Playground lets you upload up to 10 documents (50 MB each for local uploads), test both functions and generate SQL or Python code.</p>
+<h3>Renamed features</h3>
+<ul>
+<li><code>AI_PARSE_DOCUMENT</code> replaces <code>SNOWFLAKE.CORTEX.PARSE_DOCUMENT</code>.</li>
+<li><code>AI_EXTRACT</code> replaces <code>SNOWFLAKE.CORTEX.EXTRACT_ANSWER</code> (which returned a string; AI_EXTRACT returns JSON, so code expecting a string breaks).</li>
+<li><b>Document AI</b> is retired: its Snowsight UI and the <code>model_build!PREDICT</code> method were decommissioned on 16 March 2026. Legacy Document AI models moved to the Model Registry are called through <code>AI_EXTRACT(model =&gt; ..., file =&gt; ...)</code>, need OWNERSHIP on the model and do not return scores. For new custom extraction, fine-tune an <code>arctic-extract</code> model and pass it with <code>model =&gt;</code>.</li>
+</ul>
+<h3>AI_PARSE_DOCUMENT</h3>
+<pre><code>AI_PARSE_DOCUMENT( file [, options] [, return_error_details] )
+-- options: {'mode': 'OCR' | 'LAYOUT' | 'AGENTIC',
+--           'page_split': TRUE|FALSE, 'page_filter': [{'start':0,'end':3}],
+--           'extract_images': TRUE|FALSE}</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Mode</th><th>Output</th><th>Choose for</th></tr></thead><tbody>
+<tr><td><code>OCR</code> (default)</td><td>Plain text, no structure</td><td>Scanned or text-heavy documents where only the words matter: contracts, claims, manuals. Fast.</td></tr>
+<tr><td><code>LAYOUT</code></td><td>Markdown with headings and tables; optional image extraction (up to 50 images, no extra charge)</td><td>Documents where structure matters: tables, forms, multi-column reports; best input for header-based chunking</td></tr>
+<tr><td><code>AGENTIC</code> (preview)</td><td>Layout plus classification, summaries and structured data for charts, diagrams and other visuals (up to 2,000 images per document)</td><td>Reports whose meaning lives in charts or diagrams. Output schema is best effort, so validate it. <code>extract_images</code> is not allowed.</td></tr>
+</tbody></table></div>
+<ul>
+<li><code>page_split: TRUE</code> returns a <code>pages</code> array with per-page content and index. It works for PDF, PPTX and DOCX only and helps with long documents and page-level citations.</li>
+<li><code>page_filter</code> (zero-based, start inclusive, end exclusive, negatives count from the end) or the <code>FL_FILTER_PAGES</code> function processes only chosen pages. Use one or the other, not both. <code>metadata.processedPageCount</code> shows how many pages you are billed for.</li>
+<li>Formats: PDF, PPTX, DOCX, JPEG/JPG, PNG, TIFF/TIF, HTML, TXT. Limits: 100 MB, 2,000 pages, pages up to 10000x10000 pixels; fonts 8 point or larger work best. Handwriting, rotation and tables are detected automatically.</li>
+<li>Billing is per page: each PDF or DOCX page, each image file, and each 3,000-character chunk of HTML or TXT counts as a page. Use a warehouse no larger than MEDIUM.</li>
+<li>On failure a row returns NULL and the query continues; pass <code>return_error_details =&gt; TRUE</code> to get <code>value</code>, <code>error</code> and <code>metadata</code>.</li>
+</ul>
+<h3>AI_EXTRACT</h3>
+<pre><code>SELECT relative_path,
+  AI_EXTRACT(
+    file =&gt; TO_FILE('@ap.invoices', relative_path),
+    responseFormat =&gt; {
+      'invoice_number': 'What is the invoice number?',
+      'vendor':         'What is the name of the company that issued the invoice?',
+      'due_date':       'What is the payment due date?',
+      'total':          'What is the total amount due including tax?'
+    },
+    scores =&gt; TRUE) AS result
+FROM DIRECTORY(@ap.invoices)
+WHERE relative_path ILIKE '%.pdf';</code></pre>
+<ul>
+<li>Input is <code>text =&gt;</code> or <code>file =&gt;</code>, never both. <code>responseFormat</code> can be an object of label-to-question pairs, an array of questions, an array of [label, question] pairs, or a JSON schema. The schema form supports list extraction (<code>'type': 'array'</code>) and table extraction (an object with <code>column_ordering</code> and one array per column). Only the string scalar type is supported, and you cannot mix the schema form with the other forms.</li>
+<li>Output is JSON with <code>response</code> and <code>error</code>. <code>scores =&gt; TRUE</code> adds a 0 to 1 confidence per field (one score per list or table). <code>citation =&gt; TRUE</code> (preview, needs cross-region inference) adds page bounding boxes or text spans. Neither costs extra.</li>
+<li>Limits: under 100 MB; up to 1,000 pages with cross-region inference or 125 pages without it; 100 entity questions per call, with each table question counting as 10; 512 output tokens per entity answer and 4,096 per table.</li>
+<li>Error behaviour depends on cross-region inference: with it, a bad file returns its message in <code>error</code> and the statement continues; without it, one bad file fails the whole statement.</li>
+<li>Cost: each page of a paged format (and each image) counts as 970 input tokens, plus prompt and output tokens.</li>
+</ul>
+<h3>Writing extraction prompts</h3>
+<ul>
+<li>Ask for one value per question, in plain English, and be specific: "What is the payment due date?" rather than "What is the date?" when a document has several dates.</li>
+<li>Do not expect the model to guess intent or apply niche domain rules; spell them out.</li>
+<li>For tables, use one schema per document type, name columns exactly as the document's headers read, list them in document order, and put header-level fields such as invoice number first.</li>
+<li>Restrict input to relevant pages with FL_FILTER_PAGES, but include pages that give context such as headers.</li>
+<li>Use scores to send low-confidence rows to human review. A citation shows where a value came from but does not prove it is correct.</li>
+</ul>
+<h3>Balancing cost and completeness</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Lever</th><th>Saves</th><th>Risk</th></tr></thead><tbody>
+<tr><td>Page filtering (first page to classify, last page for totals)</td><td>Pages billed</td><td>Missing fields on skipped pages</td></tr>
+<tr><td>OCR instead of LAYOUT or AGENTIC</td><td>Processing; simpler output</td><td>Loses tables and structure</td></tr>
+<tr><td>AI_EXTRACT instead of parse-then-AI_COMPLETE</td><td>One pass, no large prompt of parsed text</td><td>Only answers what you ask</td></tr>
+<tr><td>Fewer questions per call</td><td>Output tokens</td><td>Second pass needed for gaps</td></tr>
+<tr><td>Classify first, then extract with a type-specific schema</td><td>Avoids running a big schema on the wrong documents</td><td>Extra classification call</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>Scanned contract, only text needed: OCR. Financial statement with tables: LAYOUT. Insights from charts: AGENTIC (preview). Fixed fields from invoices: AI_EXTRACT, not parsing. 300-page PDF fails AI_EXTRACT: cross-region inference is probably off (125-page limit). One bad file kills the whole batch: enable cross-region inference or pre-filter files. Document AI references on the exam map to AI_EXTRACT today.</div>
+</div></section>
+
+<section class="band" id="document-pipelines"><div class="wrap">
+<h2>Automated document pipelines and troubleshooting</h2>
+<h3>Staging documents correctly</h3>
+<pre><code>CREATE OR REPLACE STAGE ap.invoices
+  DIRECTORY  = (ENABLE = TRUE)              -- file catalog; required for streams and DIRECTORY()
+  ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE');    -- server-side encryption
+
+-- External stage variant
+CREATE OR REPLACE STAGE ap.invoices_s3
+  URL = 's3://acme-ap/invoices/'
+  STORAGE_INTEGRATION = s3_int
+  DIRECTORY = (ENABLE = TRUE AUTO_REFRESH = TRUE)
+  ENCRYPTION = (TYPE = 'AWS_SSE_S3');</code></pre>
+<ul>
+<li>Internal stages default to <code>SNOWFLAKE_FULL</code> encryption (client-side plus server-side), per CREATE STAGE. Encryption type cannot be changed on an existing stage, so you recreate it.</li>
+<li>Stage support differs by function, which explains why the doc pages seem to disagree. AI_COMPLETE with files requires server-side encryption and rejects client-side encrypted stages; the AI_EMBED page lists <code>SNOWFLAKE_FULL</code> internal stages, client-side encrypted external stages (AWS_CSE, AZURE_CSE), user stages, table stages and stages with double-quoted names as not working; the multimodal guide says "most" media functions need server-side encryption. The AI_PARSE_DOCUMENT and AI_EXTRACT pages say stages with client-side or server-side encryption are supported, and AI_MULTI_EMBED accepts every encryption type. <code>SNOWFLAKE_SSE</code> on a named stage works with every function, so use it (Snowflake's own pipeline tutorial does).</li>
+<li>Network policies also differ by function. AI_PARSE_DOCUMENT and AI_EXTRACT support documents on stages in accounts that use PrivateLink or network policies restricting public access, and so does AI_MULTI_EMBED. AI_COMPLETE with files, AI_TRANSCRIBE and the other media functions are currently incompatible with custom network policies.</li>
+<li>Enable a directory table so you can list files with <code>DIRECTORY(@stage)</code>, build FILE objects with <code>TO_FILE</code>, and put a stream on the stage. External stages can refresh the directory automatically from cloud events with <code>AUTO_REFRESH = TRUE</code>. For internal stages, run <code>ALTER STAGE ... REFRESH</code> after uploading (for example after <code>PUT</code>); <code>AUTO_REFRESH</code> on internal stages is only in preview and only on AWS.</li>
+<li>File paths are case-sensitive even though stage names are not.</li>
+</ul>
+<h3>Privileges</h3>
+<ul>
+<li><code>SNOWFLAKE.CORTEX_USER</code> database role for AI_PARSE_DOCUMENT, AI_EXTRACT, AI_TRANSCRIBE and AI_COMPLETE. It is granted to PUBLIC by default, so every user has it until an ACCOUNTADMIN revokes it and grants it to specific roles. <code>AI_FUNCTIONS_USER</code> is a narrower alternative (scalar AI functions only, not granted to PUBLIC). <code>CORTEX_EMBED_USER</code> (not granted to PUBLIC) covers AI_EMBED, EMBED_TEXT_768/1024 and creating Cortex Search services with managed embeddings.</li>
+<li>Since February 2026 the caller also needs the account-level <code>USE AI FUNCTIONS</code> privilege (or a per-function <code>USE AI FUNCTION &lt;name&gt;</code> grant). It is granted to PUBLIC by default and only ACCOUNTADMIN manages it; revoking it from PUBLIC is the documented way to restrict AI function use.</li>
+<li>Access to the stage and file. The AI_COMPLETE document guide says users need READ on the stage and file; the general Snowflake rule for staged files is READ on an internal stage and USAGE on an external stage, plus USAGE on the database and schema. The AI_PARSE_DOCUMENT and AI_EXTRACT pages only say that missing privileges produce "Provided file cannot be accessed".</li>
+<li>For the pipeline: USAGE and CREATE TASK (and CREATE STREAM, CREATE TABLE) on the schema, USAGE on the warehouse for warehouse tasks, and on the account EXECUTE TASK for the role that owns the task (needed to run any task it owns), plus EXECUTE MANAGED TASK for serverless tasks.</li>
+<li>Model access controls can block a model even when the role has CORTEX_USER; see "Governance, access and AI safety".</li>
+</ul>
+<h3>An event-driven extraction pipeline</h3>
+<div class="flow"><div><b>Land</b><span>Files arrive on an SSE stage</span></div><i>→</i><div><b>Detect</b><span>Directory table refresh; stream on stage records INSERTs</span></div><i>→</i><div><b>Process</b><span>Task runs when stream has data: parse or extract</span></div><i>→</i><div><b>Store</b><span>Raw JSON plus typed columns; errors to a side table</span></div><i>→</i><div class="o"><b>Serve</b><span>Chunks feed Cortex Search; fields feed reports</span></div></div>
+<pre><code>CREATE OR REPLACE STREAM ap.invoice_files ON STAGE ap.invoices;
+
+CREATE OR REPLACE TASK ap.extract_invoices
+  WAREHOUSE = doc_wh                       -- MEDIUM or smaller
+  WHEN SYSTEM$STREAM_HAS_DATA('ap.invoice_files')   -- triggered task: no SCHEDULE
+AS
+INSERT INTO ap.invoice_raw (relative_path, extracted, loaded_at)
+SELECT relative_path,
+       AI_EXTRACT(file =&gt; TO_FILE('@ap.invoices', relative_path),
+                  responseFormat =&gt; {'invoice_number': 'What is the invoice number?',
+                                     'total': 'What is the total amount due?'}),
+       CURRENT_TIMESTAMP()
+FROM ap.invoice_files
+WHERE METADATA$ACTION = 'INSERT'
+  AND relative_path ILIKE ANY ('%.pdf', '%.png', '%.jpg');
+
+ALTER TASK ap.extract_invoices RESUME;</code></pre>
+<p>A task defined with a <code>WHEN SYSTEM$STREAM_HAS_DATA</code> condition and no <code>SCHEDULE</code> is a triggered task: it runs when new data lands (at most every 30 seconds by default; <code>USER_TASK_MINIMUM_TRIGGER_INTERVAL_IN_SECONDS</code> can lower this to 10), and consuming the stream in DML advances its offset so files are processed once. Triggered tasks work with streams on directory tables, but the directory table must be refreshed before the task can see new files. They can run on a warehouse (<code>WAREHOUSE</code>) or serverless (omit WAREHOUSE and set <code>TARGET_COMPLETION_INTERVAL</code>). A scheduled task with the same condition also works and skips runs, without starting the warehouse, when the stream is empty. For a RAG corpus, a second step parses new files with AI_PARSE_DOCUMENT, chunks them and MERGEs into the chunk table that Cortex Search watches; the service refresh then embeds only the new chunks. Downstream typed tables can be dynamic tables over the raw JSON, but keep the AI calls in the task so a dynamic table refresh does not re-run them.</p>
+<h3>Design for failure</h3>
+<ul>
+<li>Store the full JSON result and the error field; route rows with errors or low scores to a review table instead of failing the batch.</li>
+<li>Filter by extension and size (the FILE object exposes <code>SIZE</code> and <code>CONTENT_TYPE</code>) before calling the function, so oversized or unsupported files never reach it.</li>
+<li>Use <code>return_error_details</code> on AI_PARSE_DOCUMENT, and cross-region inference for AI_EXTRACT, so a single bad file does not stop the statement.</li>
+<li>Retry "internal error" and timeout rows later; do not retry format or size errors.</li>
+</ul>
+<h3>Diagnosing failures</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Symptom or message</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td>Provided file cannot be found</td><td>Wrong relative path or case; directory table not refreshed</td><td>Check path case; <code>ALTER STAGE ... REFRESH</code></td></tr>
+<tr><td>Provided file cannot be accessed</td><td>Missing READ/USAGE on stage, or, for functions such as AI_COMPLETE and AI_EMBED, unsupported encryption (SNOWFLAKE_FULL, client-side), user or table stage</td><td>Grant stage access; recreate stage with SNOWFLAKE_SSE</td></tr>
+<tr><td>Unknown function or insufficient privileges</td><td>Role lacks SNOWFLAKE.CORTEX_USER (or USE AI FUNCTIONS has been revoked), or the model is not allowed</td><td>Grant the database role or privilege; review model allowlist</td></tr>
+<tr><td>Format is not supported</td><td>Extension outside the function's list (for example .bin, or .xlsx for AI_PARSE_DOCUMENT)</td><td>Convert, or filter it out upstream</td></tr>
+<tr><td>Maximum file size of 104857600 bytes exceeded</td><td>File over 100 MB</td><td>Split the file or compress images</td></tr>
+<tr><td>Maximum number of 125 pages exceeded (AI_EXTRACT)</td><td>Cross-region inference disabled</td><td>Enable it (1,000-page limit) or select pages</td></tr>
+<tr><td>Maximum number of 2000 pages exceeded (AI_PARSE_DOCUMENT)</td><td>Very long document</td><td>Split the file or use page_filter</td></tr>
+<tr><td>Page size exceeds limit</td><td>Oversized scans or drawings</td><td>Rescale before staging</td></tr>
+<tr><td>Language not supported</td><td>OCR/LAYOUT languages are a fixed list</td><td>Check the list; AI_EXTRACT supports a different list</td></tr>
+<tr><td>Too many questions</td><td>Over 100 entity-equivalent questions (tables count 10)</td><td>Split into several calls</td></tr>
+<tr><td>Task never processes new files</td><td>Directory not refreshed, task suspended, or stream already consumed</td><td>Enable AUTO_REFRESH or refresh; RESUME the task; check task history</td></tr>
+<tr><td>NULL results with no error shown</td><td>Default row-level error handling</td><td>Rerun with return_error_details to see the message</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>"Cannot be accessed" on an internal stage created with defaults: the stage uses SNOWFLAKE_FULL; recreate with SNOWFLAKE_SSE. AI_COMPLETE or AI_TRANSCRIBE failing on a stage behind a network policy: these media functions do not support custom network policies, while AI_PARSE_DOCUMENT and AI_EXTRACT do. New files on S3 not picked up: no AUTO_REFRESH on the directory table. Pipeline must run only when files arrive: stream on the stage plus a task with SYSTEM$STREAM_HAS_DATA. Bigger warehouse for AI_PARSE_DOCUMENT does not help: stay at MEDIUM or below.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A team indexes whole 40-page policy documents, one row each, in Cortex Search with the default embedding model. Questions about content near the end of documents return poor results, though exact keyword queries still work. Why, and what is the fix?</summary><p>The default model reads 512 tokens, so text past that is truncated for the vector index while keyword search still sees everything. Chunk documents into passages of about 512 tokens or less, ideally with header context, and index the chunks.</p></details>
+<details><summary>Users now ask questions in German and Japanese against a service built with snowflake-arctic-embed-m-v1.5. What change is needed and what will it cost?</summary><p>That model is English only, so switch to a multilingual model such as snowflake-arctic-embed-l-v2.0. The embedding model cannot be altered, so you create a new service and pay to re-embed the whole corpus, and serving cost rises with the larger vectors.</p></details>
+<details><summary>A service uses a user-provided vector index computed with one embedding model, and its query_model was set to a different model. What symptom appears?</summary><p>Query vectors and document vectors sit in different spaces, so semantic similarity is close to random and natural-language questions return unrelated passages, while text-index matches may still look fine. Re-embed so both sides use the same model.</p></details>
+<details><summary>A developer serves a customer-facing search page using SNOWFLAKE.CORTEX.SEARCH_PREVIEW. What is wrong?</summary><p>SEARCH_PREVIEW is for testing: it accepts only literals, has higher latency and caps responses at 300 KB. Production apps should call the REST API or the Python API.</p></details>
+<details><summary>A RAG bot gives a confident wrong answer. Testing shows the passage with the right answer is ranked 40th. Should you tighten the prompt?</summary><p>No. The model never saw the evidence, so prompt changes cannot fix it. Improve retrieval: chunking, filters, text versus vector weights, reranking or the embedding model, then validate again.</p></details>
+<details><summary>You must pull vendor, invoice number and line-item tables from thousands of scanned invoices into columns. Which function and options fit?</summary><p>AI_EXTRACT with a JSON-schema responseFormat that has entity fields and a table with column_ordering, plus scores => TRUE to route low-confidence rows to review. Parsing with AI_PARSE_DOCUMENT and then prompting AI_COMPLETE costs more and is less precise for fixed fields.</p></details>
+<details><summary>Quarterly reports contain charts whose trends must be summarized for search. Which AI_PARSE_DOCUMENT mode, and what caution applies?</summary><p>AGENTIC mode, which classifies visuals and summarizes charts and diagrams. It is in preview, its output schema is best effort, and extract_images cannot be set with it.</p></details>
+<details><summary>An AI_EXTRACT batch over 5,000 PDFs fails on one 300-page document, and the whole statement errors. What two things explain it?</summary><p>Without cross-region inference the page limit is 125, and a single failing file fails the entire statement. Enabling cross-region inference raises the limit to 1,000 pages and makes failures row-level errors in the error field.</p></details>
+<details><summary>Files uploaded to an internal stage created with default settings return "Provided file cannot be accessed" even for ACCOUNTADMIN. What is the cause?</summary><p>The default internal stage encryption is SNOWFLAKE_FULL, which AI functions such as AI_COMPLETE, AI_TRANSCRIBE and AI_EMBED do not support (the AI_PARSE_DOCUMENT and AI_EXTRACT pages say client-side encrypted stages are supported, so the safe choice is still SSE). Recreate the stage with ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE') and a directory table, then reload the files.</p></details>
+<details><summary>A contact centre wants transcripts with who-said-what for 2-hour recorded calls. What limit will they hit and how should they handle it?</summary><p>AI_TRANSCRIBE with speaker granularity accepts up to 90 minutes (120 without timestamps). Split recordings into shorter segments before transcribing, or accept no speaker labels for full-length files.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-overview">Cortex Search</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-cortex-search">CREATE CORTEX SEARCH SERVICE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/alter-cortex-search">ALTER CORTEX SEARCH SERVICE</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/query-cortex-search-service">Query a Cortex Search Service</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-costs">Understanding cost for Cortex Search Services</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/tutorials/cortex-search-tutorial-3-chat-advanced">Tutorial 3: Build a PDF chatbot with Cortex Search</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/split_text_recursive_character-snowflake-cortex">SPLIT_TEXT_RECURSIVE_CHARACTER (SNOWFLAKE.CORTEX)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/split_text_markdown_header-snowflake-cortex">SPLIT_TEXT_MARKDOWN_HEADER (SNOWFLAKE.CORTEX)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_embed">AI_EMBED</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_multi_embed">AI_MULTI_EMBED</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-multimodal">Cortex AI Functions: Multimodal</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_complete-single-file">AI_COMPLETE (Single file)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_transcribe">AI_TRANSCRIBE</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/document-ai/overview">Cortex AI Functions: Documents</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_parse_document">AI_PARSE_DOCUMENT</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/parse-document">Parsing documents with AI_PARSE_DOCUMENT</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_extract">AI_EXTRACT</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/document-extraction">Extracting information from documents with AI_EXTRACT</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_extract-document-ai">AI_EXTRACT (Document AI legacy models)</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/un-bundled/bcr-2156">Document AI decommission</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/document-processing-playground">Document Processing Playground</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-dirtables-pipeline">Build a data processing pipeline using a directory table</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-stage">CREATE STAGE</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-privileges-and-access">Privileges and model access for Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-02-20-use-ai-functions-privilege">USE AI FUNCTIONS account privilege (release note)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-complete-document-intelligence">AI_COMPLETE with documents</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-triggered">Triggered tasks</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-intro">Introduction to tasks</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-03-12-recent-cortex-search">Recent Cortex Search updates (GA, March 2026)</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-05-11-cortex-search-auto-suspend-preview">Auto-suspend and resume for Cortex Search Services (preview)</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-gen-ai/ai-functions/">← 2. Cortex AI functions in production</a></div><div><a class="back" href="/certifications/snowflake/snowpro-gen-ai/analyst-cowork-coco/">4. Cortex Analyst, CoWork and CoCo →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

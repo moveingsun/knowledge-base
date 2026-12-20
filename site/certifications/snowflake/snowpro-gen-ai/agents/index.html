@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortex Agents and agentic workflows · Gen AI study guide</title>
+<meta name="description" content="Building Cortex Agents, configuring tools including MCP connectors, multi-agent orchestration, context and memory, instructions, Analytical Search, troubleshooting and production readiness.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-gen-ai/agents/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-gen-ai/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Gen AI study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 5 of 7 · Domain 3 · 23%</p>
+<h1>Cortex Agents and agentic workflows</h1>
+<p class="lede">Building Cortex Agents, configuring tools including MCP connectors, multi-agent orchestration, context and memory, instructions, Analytical Search, troubleshooting and production readiness.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#agent-basics">What a Cortex Agent is and how it runs</a><a href="#tools">Configuring agent tools</a><a href="#instructions">Instructions, tool descriptions and Horizon Context metadata</a><a href="#multi-agent">Multi-agent orchestration and when not to use it</a><a href="#context">Context management and memory</a><a href="#analytical-search">Analytical Search</a><a href="#coco-skills">CoCo custom skills and extensions</a><a href="#production">Troubleshooting, human-in-the-loop and production readiness</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="agent-basics"><div class="wrap">
+<h2>What a Cortex Agent is and how it runs</h2>
+<p>A <span class="hi">Cortex Agent</span> is a managed AI agent that runs inside Snowflake. You give it a model, a set of tools and some instructions. Snowflake runs the orchestration loop, the runtime and any sandbox, so you do not host or operate them yourself. Data access always follows Snowflake privileges and the execution context of each tool.</p>
+
+<h3>The reasoning loop</h3>
+<p>Every request goes through the same loop. The agent can repeat it several times inside a single request.</p>
+<div class="flow"><div><b>Plan</b><span>Read the request, clarify, split into subtasks, pick a tool per subtask</span></div><i>→</i><div class="o"><b>Use tools</b><span>Call Analyst, Search, custom tools and so on</span></div><i>→</i><div><b>Reflect</b><span>Judge results: ask a question, call another tool, or answer</span></div><i>→</i><div class="o"><b>Respond</b><span>Text, tables, charts, citations</span></div></div>
+<p>You do not code this loop. You steer it with natural-language instructions and tool descriptions, and you limit it with a budget.</p>
+
+<h3>Core objects and terms</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Agent</td><td>A schema-level object holding the model, tools, orchestration settings and instructions. Can be permanent, <code>TEMPORARY</code> (session only) or <code>SECURE</code> (specification hidden from non-owner roles).</td></tr>
+<tr><td>Thread</td><td>Server-side conversation history across turns, so the client does not have to resend it.</td></tr>
+<tr><td>Run</td><td>One request through the <code>agent:run</code> API. It streams events for reasoning, tool calls and the answer.</td></tr>
+<tr><td>Trace / span</td><td>One turn equals one OpenTelemetry trace. Each step (planning, a tool call, SQL, response generation) is a span.</td></tr>
+</tbody></table></div>
+
+<h3>Creating an agent</h3>
+<p>You can build an agent in Snowsight (AI &amp; ML, then Agents), with the Agents REST API, or with SQL (<code>CREATE AGENT</code>, <code>ALTER AGENT</code>, <code>DESCRIBE AGENT</code>, <code>SHOW AGENTS</code>). The specification is YAML, up to 100,000 bytes inline, or loaded from a stage folder that contains <code>agent_spec.yaml</code>.</p>
+<pre><code>CREATE OR REPLACE AGENT sales_db.agents.revenue_assistant
+  COMMENT = 'Answers revenue and policy questions'
+  PROFILE = '{"display_name": "Revenue Assistant", "color": "blue"}'
+  FROM SPECIFICATION
+  $$
+  models:
+    orchestration: auto
+  orchestration:
+    tool_not_accessible: accept
+    budget:
+      seconds: 60
+      tokens: 16000
+  instructions:
+    orchestration: "Use RevenueAnalyst for numeric sales questions. Use PolicySearch for policy and contract questions."
+    response: "Be concise. Show numbers in a table when there are more than three."
+    sample_questions:
+      - question: "What was revenue by region last quarter?"
+  tools:
+    - tool_spec:
+        type: "cortex_analyst_text_to_sql"
+        name: "RevenueAnalyst"
+        description: "Revenue, bookings and margin by region, product and quarter. Not for policies."
+    - tool_spec:
+        type: "cortex_search"
+        name: "PolicySearch"
+        description: "Searches sales policy and contract documents. Not for numbers."
+  tool_resources:
+    RevenueAnalyst:
+      semantic_view: "sales_db.semantic.revenue_sv"
+      execution_environment:
+        type: "warehouse"
+        warehouse: "AGENT_WH"
+        query_timeout: 60
+    PolicySearch:
+      search_service: "sales_db.search.policy_css"
+      max_results: "5"
+      id_column: "DOC_ID"
+      title_column: "TITLE"
+  $$;</code></pre>
+<p>Key points about the specification sections:</p>
+<ul>
+<li><code>models.orchestration</code>: the planning model. Snowflake recommends <code>auto</code>, which picks the best model available to the account. Check the docs for the current model list.</li>
+<li><code>orchestration.budget</code>: <code>seconds</code> and <code>tokens</code>. Whichever limit is reached first ends the run (limits are checked between orchestration steps, so a running step can finish). <code>tokens</code> counts only the output tokens the orchestration model generates while planning: not input tokens, and not tokens used inside tools such as Analyst, Search or custom tools. <code>seconds</code> counts from the first orchestration step. With no budget set, Snowflake applies high default limits. Budget settings do not apply in Snowflake CoWork, which always uses the default limits.</li>
+<li><code>instructions</code>: <code>orchestration</code> (planning, which tool when), <code>response</code> (tone and format), <code>system</code> (general system instructions; listed in the REST API schema, not shown in the CREATE AGENT example) and <code>sample_questions</code>.</li>
+<li><code>tools</code> and <code>tool_resources</code>: every key in <code>tool_resources</code> must match a tool <code>name</code>. Tool names are 1 to 64 characters.</li>
+</ul>
+<p>Creating an agent does not validate the tools. A typo in a semantic view name is only found when the agent runs, so test before deployment.</p>
+
+<h3>Ways to call an agent</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Path</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>POST .../agents/{name}:run</code></td><td>Uses the agent object. You cannot override models, instructions or orchestration in the request.</td></tr>
+<tr><td><code>POST /api/v2/cortex/agent:run</code></td><td>No agent object. The request carries the full configuration, and you manage more yourself.</td></tr>
+<tr><td><code>SNOWFLAKE.CORTEX.DATA_AGENT_RUN</code></td><td>SQL function, non-streaming, returns a JSON string. <code>"stream": true</code> is an error. <code>AGENT_RUN</code> is the variant without an agent object.</td></tr>
+<tr><td>Snowflake CoWork</td><td>The business-user chat surface (formerly Snowflake Intelligence). Covered in the chapter "Cortex Analyst, CoWork and CoCo".</td></tr>
+</tbody></table></div>
+<pre><code>SELECT TRY_PARSE_JSON(
+  SNOWFLAKE.CORTEX.DATA_AGENT_RUN(
+    'SALES_DB.AGENTS.REVENUE_ASSISTANT!production',
+    $${"messages":[{"role":"user","content":[{"type":"text","text":"Revenue by region for Q3?"}]}]}$$
+  )) AS resp;</code></pre>
+
+<h3>Versions and aliases</h3>
+<p>Agents have a mutable <span class="hi">live version</span> (shown as DRAFT in Snowsight) and immutable named versions (<code>VERSION$1</code>, <code>VERSION$2</code>, and so on). You commit the live version to create a named version, then point an alias such as <code>production</code> at it. Rollback means moving the alias back. Callers need no code change.</p>
+<pre><code>ALTER AGENT revenue_assistant COMMIT COMMENT = 'Q1 release';
+ALTER AGENT revenue_assistant MODIFY VERSION VERSION$3 SET ALIAS = production;
+ALTER AGENT revenue_assistant SET DEFAULT_VERSION = LAST;
+ALTER AGENT revenue_assistant ADD LIVE VERSION FROM LAST;   -- resume editing</code></pre>
+<p>Watch this trap: until you commit something beyond <code>VERSION$1</code>, requests with no version go to <code>LIVE</code>, so draft edits reach users immediately. After that, <code>DEFAULT</code> serves them. Temporary agents only have <code>LIVE</code>.</p>
+
+<h3>Privileges, limits and cost</h3>
+<ul>
+<li>Callers need the <code>SNOWFLAKE.CORTEX_USER</code> or <code>SNOWFLAKE.CORTEX_AGENT_USER</code> database role. <code>CORTEX_AGENT_USER</code> is narrower: Cortex Agents, CoWork and CoCo only. It does not include Cortex Analyst, so if the agent has an Analyst tool, also grant <code>SNOWFLAKE.CORTEX_ANALYST_USER</code>.</li>
+<li>On the agent: <code>USAGE</code> to run it, <code>MODIFY</code> to change it, <code>MONITOR</code> to see threads and traces, <code>OWNERSHIP</code> for everything. <code>CREATE AGENT</code> on the schema to create a permanent one.</li>
+<li>Callers also need privileges on what the tools touch: semantic views and tables, search services, procedures, warehouses.</li>
+<li>Default rate limit: 1,000 requests per minute per account with a burst of 500, shared by all agents. Over the limit returns HTTP 429, so retry with exponential backoff.</li>
+<li>Synchronous runs time out at 15 minutes. Background runs (<code>"background": true</code>, thread required) can run for 6 hours.</li>
+<li>Cost: orchestration tokens, plus each tool's own cost (Analyst tokens, Search serving, warehouse time for custom tools and SQL, plus code execution, web search, MCP and analytical search where used). Cap per-run spend with the orchestration budget. Cost controls are covered in "Cost control and AI Observability".</li>
+<li>Agents APIs cannot be called from a Streamlit in Snowflake app on a warehouse runtime. Use a container runtime.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Budget limits orchestration only and ends the run at whichever of seconds or tokens hits first. Successful <code>CREATE AGENT</code> does not mean tools are valid. Use aliases for promotion and rollback. <code>DATA_AGENT_RUN</code> cannot stream.</div>
+</div></section>
+
+<section class="band" id="tools"><div class="wrap">
+<h2>Configuring agent tools</h2>
+<p>Tools are how the agent acts. Pick tools by the shape of the data and the job, then describe each one sharply. The table gives the full menu.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Tool (spec type)</th><th>Use it for</th><th>Key resources</th></tr></thead><tbody>
+<tr><td>Cortex Analyst (<code>cortex_analyst_text_to_sql</code>)</td><td>Numeric questions over structured tables through a semantic view</td><td><code>semantic_view</code> (or legacy <code>semantic_model_file</code>), <code>execution_environment</code> with warehouse and <code>query_timeout</code></td></tr>
+<tr><td>Cortex Search (<code>cortex_search</code>)</td><td>Finding passages in unstructured text, with citations</td><td><code>search_service</code>, <code>max_results</code>, <code>id_column</code>, <code>title_column</code>, <code>filter</code>, <code>columns_and_descriptions</code>, optional <code>stage_path</code></td></tr>
+<tr><td>Analytical search (preview)</td><td>Counts, percentages and trends across a whole document corpus</td><td>A capability switch, not a separate tool. See its section below.</td></tr>
+<tr><td>Code execution (<code>code_execution</code>)</td><td>Python calculations, data shaping, charts</td><td>Empty entry or mounts and packages</td></tr>
+<tr><td>Custom tools (<code>generic</code>)</td><td>Business logic or calls to other systems through a stored procedure or UDF</td><td><code>type</code> (procedure or function), <code>identifier</code>, <code>execution_environment</code>; <code>input_schema</code> in the tool spec</td></tr>
+<tr><td>Data to Chart</td><td>Visualizations</td><td>On by default, nothing to add</td></tr>
+<tr><td>Web search (<code>web_search</code>)</td><td>Public internet facts</td><td><code>max_results</code>. ACCOUNTADMIN must enable it for the account.</td></tr>
+<tr><td>MCP connectors</td><td>Tools on remote MCP servers such as Jira, Salesforce, GitHub</td><td><code>mcp_servers</code> list of external MCP server objects</td></tr>
+<tr><td>Agent toolsets (<code>agent_toolset</code>)</td><td>Reusing another agent's tool definitions</td><td><code>agent_name</code></td></tr>
+<tr><td>Agent skills</td><td>Packaged instructions and scripts</td><td>Skill references</td></tr>
+</tbody></table></div>
+
+<h3>Cortex Analyst tool</h3>
+<p>The Analyst tool turns a question into SQL against a semantic view and runs it on the configured warehouse. If <code>execution_environment</code> is missing, it falls back to the user's default warehouse, and fails if the user has none. The caller needs USAGE on database and schema and SELECT on the semantic view. The semantic view pages say SELECT on the view alone is enough to query it (owner's rights), but the semantic view best-practices page says agents need SELECT on the base tables too, so grant both to be safe. (REFERENCES only lets a role see the view's structure, not query its data.) Building good semantic views is covered in "Cortex Analyst, CoWork and CoCo". Results can be truncated even on success, so check <code>result_set_truncated</code> and use the <code>query_id</code> to fetch the full result if needed.</p>
+
+<h3>Cortex Search tool</h3>
+<p>The single biggest quality lever is <code>columns_and_descriptions</code>. For each column, say what it holds, give sample or valid values, and mark it searchable or filterable. The agent uses this to build filters on the fly. Add <code>stage_path</code> and <code>relative_path_column</code> so users can open the source file from a citation. Building and tuning the search service itself is in "Cortex Search, RAG and document processing".</p>
+<pre><code>tool_resources:
+  PolicySearch:
+    search_service: "sales_db.search.policy_css"
+    max_results: "5"
+    id_column: "DOC_ID"
+    title_column: "TITLE"
+    columns_and_descriptions:
+      CHUNK_TEXT:
+        description: "Policy text chunk"
+        type: "string"
+        searchable: true
+        filterable: false
+      REGION:
+        description: "Region the policy applies to. Valid values: EMEA, AMER, APAC"
+        type: "string"
+        searchable: false
+        filterable: true</code></pre>
+
+<h3>Custom tools</h3>
+<p>A custom tool wraps a stored procedure or UDF. It is the way to add deterministic business logic (a pricing formula, a credit check) or an action on another system through external access.</p>
+<pre><code>tools:
+  - tool_spec:
+      type: "generic"
+      name: "OrderStatus"
+      description: "Returns shipping status for one order ID such as 'ORD-12345'. Use only when the user gives an order ID."
+      input_schema:
+        type: "object"
+        properties:
+          order_id:
+            type: "string"
+            description: "Order ID in the form ORD-nnnnn"
+        required: ["order_id"]
+tool_resources:
+  OrderStatus:
+    type: "procedure"
+    identifier: "ops_db.tools.get_order_status"
+    execution_environment:
+      type: "warehouse"
+      warehouse: "AGENT_WH"</code></pre>
+<p>Rules the docs state plainly:</p>
+<ul>
+<li>The procedure or function must return a single value (one row, one column). A <code>RETURNS TABLE</code> procedure fails at agent runtime with error 370001. Serialize multiple rows into one JSON or VARIANT value, or use a table function.</li>
+<li>Parameters of type <code>OBJECT</code> are not supported.</li>
+<li>Results are capped at 32 KB (32,768 bytes) when the agent is called directly through Snowsight, REST or SQL; the cap cannot be changed. Oversized results are truncated and the tool result carries <code>"truncated": true</code>. Summarize inside the procedure.</li>
+<li>You must pick the warehouse for a custom tool yourself (<code>execution_environment</code>).</li>
+<li>Users need USAGE on the procedure or function and on the warehouse.</li>
+<li>Owner's rights vs caller's rights matters: an owner's-rights procedure runs with the owner's privileges, so scope it tightly.</li>
+</ul>
+
+<h3>Code execution tool</h3>
+<p>The code execution tool (preview August 2026, generally available October 5, 2026) lets the agent write and run Python 3.12 in an isolated sandbox. The default image has the standard library plus numpy, pandas, scipy, pyarrow, matplotlib and plotly. Other PyPI packages need the shared PyPI artifact repository and the <code>SNOWFLAKE.PYPI_REPOSITORY_USER</code> role.</p>
+<pre><code>tools:
+  - tool_spec:
+      type: code_execution
+      name: code_execution
+tool_resources:
+  code_execution:</code></pre>
+<ul>
+<li>The sandbox has no direct access to tables, views or semantic views. Its only data path is <code>RESULT_SCAN</code> on a query the agent already ran with its SQL tools. It cannot call AI functions or run DDL or DML.</li>
+<li>One sandbox per thread, reused across turns, suspended when idle. In-memory variables do not survive between executions. Save files to <code>/workspace</code> (the user's default workspace) to persist them.</li>
+<li>Account parameter <code>CORTEX_AGENT_SANDBOX_DEFAULT_ON</code>: when TRUE every request gets a sandbox and you configure it in <code>sandbox_config</code>; when FALSE only agents listing <code>code_execution</code> get one, and <code>sandbox_config</code> is rejected (error 399511).</li>
+<li><code>permission_policy</code> defaults to <code>always_ask</code>, which asks the user before state-changing tools run. <code>always_allow</code> is for trusted automated flows only.</li>
+<li>Agents called from owner's-rights procedures lose code execution. Use caller's rights.</li>
+<li><code>code_toolset_all</code> (the "Coding Agent" with bash, file edits and more) is mutually exclusive with <code>code_execution</code>.</li>
+</ul>
+
+<h3>MCP connectors</h3>
+<p>MCP (Model Context Protocol) is an open standard for exposing tools to AI agents. <span class="hi">MCP connectors</span> let a Cortex Agent or CoWork call tools on a remote MCP server, for example to create a Jira ticket or update a Salesforce record. Do not confuse this with the <span class="hi">Snowflake-managed MCP server</span> (<code>CREATE MCP SERVER</code>), which goes the other way: it exposes Snowflake tools such as Search, Analyst and agents to outside MCP clients. That one is covered in "Choosing the right Cortex AI capability".</p>
+<div class="flow"><div><b>1</b><span>Admin registers an OAuth app with the provider</span></div><i>→</i><div class="o"><b>2</b><span>API integration with <code>API_PROVIDER = external_mcp</code></span></div><i>→</i><div><b>3</b><span><code>CREATE EXTERNAL MCP SERVER</code></span></div><i>→</i><div class="o"><b>4</b><span>Add server to the agent</span></div><i>→</i><div><b>5</b><span>Each user completes OAuth</span></div></div>
+<pre><code>CREATE API INTEGRATION crm_mcp_int
+  API_PROVIDER = external_mcp
+  API_ALLOWED_PREFIXES = ('https://mcp.crm.example.com/mcp')
+  API_USER_AUTHENTICATION = (
+    TYPE = OAUTH2
+    OAUTH_CLIENT_ID = 'client_id_here'
+    OAUTH_CLIENT_SECRET = 'client_secret_here'
+    OAUTH_TOKEN_ENDPOINT = 'https://mcp.crm.example.com/oauth/token'
+    OAUTH_AUTHORIZATION_ENDPOINT = 'https://mcp.crm.example.com/oauth/authorize'
+    OAUTH_ALLOWED_SCOPES = ('tickets.read', 'tickets.write')
+    OAUTH_REFRESH_TOKEN_VALIDITY = 86400
+  )
+  ENABLED = TRUE;
+
+CREATE EXTERNAL MCP SERVER crm_mcp
+  WITH DISPLAY_NAME = 'CRM'
+  URL = 'https://mcp.crm.example.com/mcp'
+  API_INTEGRATION = crm_mcp_int;
+
+ALTER AGENT support_agent ADD MCP_SERVER = 'ops_db.integrations.crm_mcp';
+GRANT USAGE ON EXTERNAL MCP SERVER crm_mcp TO ROLE support_role;
+GRANT USAGE ON INTEGRATION crm_mcp_int TO ROLE support_role;</code></pre>
+<ul>
+<li>Authentication is OAuth only: standard OAuth 2.0 (<code>TYPE = OAUTH2</code>) or Dynamic Client Registration (<code>OAUTH_DYNAMIC_CLIENT</code>). Prebuilt connectors exist for providers such as Atlassian, GitHub, Glean, Linear and Salesforce.</li>
+<li>Each user authenticates as themselves, so the remote system applies that user's permissions. Through the API, use <code>SYSTEM$START_USER_OAUTH_FLOW</code> and <code>SYSTEM$FINISH_OAUTH_FLOW</code>.</li>
+<li>At run time the agent calls <code>tools/list</code> on each server, then <code>tools/call</code>. Only MCP tools are supported, not resources, prompts or sampling.</li>
+<li>Set <code>OAUTH_REFRESH_TOKEN_VALIDITY</code> to at least 3600; the default 0 means tokens never expire.</li>
+<li>Disabling the API integration instantly blocks every agent using it and revokes user tokens. Drop the server before the integration.</li>
+<li>Use hyphens, not underscores, in MCP hostnames.</li>
+<li>Snowflake does not vet external servers. Treat them as untrusted input (prompt-injection defences are in "Governance, access and AI safety").</li>
+</ul>
+
+<h3>When a tool is not accessible</h3>
+<p><code>orchestration.tool_not_accessible</code> decides what happens when the caller's role cannot use a configured tool.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Value</th><th>Behavior</th></tr></thead><tbody>
+<tr><td><code>accept</code> (default)</td><td>Run continues with the remaining tools; a warning (code 399569) per missing tool</td></tr>
+<tr><td><code>reject</code></td><td>Run fails with one 4XX error listing every inaccessible tool</td></tr>
+<tr><td><code>legacy</code></td><td>Run fails at the first inaccessible tool (old behavior)</td></tr>
+</tbody></table></div>
+<p>Only Cortex Search, Cortex Analyst, MCP and skill tools are checked at the start. Custom tools, SQL execution and code execution are not pre-checked: they fail at call time and the agent sees the failure as a tool result.</p>
+<div class="key"><b>Exam angles</b>Structured numbers: Analyst. Passages: Search. Exact business rule or external action: custom tool. Calculation on results: code execution. A third-party SaaS action: MCP connector. A table-returning procedure fails. The sandbox cannot read tables directly. One user's missing grant with <code>accept</code> gives a partial answer plus warning 399569, not an error.</div>
+</div></section>
+
+<section class="band" id="instructions"><div class="wrap">
+<h2>Instructions, tool descriptions and Horizon Context metadata</h2>
+<p>The orchestrator picks tools by reading tool names, tool descriptions and the orchestration instructions. Most wrong-tool problems are fixed here, not by changing the model.</p>
+
+<h3>Writing tool descriptions</h3>
+<ul>
+<li>Use a name that shows domain and function, such as <code>SalesAnalytics</code> rather than <code>Tool1</code>.</li>
+<li>Say what data the tool covers, when to use it and, just as important, when not to use it.</li>
+<li>Make inputs explicit: format, units, defaults. For generic tools, describe every <code>input_schema</code> property.</li>
+<li>Keep descriptions non-overlapping. If two tools could answer the same question, either merge them or state each one's boundary.</li>
+<li>Vague descriptions cause cascading failures: the wrong tool runs, returns something plausible, and the agent builds an answer on it.</li>
+</ul>
+
+<h3>Orchestration, response and system instructions</h3>
+<div class="grid"><div>
+<p><b>Orchestration (planning)</b></p>
+<ul>
+<li>Routing rules: "For refund questions use PolicySearch; never compute refund amounts with RevenueAnalyst."</li>
+<li>Ordering: "Always call CustomerLookup first."</li>
+<li>Definitions: what "active customer" or "fiscal quarter" means.</li>
+<li>How to handle ambiguity: ask a clarifying question or state an assumption.</li>
+<li>Latency: "Run independent tool calls in parallel."</li>
+</ul>
+</div><div>
+<p><b>Response</b></p>
+<ul>
+<li>Tone, length, language, format (tables, bullet lists).</li>
+<li>Citation style.</li>
+<li>Keep it short: very long response instructions can push generated output over size limits and cause retries.</li>
+</ul>
+<p><b>System</b>: general rules for the agent. <b>Sample questions</b>: shown to users as starters.</p>
+</div></div>
+<p>Instructions are not a security control. A manipulated agent can ignore them. What it can never exceed is the caller's privileges, so enforce access with RBAC, row access and masking policies.</p>
+<p>A practical tip from the docs: to improve a weak description, give a model the failing question, the desired behavior and the current text, and ask it to draft a better one. Then re-run your evaluation set.</p>
+
+<h3>Horizon Context: which metadata helps accuracy</h3>
+<p><span class="hi">Horizon Context</span> is the governed context layer of Horizon Catalog. It gathers metadata about your data and makes it available to people, BI tools and agents. For an agent, metadata is what turns a table name into meaning. The table maps scenarios to the metadata that fixes them.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Problem the agent has</th><th>Metadata that helps</th></tr></thead><tbody>
+<tr><td>Computes a metric differently each time, or wrong joins</td><td>Semantic views: metrics, dimensions, relationships defined once</td></tr>
+<tr><td>Picks the wrong one of several similar tables</td><td>Certification tag (<code>CERTIFICATION_STATUS</code>) and good object descriptions</td></tr>
+<tr><td>Misreads business terms or column codes</td><td>Column descriptions, synonyms and custom instructions in the semantic view, Business Ontology terms</td></tr>
+<tr><td>Bad SQL for a common, complex question</td><td>Verified queries in the semantic view</td></tr>
+<tr><td>Bad search filters</td><td><code>columns_and_descriptions</code> with valid values</td></tr>
+<tr><td>Uses stale or broken data</td><td>Operational metadata: freshness, data quality metrics</td></tr>
+<tr><td>Cannot tell which source is trusted or most used</td><td>Behavioral metadata: popularity, query patterns; trust tags</td></tr>
+<tr><td>Needs to trace impact or origin</td><td>Lineage (column level)</td></tr>
+</tbody></table></div>
+<p>Metadata access is granted separately from data access. An agent that can see a description still needs SELECT to query the table, and masking and row access policies still apply at the query engine. Metadata connectors that import external catalog information are in preview.</p>
+<div class="key"><b>Exam angles</b>The agent calls the wrong tool: fix descriptions and orchestration instructions first. Inconsistent metric math: semantic view. Wrong table among look-alikes: certification tags and descriptions. Common hard question answered badly: verified query. Instructions never replace grants.</div>
+</div></section>
+
+<section class="band" id="multi-agent"><div class="wrap">
+<h2>Multi-agent orchestration and when not to use it</h2>
+<h3>The patterns</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Pattern</th><th>What it means</th><th>Snowflake mechanism</th></tr></thead><tbody>
+<tr><td>Single agent, many tools</td><td>One planner chooses among its own tools, possibly calling several in parallel</td><td>Ordinary agent; ask for parallel tool calls in instructions</td></tr>
+<tr><td>Agent routing</td><td>A front agent sends each question to the right specialist agent</td><td><code>agent_router</code> tool with a <code>subagents</code> list (preview)</td></tr>
+<tr><td>Orchestrator-worker</td><td>A coordinator breaks work into parts handled by workers with their own instructions and tools</td><td>Router plus specialists; or your own application calling several agents</td></tr>
+<tr><td>Parallel execution</td><td>Independent subtasks run at the same time to cut latency</td><td>Parallel tool calls in one agent; parallel API calls from your app; background runs</td></tr>
+<tr><td>Tool reuse</td><td>Share one toolkit across agents without copying definitions</td><td><code>agent_toolset</code></td></tr>
+</tbody></table></div>
+
+<h3>Agent router (preview)</h3>
+<p>An agent with an <code>agent_router</code> tool hands each question to one of its listed subagents. Each subagent is a full agent with its own model, instructions, tools and budget. A <span class="hi">CoWork profile</span> is simply an agent whose only tool is a router.</p>
+<pre><code>tools:
+  - tool_spec:
+      type: agent_router
+      name: router
+tool_resources:
+  router:
+    subagents:
+      - name: MYDB.APP.SALES_AGENT
+        display_name: Sales
+        description: New bookings and pipeline by quarter. Not for product support.
+        source:
+          type: DATA_AGENT
+          fqn: MYDB.APP.SALES_AGENT
+          sample_questions: []
+      - name: MYDB.APP.SUPPORT_AGENT
+        display_name: Support
+        description: Support tickets, SLAs and product issues. Not for revenue.
+        source:
+          type: DATA_AGENT
+          fqn: MYDB.APP.SUPPORT_AGENT
+          sample_questions: []</code></pre>
+<ul>
+<li>The router chooses by reading each subagent's description. Descriptions drive routing, so say what each covers and does not. Write them as if any user can read them.</li>
+<li>Subagents do not see the conversation. The router rewrites follow-ups into self-contained questions.</li>
+<li>Routing goes one level. A subagent reached through a router cannot route further.</li>
+<li>Every subagent entry needs <code>name</code>, <code>display_name</code>, <code>description</code> and <code>source</code>; one incomplete entry silently drops the whole list. A <code>tool_resources</code> key that does not match the router name gives error 399518.</li>
+<li>The caller needs USAGE on the router and on each subagent. With <code>accept</code>, inaccessible specialists are skipped with warning 399569. Grants are the boundary; routing instructions are not access control.</li>
+<li>The response's <code>agent_router</code> tool use names the chosen <code>subagent_name</code>.</li>
+</ul>
+
+<h3>Agent toolsets</h3>
+<p><code>agent_toolset</code> copies another agent's <code>tools</code> and <code>tool_resources</code> into the calling agent at run time. Instructions are not documented as inherited, so do not assume they are. If names clash, the calling agent's tool wins. If the caller lacks USAGE on the referenced agent, or it was dropped, the reference is silently skipped. Limits: 5 levels deep (<code>CORTEX_AGENT_TOOLSET_MAX_DEPTH</code>) and 25 referenced agents per run (<code>CORTEX_AGENT_TOOLSET_MAX_AGENTS</code>). Cycles fail the run.</p>
+<pre><code>tools:
+  - tool_spec:
+      type: agent_toolset
+      name: shared_tools
+tool_resources:
+  shared_tools:
+    agent_name: MY_DB.MY_SCHEMA.TOOLKIT_AGENT</code></pre>
+
+<h3>Choosing: function call, single agent or many agents</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Situation</th><th>Choose</th><th>Why</th></tr></thead><tbody>
+<tr><td>Fixed, repeatable task on many rows (classify, summarize, extract)</td><td>Direct AI function call in SQL</td><td>No planning needed; cheapest and most predictable. See "Cortex AI functions in production".</td></tr>
+<tr><td>One known data source, one question type</td><td>Call Cortex Analyst or Cortex Search directly</td><td>Skip orchestration cost and latency</td></tr>
+<tr><td>Open questions that need choosing among a few tools</td><td>Single agent</td><td>Same accuracy as routing, cheaper, simpler, keeps native charts and tables</td></tr>
+<tr><td>Separate teams own domains; different users must reach different specialists; each domain needs its own instructions and budget; dozens of semantic views</td><td>Router with subagents</td><td>Ownership, reuse and scale boundaries</td></tr>
+<tr><td>Same tools needed in many agents</td><td><code>agent_toolset</code></td><td>Reuse definitions, not whole agents</td></tr>
+</tbody></table></div>
+<p>Snowflake's own guidance is blunt: routing does not make answers better or worse; it adds one more agent run per question (a few seconds and some credits). Questions that need data from two subagents are less reliable, because joins and combined metrics across agents are weak. So keep data that is queried together in one agent. A flat agent is cheaper below about 30 semantic views; with hundreds of tools, a router setup becomes two to three times cheaper because cost follows the number of tools one agent carries. Set a budget on each agent, since budgets cover orchestration only.</p>
+<div class="key"><b>Exam angles</b>Start with one agent. Move to subagents for ownership, access boundaries or scale, not for accuracy. Cross-domain questions belong in one agent. A deterministic batch job needs an AI function, not an agent. Specialists do not see chat history.</div>
+</div></section>
+
+<section class="band" id="context"><div class="wrap">
+<h2>Context management and memory</h2>
+<p>Every model has a finite context window: the amount of text (instructions, tool descriptions, history, tool results) it can consider in one call. Long conversations, large tool outputs and many tools all fill it. Plan for this from the start.</p>
+
+<h3>Threads: server-side conversation memory</h3>
+<p>Create a thread, then pass <code>thread_id</code> and <code>parent_message_id</code> on each run. For the first turn, <code>parent_message_id</code> is 0. After that, it must be the <span class="hi">assistant</span> message ID from the previous run, read from the <code>metadata</code> events. User message IDs are not valid parents. Passing an older assistant ID forks the conversation.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Fact</th><th>Detail</th></tr></thead><tbody>
+<tr><td>Without threads</td><td>The client sends the whole history in <code>messages</code> every time</td></tr>
+<tr><td>Automatic compaction</td><td>Cortex Agents periodically summarizes older turns into a <code>compaction</code> message on the thread</td></tr>
+<tr><td>Retention</td><td>Deleted after 180 days with no updates, or 365 days after creation regardless. Deletion is permanent.</td></tr>
+<tr><td>Failed turn</td><td>If an assistant message was not stored, ignore that turn and parent on the last good assistant ID</td></tr>
+<tr><td>Background runs</td><td>Require a thread (HTTP 400 without one); reconnect with the Stream Agent Run endpoint until 5 minutes after the run completes, using <code>starting_after</code> to skip events already received</td></tr>
+</tbody></table></div>
+
+<h3>Compact API (preview)</h3>
+<p><code>POST /api/v2/cortex/agent:compact</code> summarizes a conversation on demand. Inline mode takes a <code>messages</code> array and stores nothing. Thread mode reads a thread and saves a COMPACTION message; pass the returned <code>end_message_id</code> as the next <code>parent_message_id</code>. Use the same model as your runs. Original messages are kept. Compaction is billed and appears in <code>CORTEX_AGENT_USAGE_HISTORY</code>.</p>
+
+<h3>Memory patterns</h3>
+<div class="tw"><table class="stack"><thead><tr><th>What must be remembered</th><th>Where to put it</th></tr></thead><tbody>
+<tr><td>Rules and definitions that must always apply</td><td>Agent instructions (they are sent every run and never compacted away)</td></tr>
+<tr><td>The current conversation</td><td>Thread, with compaction for long ones</td></tr>
+<tr><td>Durable facts or files across sessions</td><td>Tables you query with a tool, or files in the workspace</td></tr>
+<tr><td>Intermediate work in code execution</td><td>Files in <code>/workspace</code>; in-memory state is lost between executions</td></tr>
+<tr><td>Large documents</td><td>Index in Cortex Search and retrieve, rather than pasting into the prompt</td></tr>
+</tbody></table></div>
+
+<h3>Keeping context small</h3>
+<ul>
+<li>Keep each agent's tool set focused. Every tool description costs context on every planning call.</li>
+<li>Make custom tools return compact summaries (the 32 KB cap is a hint, not a target).</li>
+<li>Use a modest <code>max_results</code> for normal search. Analytical search is the exception, because it materializes results in a table rather than in the prompt.</li>
+<li>Watch <code>ContextUsage</code> in the response, which reports context used by the last planning call. Do not use <code>tokens_consumed</code> for this; it can double-count.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Agent "forgets" an early rule in a long chat: move it into instructions. Next turn behaves oddly: check <code>parent_message_id</code> is an assistant ID. Client resending huge histories: switch to threads or compaction.</div>
+</div></section>
+
+<section class="band" id="analytical-search"><div class="wrap">
+<h2>Analytical Search</h2>
+<p><span class="hi">Analytical search</span> (preview) answers corpus-wide questions over documents: counts, percentages, filtered lists and trends. Standard RAG retrieves a handful of passages, so "what percentage of 4,000 call notes mention a competitor" would be answered from a tiny sample. Analytical search fixes that by turning unstructured text into structured facts and then using SQL.</p>
+
+<h3>How it works</h3>
+<div class="flow"><div><b>Plan</b><span>Agent shows an execution plan</span></div><i>→</i><div class="o"><b>Prune</b><span>SQL calls to <code>SEARCH_PREVIEW</code>; results saved to an intermediate table; adaptive depth</span></div><i>→</i><div><b>Analyze</b><span><code>AI_FILTER</code>, <code>AI_EXTRACT</code>, <code>AI_AGG</code></span></div><i>→</i><div class="o"><b>Aggregate</b><span>SQL group, count, join, trend</span></div></div>
+<ul>
+<li><b>Adaptive depth</b> replaces a fixed top-k: search keeps going while results are relevant and stops when quality drops.</li>
+<li>The agent generates and runs the SQL on a warehouse. In the Run API it appears as <code>system_execute_sql</code> tool events; you do not add that tool.</li>
+<li><b>Auto-routing</b>: once enabled, simple single-passage questions still go to normal RAG, and corpus-wide questions go to the analytical loop.</li>
+</ul>
+
+<h3>Setting it up</h3>
+<ul>
+<li>Have a Cortex Search service (multi-index recommended) and add it as a tool on the agent.</li>
+<li>Write detailed <code>columns_and_descriptions</code>: values, formats, filterability. This is the biggest quality lever.</li>
+<li>Set <code>max_results</code> to 1000 on the search tool.</li>
+<li>Enable the capability in Snowsight (Tools, Analytical Search toggle) or in the spec.</li>
+</ul>
+<pre><code>-- ALTER ... SET SPECIFICATION replaces the WHOLE spec: run DESCRIBE AGENT first
+-- and re-send every existing field, or tools and budget are removed.
+ALTER AGENT support_agent MODIFY LIVE VERSION SET SPECIFICATION $$
+models:
+  orchestration: auto
+orchestration:
+  capabilities:
+    analytical_search: true
+  budget:
+    seconds: 900
+    tokens: 32000
+tools:
+  - tool_spec:
+      type: "cortex_search"
+      name: "CallNotes"
+      description: "Sales call notes with region, date and product columns"
+tool_resources:
+  CallNotes:
+    search_service: "sales_db.search.call_notes_css"
+    max_results: "1000"
+$$;</code></pre>
+
+<h3>Behavior, limits and cost</h3>
+<ul>
+<li>Off by default. It is a spec capability, not a standalone ALTER property. One setting applies to SQL, REST and CoWork because they share the agent object.</li>
+<li>Most runs take 2 to 6 minutes; large analyses up to about 15 minutes. Plan budgets and timeouts accordingly, or use background runs.</li>
+<li>Intermediate results are not kept. Save or export before the session ends. It does not produce PDFs.</li>
+<li>Extra cost only when the analytical loop runs: orchestration, warehouse time for SQL, and the AI functions it calls.</li>
+<li>In CoWork, users can review the plan, answer clarifying questions and get charts, then save results as chart or thread artifacts. Chart artifacts re-run their SQL under each viewer's own role, so masking and row access policies still apply.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Question</th><th>Standard RAG</th><th>Analytical search</th></tr></thead><tbody>
+<tr><td>"What does our travel policy say about first class?"</td><td>Yes</td><td>Overkill</td></tr>
+<tr><td>"What share of 2026 support tickets mention billing, by region?"</td><td>Sample only, unreliable</td><td>Yes</td></tr>
+<tr><td>"List all contracts with auto-renewal clauses"</td><td>Misses most</td><td>Yes</td></tr>
+<tr><td>Need an answer in under 10 seconds</td><td>Yes</td><td>No</td></tr>
+</tbody></table></div>
+<p>If you need the extracted facts on a schedule for dashboards, a SQL pipeline with <code>AI_EXTRACT</code> into a table may be better than an interactive agent; see "Cortex Search, RAG and document processing".</p>
+<div class="key"><b>Exam angles</b>Counts, percentages or trends across many documents: analytical search, not plain RAG. It needs a Cortex Search tool first, <code>max_results</code> 1000, and rich column descriptions. Expect minutes and extra warehouse and AI function cost.</div>
+</div></section>
+
+<section class="band" id="coco-skills"><div class="wrap">
+<h2>CoCo custom skills and extensions</h2>
+<p>Snowflake CoCo (formerly Cortex Code) is Snowflake's coding agent for developers, covered in depth in "Cortex Analyst, CoWork and CoCo". Here we focus on one exam point: when to extend CoCo, and with which extension type.</p>
+<h3>Extension types</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>What it is</th><th>Pick it when</th></tr></thead><tbody>
+<tr><td>Skill</td><td>A folder with a <code>SKILL.md</code> (frontmatter <code>name</code>, <code>description</code>, <code>tools</code>) plus optional examples and templates; loaded on demand</td><td>You want to teach knowledge or a workflow: coding standards, a review checklist, a migration recipe</td></tr>
+<tr><td>Subagent (custom agent)</td><td>Its own prompt, tools and context. Built-in types include general-purpose, explore, plan and feedback; you can also define custom agents</td><td>Large or parallel work that should not fill the main conversation</td></tr>
+<tr><td>Hook</td><td>Shell command or prompt run on lifecycle events such as <code>PreToolUse</code>; exit code 2 blocks</td><td>A rule must always apply, whatever the model decides (block DROP in prod, log every command)</td></tr>
+<tr><td>MCP server</td><td>External tools over stdio, http or sse</td><td>CoCo needs live data or actions in an outside system</td></tr>
+<tr><td>Plugin</td><td>One package of skills, subagents, commands, hooks and MCP servers</td><td>Distributing a bundle to a team</td></tr>
+</tbody></table></div>
+<pre><code>---
+name: dbt-model-standards
+description: Team rules for writing and reviewing dbt models
+tools:
+- read
+- sql_execute
+---
+# When to use
+- Creating or reviewing a dbt model
+# Instructions
+1. Use snake_case and the stg_/int_/fct_ prefixes
+2. Add a unique and not_null test on every primary key</code></pre>
+<ul>
+<li>Skill locations, highest priority first: project (<code>.cortex/skills/</code>), user, global, session, remote Git, bundled. Invoke with <code>$skill-name</code>; list with <code>/skill list</code>.</li>
+<li>Tool IDs in <code>tools</code> are case-sensitive. The SQL tool is <code>sql_execute</code> in the CLI but <code>snowflake_sql_execute</code> in Desktop.</li>
+<li>CoCo in Snowsight supports skills shared through the Horizon Catalog; skills and plugins shared through the catalog appear on the Snowsight Skills and plugins page.</li>
+<li>Skills that must work in both the CLI and Desktop should list both SQL tool names.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Knowledge or repeatable procedure: skill. Guaranteed enforcement: hook, because skills are advice the model may skip. External system: MCP. Parallel or isolated work: subagent. Team distribution: plugin.</div>
+</div></section>
+
+<section class="band" id="production"><div class="wrap">
+<h2>Troubleshooting, human-in-the-loop and production readiness</h2>
+<h3>Where to look</h3>
+<p>Every turn writes a trace to <code>SNOWFLAKE.LOCAL.AI_OBSERVABILITY_EVENTS</code>. View it on the agent's Observability tab or query it. You need MONITOR or OWNERSHIP on the agent plus <code>CORTEX_USER</code>. Without the account privilege READ UNREDACTED AI OBSERVABILITY EVENTS TABLE you see tool names, latency, tokens and errors, but inputs and outputs are redacted.</p>
+<pre><code>SELECT *
+FROM TABLE(SNOWFLAKE.LOCAL.GET_AI_OBSERVABILITY_EVENTS(
+  'SALES_DB', 'AGENTS', 'REVENUE_ASSISTANT', 'CORTEX AGENT'))
+WHERE RECORD:name = 'CORTEX_AGENT_FEEDBACK';   -- user thumbs and comments
+
+GRANT MONITOR ON FUTURE AGENTS IN SCHEMA sales_db.agents TO ROLE agent_ops;</code></pre>
+
+<h3>Symptom to fix</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Symptom</th><th>Likely cause and fix</th></tr></thead><tbody>
+<tr><td>Wrong tool chosen, or right tool skipped</td><td>Overlapping or vague descriptions; add "use when / do not use when" and routing rules. Use <code>tool_choice</code> (<code>required</code> or named tools) when a tool must run.</td></tr>
+<tr><td>"Object does not exist or not authorized"</td><td>Privilege gap on the semantic view, tables, search service or stage. In CoWork the docs point to the user's default role and default warehouse (which needs USAGE granted to the default role); doc pages are not fully consistent about switched roles, so test with users whose default role is the persona role.</td></tr>
+<tr><td>Analyst tool fails with no warehouse</td><td>Set <code>execution_environment</code> or give the user a default warehouse.</td></tr>
+<tr><td>Custom tool error 370001</td><td>Procedure returns a table; return a single value. Note that the CoWork troubleshooting page uses the same code, 370001, for a different case: CoWork generated an unsafe SQL command and refused to run it. Read the context, not just the code.</td></tr>
+<tr><td>Answer missing part of the data, warning 399569</td><td>A tool was inaccessible and <code>accept</code> let the run continue; grant access or switch to <code>reject</code>.</td></tr>
+<tr><td>Run ends early with status <code>budget_timeout_exceeded</code> or <code>budget_tokens_exceeded</code></td><td>Budget seconds or tokens hit; raise them or simplify. Check trace for the slow span.</td></tr>
+<tr><td>Slow responses</td><td>Trace breakdown (planning, SQL, search, generation). Enable cross-region inference, use <code>auto</code>, add verified queries, ask for parallel tool calls, size the warehouse for Analyst SQL (warehouse size does not speed the LLM).</td></tr>
+<tr><td>Same tool called repeatedly</td><td>Generated query exceeded Analyst's 2,048-token generation limit, or response instructions too long.</td></tr>
+<tr><td>Inconsistent answers</td><td>Vague prompts or recent changes to agent, semantic view or model; move from semantic model YAML to a semantic view.</td></tr>
+<tr><td>HTTP 429</td><td>Rate limit; exponential backoff.</td></tr>
+</tbody></table></div>
+
+<h3>Error routing and self-correction</h3>
+<p>Errors arrive two ways. Before the stream starts, the API returns an HTTP error with <code>code</code>, <code>message</code> and <code>request_id</code>. After it starts, the status is 200 and an <code>error</code> event appears before <code>done</code>. Route on HTTP status plus <code>code</code>, never on message text, and handle unknown event types. A tool failure during a run usually comes back to the agent as a tool result, and the reflect step lets it retry with fixed input, try another tool, or explain the gap. Help it by making custom tools return clear error strings (for example "order ID not found; expected ORD-nnnnn") instead of throwing opaque exceptions, and by telling it in instructions what to do when a tool fails or data is missing (refuse rather than guess).</p>
+
+<h3>Human-in-the-loop</h3>
+<p>When a <code>response.tool_use</code> event carries non-empty <code>permission.options</code>, the client must ask the user. The next request sends a <code>permission_decision</code> with the <code>tool_use_id</code>, a decision such as "Allow Once" or "Deny", and an optional reason, which the model sees. The code execution tool's default <code>always_ask</code> policy works this way.</p>
+<p>Require confirmation when an action changes state outside the read path, is hard to reverse, or reaches external systems: writing or deleting data, sending messages, creating tickets or records through MCP, moving money, or anything with a large blast radius. Read-only analytics rarely needs it. Use <code>always_allow</code> only for trusted, automated pipelines where no person is present, and then compensate with narrow privileges, hooks or procedure-level checks.</p>
+
+<h3>Production readiness checklist</h3>
+<ul>
+<li><b>Evaluate.</b> Build a dataset of real questions with ground truth and run Cortex Agent evaluations (Snowsight Evaluations tab or <code>EXECUTE_AI_EVALUATION</code>). Metrics: answer correctness, logical consistency, tool selection accuracy and tool execution accuracy (both preview), custom LLM-judge metrics. Run several times to learn normal variance before setting CI thresholds. MCP tools are not supported in evaluations. Details in "Cost control and AI Observability".</li>
+<li><b>Version.</b> Commit a named version, test via a <code>staging</code> alias, promote by moving <code>production</code>, roll back by moving it back.</li>
+<li><b>Test as real users.</b> Runs authorize against the user's role; test with persona users, not your admin role.</li>
+<li><b>Least privilege.</b> Use <code>CORTEX_AGENT_USER</code> where users need only agents; grant USAGE per agent; consider <code>SECURE</code> agents to hide specifications.</li>
+<li><b>Limits.</b> Set budgets per agent, handle 429 with backoff, use background runs for long work.</li>
+<li><b>Ambiguous and cross-domain tests</b>, plus prompt-injection tests for MCP and search content.</li>
+<li><b>Monitor.</b> Grant MONITOR to an ops role, review feedback and traces, turn poor answers into new evaluation cases.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Diagnose from the trace, not by guessing. Route on HTTP status and code. State-changing or external actions need human approval. Ready for production means evaluated, versioned with an alias, tested under real user roles, budgeted and monitored.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>An agent has a Cortex Analyst tool for sales figures and a Cortex Search tool for policy documents. Users report that refund questions return calculated amounts instead of the refund policy. What is the first fix?</summary><p>Tighten the tool descriptions and add an orchestration instruction such as "for refund questions use PolicySearch; do not compute refunds with the Analyst tool". Tool selection is driven by names, descriptions and orchestration instructions, so this is cheaper and more direct than changing the model.</p></details>
+<details><summary>A team wants an agent to call a stored procedure that returns the top 20 at-risk accounts as a table. The procedure is declared RETURNS TABLE. What happens and what should they do?</summary><p>The tool fails at runtime with error 370001 because custom tools must return a single value. Rewrite the procedure to return a JSON string or VARCHAR summary, keeping it under the 32 KB result cap.</p></details>
+<details><summary>A product manager asks, "What percentage of 6,000 customer interview transcripts mention onboarding problems, by segment?" The agent already has a Cortex Search tool. What should you enable?</summary><p>Enable analytical search in <code>orchestration.capabilities</code>, set <code>max_results</code> to 1000, and write rich column descriptions. Standard RAG would answer from a few passages; analytical search filters, extracts and aggregates with AI functions and SQL across the corpus.</p></details>
+<details><summary>Three business units each own their own data and agents. Users from each unit must only reach their own specialist, but leadership wants one entry point. Which design fits?</summary><p>A router agent (or CoWork profile) with an <code>agent_router</code> tool listing the three specialists, with USAGE granted per specialist. Routing gives one entry point, and grants, not instructions, enforce who reaches which specialist.</p></details>
+<details><summary>An architect proposes splitting one agent with five semantic views into five subagents to improve accuracy. Is this a good idea?</summary><p>No. Snowflake's guidance says routing does not improve accuracy and adds an extra agent run per question; cross-domain questions also get less reliable. A single agent is simpler and cheaper at this scale; subagents are for ownership, access boundaries or scale.</p></details>
+<details><summary>A nightly job must assign a sentiment label to 2 million reviews. A developer wants to send each review through a Cortex Agent. What do you recommend?</summary><p>Call an AI function directly in SQL. The task is fixed and repeatable, so agent planning adds cost and latency with no benefit, and the 1,000 requests per minute account limit would also get in the way.</p></details>
+<details><summary>In a long CoWork conversation the agent stops applying a rule the user stated at the start ("always report in euros"). How do you make it stick?</summary><p>Put the rule in the agent's instructions. Long threads are compacted and the context window is finite, so early turns can lose detail, while instructions are sent with every run.</p></details>
+<details><summary>A client app using threads sends the user message ID from the previous turn as <code>parent_message_id</code> and gets odd behavior. What is wrong?</summary><p><code>parent_message_id</code> must be the assistant message ID from the previous run (or 0 for the first turn). Read both IDs from the <code>metadata</code> events and parent on the latest successful assistant message.</p></details>
+<details><summary>A support agent uses an MCP connector to create Jira tickets. Security asks how to stop the agent creating tickets without the user knowing. What is the right control?</summary><p>Require human-in-the-loop approval for the state-changing tool: the client shows the <code>permission.options</code> from the tool-use event and sends back a <code>permission_decision</code>. Each user also authenticates to Jira with their own OAuth token, so the agent can never act beyond that user's Jira permissions.</p></details>
+<details><summary>After a grant was revoked, users get answers that ignore the knowledge base, with warning 399569 in the response. Why is there no error?</summary><p><code>tool_not_accessible</code> defaults to <code>accept</code>, so the run continues with the remaining tools and emits a warning for each inaccessible one. Restore the USAGE grant, or set <code>reject</code> if a partial answer is unacceptable.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents">Cortex Agents</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-agent">CREATE AGENT</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-manage">Create and manage agents</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-rest-api">Cortex Agents REST API</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-run">Cortex Agents Run API</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/data_agent_run-snowflake-cortex">DATA_AGENT_RUN (SNOWFLAKE.CORTEX)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-versioning">Cortex Agent versioning</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-setup">Access control and authentication</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-agents">Use Cortex Search with Cortex Agents</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-code-execution-tool">Cortex Agent code execution tool</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp-connectors">MCP connectors</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-inaccessible-tool-handling">Inaccessible tool handling</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-toolsets">Agent toolsets</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-router">Route questions between agents with the agent router</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/cortex-ai-cookbook/multi-agent-orchestration">Multi-agent orchestration with a CoWork profile</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/cortex-ai-cookbook/multi-agent-orchestration/design-guidance">Multi-agent orchestration: design guidance</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-threads">Use threads with the Cortex Agent REST API</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-compact">Cortex Agents Compact API</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-analytical-search">Analytical search</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/artifacts">Chart and Thread artifacts in Snowflake CoWork</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/build-agents">Build agents (Snowflake CoWork)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-horizon/horizon-context">Horizon Context</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cortex-code/extensibility">CoCo CLI extensibility</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-monitor">Monitor Cortex Agent requests</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/cortex-ai-cookbook/diagnose-agent-requests">Diagnose slow Cortex Agent requests from their traces</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/troubleshooting">Troubleshooting (Snowflake CoWork)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-evaluations">Cortex Agent evaluations</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-10-05-cortex-agents-code-execution-tool-ga">Oct 5, 2026: Cortex Agent code execution tool (GA)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/sql">Using SQL commands to create and manage semantic views</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/best-practices-dev">Best practices for developing and deploying semantic views</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/deploy-agents">User access and settings for agents (CoWork)</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-gen-ai/analyst-cowork-coco/">← 4. Cortex Analyst, CoWork and CoCo</a></div><div><a class="back" href="/certifications/snowflake/snowpro-gen-ai/governance/">6. Governance, access and AI safety →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

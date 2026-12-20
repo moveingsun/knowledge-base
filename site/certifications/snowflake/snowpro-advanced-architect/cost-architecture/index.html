@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designing for cost · Architect study guide</title>
+<meta name="description" content="Serverless vs warehouse compute, AI and ML cost drivers, workload separation, dynamic table settings, tagging and attribution, resource monitors and budgets.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-architect/cost-architecture/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-architect/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Architect study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 11 of 11 · Domain 4 · 26%</p>
+<h1>Designing for cost</h1>
+<p class="lede">Serverless vs warehouse compute, AI and ML cost drivers, workload separation, dynamic table settings, tagging and attribution, resource monitors and budgets.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#credit-models">How Snowflake charges for compute</a><a href="#serverless">Serverless features versus warehouse compute</a><a href="#ai-costs">AI and ML cost drivers</a><a href="#compute-types">Choosing compute types for cost</a><a href="#workload-separation">Workload separation strategies</a><a href="#dynamic-tables">Dynamic table configuration for cost</a><a href="#attribution">Cost attribution, tagging and ACCOUNT_USAGE</a><a href="#controls">Resource monitors, budgets and quotas</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="credit-models"><div class="wrap">
+<h2>How Snowflake charges for compute</h2>
+<p>Every cost decision in this chapter comes back to one question: what meter is running? Snowflake has four main kinds of compute meter. An architect who knows which meter a feature uses can predict its cost before building anything.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Meter</th><th>How it is measured</th><th>Examples</th><th>Who controls the size</th></tr></thead><tbody>
+<tr><td>Virtual warehouse</td><td>Credits per second while running, 60-second minimum each time it starts or resumes. Each size step roughly doubles credits per hour.</td><td>Queries, warehouse-based tasks, COPY INTO, dynamic table refreshes, Cortex Search refreshes</td><td>You (size, clusters, auto-suspend)</td></tr>
+<tr><td>Serverless compute</td><td>Compute-hours, metered per second, at a feature-specific rate from the Serverless Feature Credit Table</td><td>Serverless tasks, automatic clustering, search optimization, materialized view maintenance, replication, Snowpipe Streaming Classic</td><td>Snowflake</td></tr>
+<tr><td>Volume-based</td><td>Fixed credits per GB of data</td><td>Snowpipe, Snowpipe Streaming high-performance architecture</td><td>Nobody: you pay for bytes, not time</td></tr>
+<tr><td>Token, message or GB-month</td><td>AI credits per million tokens, per message, or per GB-month of indexed data</td><td>AI functions, Cortex Agents, Cortex Analyst, Cortex Search serving, CoCo, CoWork</td><td>Partly you (model choice, prompt size, index size)</td></tr>
+</tbody></table></div>
+<p>Two other charges sit on top. <span class="hi">Cloud services</span> (metadata, compilation, change detection) is billed only for the part of each UTC day's cloud services usage that exceeds 10% of that day's warehouse credits. Serverless compute is left out of that 10% calculation. Snowpark Container Services compute pools bill by the number and type of nodes running.</p>
+<p>Recent docs split consumption into <span class="hi">platform credits</span> (warehouses and serverless features) and <span class="hi">AI credits</span> (Cortex services). Per-user quotas, covered later, track each kind separately.</p>
+<div class="key"><b>Rule to memorize</b>Warehouses bill for time, even idle time until auto-suspend. Serverless features bill for the compute Snowflake actually uses. Snowpipe now bills for data volume only. AI services bill for tokens, messages or indexed data, plus any warehouse that runs the SQL they generate.</div>
+</div></section>
+
+<section class="band" id="serverless"><div class="wrap">
+<h2>Serverless features versus warehouse compute</h2>
+<h3>Snowpipe compared with Snowpipe Streaming</h3>
+<p><b>Snowpipe</b> loads files that land in a stage, triggered by cloud event notifications or the REST API. Its billing changed in 2025. It used to charge per-second compute plus a fee per 1,000 files, which made many tiny files expensive. It now charges a <span class="hi">fixed number of credits per GB loaded</span>, in every edition. Business Critical and VPS accounts moved on 1 August 2025, Standard and Enterprise on 8 December 2025. Text formats (CSV, JSON, XML) are billed on uncompressed size. Binary formats (Parquet, Avro, ORC) are billed on their stored size. File count and load duration no longer change the charge. File size still affects latency and throughput, so the usual sizing advice still applies.</p>
+<p>One gotcha: automatic refreshes for external tables, directory tables and Iceberg tables run on Snowpipe internally and show up under Snowpipe, but they are still billed on compute time, not per GB. External and directory table refreshes also keep a per-file overhead.</p>
+<p><b>Snowpipe Streaming</b> writes rows straight into tables from an SDK or REST client, with no staged files. It has two architectures:</p>
+<ul>
+<li><b>High-performance architecture</b>: billed on throughput, in credits per <span class="hi">uncompressed GB</span> of input received. Only data values count, not structural elements like JSON keys. It uses a PIPE object on the server side, which can transform and pre-cluster data. Data is queryable in as little as about 5 seconds.</li>
+<li><b>Classic architecture</b>: billed per second for serverless compute plus per second of active client ingestion. It also carries a small storage cost for temporary files.</li>
+</ul>
+<p>Both show up in <code>METERING_HISTORY</code> under <code>SERVICE_TYPE = 'SNOWPIPE_STREAMING'</code>. Snowpipe shows up as <code>PIPE</code>, and per-pipe detail is in <code>ACCOUNT_USAGE.PIPE_USAGE_HISTORY</code> (columns <code>CREDITS_USED</code> and <code>BYTES_BILLED</code>, up to 3 hours of latency).</p>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Best fit</th><th>Why</th></tr></thead><tbody>
+<tr><td>Files already land in S3, GCS or Azure; minutes of latency is fine</td><td>Snowpipe</td><td>Per-GB charge, no warehouse to manage</td></tr>
+<tr><td>Kafka, CDC, IoT or app events; seconds of latency</td><td>Snowpipe Streaming (high-performance)</td><td>No intermediate files; per-GB pricing; lowest latency</td></tr>
+<tr><td>Large scheduled batch loads of well-sized files</td><td>COPY INTO on a warehouse</td><td>A warehouse that runs full and then suspends can be cheaper for big bursts</td></tr>
+</tbody></table></div>
+<p>Loading design itself is covered in chapter 8, Loading, unloading and the connector ecosystem.</p>
+
+<h3>Serverless tasks compared with warehouse tasks</h3>
+<p>A task runs SQL or a procedure on a schedule or when a stream has data. You choose the compute:</p>
+<ul>
+<li><b>User-managed (warehouse) task</b>: name a <code>WAREHOUSE</code>. You pay warehouse time, including the 60-second minimum on each resume and any idle time until auto-suspend. The task owner needs USAGE on the warehouse.</li>
+<li><b>Serverless task</b>: omit <code>WAREHOUSE</code>. Snowflake predicts and assigns the compute for each run and bills only the compute used, at the serverless task rate. The owner needs the account-level <code>EXECUTE MANAGED TASK</code> privilege. Every task also needs <code>EXECUTE TASK</code>.</li>
+</ul>
+<p>Serverless sizing parameters:</p>
+<ul>
+<li><code>SERVERLESS_TASK_MIN_STATEMENT_SIZE</code> (default XSMALL): a floor for predictable performance.</li>
+<li><code>SERVERLESS_TASK_MAX_STATEMENT_SIZE</code> (default XXLARGE): a ceiling that caps cost. Serverless tasks cannot go above XXLARGE-equivalent.</li>
+<li><code>TARGET_COMPLETION_INTERVAL</code> (10 seconds to 1 day): asks Snowflake to scale up so a run finishes within that time. Required for serverless triggered tasks. If omitted, Snowflake sizes runs to finish before the next scheduled run. It cannot push compute past <code>SERVERLESS_TASK_MAX_STATEMENT_SIZE</code>.</li>
+<li><code>USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE</code> (default MEDIUM): the compute size for the first runs, before Snowflake has task history to pick a size. Snowflake ignores it after a few successful runs. Serverless only: setting it together with <code>WAREHOUSE</code> is an error. <code>SERVERLESS_TASK_MAX_STATEMENT_SIZE</code> must be equal to or larger than it.</li>
+</ul>
+<pre><code>-- Serverless task that only runs when the stream has rows
+CREATE TASK sales.load_orders_t
+  SCHEDULE = '5 MINUTE'
+  SERVERLESS_TASK_MAX_STATEMENT_SIZE = 'MEDIUM'   -- cost ceiling
+  WHEN SYSTEM$STREAM_HAS_DATA('sales.orders_stream')
+AS
+  INSERT INTO sales.orders_clean
+  SELECT * FROM sales.orders_stream WHERE order_total &gt; 0;</code></pre>
+<p>The <code>WHEN SYSTEM$STREAM_HAS_DATA</code> check is evaluated in cloud services. If it is false, the run is skipped and no warehouse or serverless compute starts. Each skipped evaluation still carries a small cloud services charge. These charges add up, but they are billed only if daily cloud services exceed the 10% allowance. This is the cheapest way to poll.</p>
+<p><b>Serverless Tasks Flex</b> (private preview, selected accounts only): set <code>SCHEDULING_MODE = 'FLEXIBLE'</code> on a serverless task and Snowflake may run it anywhere inside a window, which lets it avoid peak-priced periods and lowers cost. The target completion interval must be at least 60 minutes and should be at least twice the expected run time. Completion inside the window is not guaranteed.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Choose serverless when</th><th>Choose a warehouse when</th></tr></thead><tbody>
+<tr><td>Runs are short and frequent, and a dedicated warehouse would mostly sit idle or pay the 60-second minimum over and over</td><td>A warehouse is already busy with similar work, so the task rides on capacity you already pay for</td></tr>
+<tr><td>Run times are stable and predictable</td><td>Loads are spiky or unpredictable, or you need more than XXLARGE</td></tr>
+<tr><td>The job can tolerate an occasional failure and be safely rerun</td><td>The job must not fail, such as a load that cannot be rerun or a long-running stored procedure</td></tr>
+<tr><td>You want Snowflake to right-size automatically</td><td>You need tight control over size, concurrency and resource monitors (monitors do not cover serverless)</td></tr>
+</tbody></table></div>
+<p>Monitor serverless task spend in <code>ACCOUNT_USAGE.SERVERLESS_TASK_HISTORY</code>, or in <code>METERING_HISTORY</code> filtered on <code>SERVERLESS_TASK</code>. Task graph design is covered in chapter 9, Transforming data.</p>
+<div class="key"><b>Exam angles</b>"Thousands of small files, cost too high" was once fixed by batching files to cut the per-file fee. Under per-GB billing the file count no longer matters for cost. A task that runs every minute for 5 seconds on its own warehouse pays a 60-second minimum each time, so serverless is the fix. Resource monitors cannot cap serverless tasks, Snowpipe or AI; use budgets.</div>
+</div></section>
+
+<section class="band" id="ai-costs"><div class="wrap">
+<h2>AI and ML cost drivers</h2>
+<p>Cortex AI services bill in AI credits on units that depend on the service. Almost all of them also have a second, hidden cost: the warehouse that runs the query, the refresh or the generated SQL. When a question asks for the "total cost" of an AI feature, include both.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Service</th><th>Billing unit</th><th>Plus warehouse cost?</th><th>Main ACCOUNT_USAGE view</th></tr></thead><tbody>
+<tr><td>AI functions (AI_COMPLETE, AI_CLASSIFY, AI_EXTRACT, AI_EMBED and others)</td><td>Tokens, per million, rate by function and model</td><td>Yes, the warehouse running the query</td><td><code>CORTEX_AI_FUNCTIONS_USAGE_HISTORY</code> (the AI Functions cost page instead names <code>CORTEX_FUNCTIONS_USAGE_HISTORY</code> and <code>CORTEX_FUNCTIONS_QUERY_USAGE_HISTORY</code>)</td></tr>
+<tr><td>Cortex Search</td><td>Serving: GB-month of indexed data. Indexing: embedding tokens on new or changed rows</td><td>Yes, for refreshes</td><td><code>CORTEX_SEARCH_DAILY_USAGE_HISTORY</code></td></tr>
+<tr><td>Cortex Analyst</td><td>Per successful message (HTTP 200)</td><td>Yes, the generated SQL runs on your warehouse</td><td><code>CORTEX_ANALYST_USAGE_HISTORY</code></td></tr>
+<tr><td>Cortex Agents</td><td>Orchestration tokens plus each tool's own cost</td><td>Yes, for SQL and custom tools</td><td><code>CORTEX_AGENT_USAGE_HISTORY</code></td></tr>
+<tr><td>Snowflake CoWork</td><td>Tokens and tools of the agents it runs</td><td>Yes, for SQL its agents run</td><td><code>SNOWFLAKE_COWORK_USAGE_HISTORY</code></td></tr>
+<tr><td>Snowflake CoCo</td><td>Tokens and tools, tracked per user and surface</td><td>Yes, for SQL it executes</td><td><code>SNOWFLAKE_COCO_USAGE_HISTORY</code>, <code>CORTEX_CODE_CLI_USAGE_HISTORY</code>, <code>CORTEX_CODE_SNOWSIGHT_USAGE_HISTORY</code></td></tr>
+<tr><td>Fine-tuning</td><td>Training time</td><td>No</td><td><code>CORTEX_FINE_TUNING_USAGE_HISTORY</code></td></tr>
+</tbody></table></div>
+
+<h3>Model inference (AI functions)</h3>
+<p>Each AI function call is charged per token. For generative functions such as <code>AI_COMPLETE</code> (formerly <code>SNOWFLAKE.CORTEX.COMPLETE</code>), both input and output tokens count. Some functions count only input. Document pages in <code>AI_EXTRACT</code> (the successor to Document AI) are counted as 970 tokens per page. <code>AI_PARSE_DOCUMENT</code> is billed per page. The cost drivers are:</p>
+<ul>
+<li><b>Model choice.</b> Larger models cost many times more per token than small ones. Use the smallest model that meets the quality bar, and check the Service Consumption Table for rates.</li>
+<li><b>Row count.</b> A function in a SELECT runs once per row. A prompt that costs almost nothing on 100 test rows is multiplied by every production row. Filter first, deduplicate, and process only new rows incrementally.</li>
+<li><b>Prompt size.</b> Long system prompts and full documents repeated on every row add input tokens. Use <code>AI_COUNT_TOKENS</code> on a sample to estimate. It charges only compute, no token fee.</li>
+<li><b>Warehouse size.</b> Snowflake recommends no larger than MEDIUM for AI function queries. A bigger warehouse does not make the model faster; it only costs more.</li>
+</ul>
+<p>Account-level controls also shape cost: the model allowlist limits which models users may call, and cross-region inference lets calls go to a model in another region. Governance of these is covered in chapter 6, Development lifecycle, tools and AI architecture.</p>
+
+<h3>Cortex Search: indexing versus serving</h3>
+<p>Cortex Search has two cost phases, and questions often test the difference.</p>
+<div class="grid"><div>
+<p><b>Indexing (build and refresh)</b></p>
+<ul>
+<li>Embedding tokens for each inserted or updated row. Embedding is incremental, so only changed rows cost tokens.</li>
+<li>Warehouse credits to run the source query and orchestrate refreshes. No changes means no warehouse credits.</li>
+<li><code>CREATE OR REPLACE</code> of the source table forces a full re-embed. <code>MERGE</code> does not.</li>
+</ul>
+</div><div>
+<p><b>Serving (being queryable)</b></p>
+<ul>
+<li>Charged per GB-month of uncompressed indexed data, source text plus vectors.</li>
+<li>Charged while the service is available, even if nobody queries it.</li>
+<li>Grows with row count, every indexed column (search or attribute), embedding dimensions and the number of vector index columns.</li>
+</ul>
+</div></div>
+<p>To cut cost: raise <code>TARGET_LAG</code> to match how fresh users really need results; suspend indexing or serving when idle (or use auto-suspend for intermittent traffic); index only the columns you need, since every indexed column adds to the billed size (extra attribute columns add little, but each extra vector column adds a full set of embeddings); choose a smaller embedding model; use a MEDIUM warehouse (gains beyond LARGE are small); define primary keys to get the optimized refresh path; and move joins upstream so the source query stays simple.</p>
+<pre><code>ALTER CORTEX SEARCH SERVICE support_docs_svc SET TARGET_LAG = '1 day';
+ALTER CORTEX SEARCH SERVICE support_docs_svc SUSPEND SERVING;  -- stop serving charge
+ALTER CORTEX SEARCH SERVICE support_docs_svc RESUME SERVING;
+ALTER CORTEX SEARCH SERVICE support_docs_svc SET AUTO_SUSPEND = 1800;  -- seconds idle, serving only</code></pre>
+<p>The syntax is <code>{ SUSPEND | RESUME } [ INDEXING | SERVING ]</code>. With neither keyword, the action applies to both. <code>AUTO_SUSPEND</code> suspends serving after that many seconds without queries (minimum 1,800, <code>NULL</code> turns it off). It does not affect indexing, and the next query resumes the service automatically.</p>
+<p><code>CORTEX_SEARCH_DAILY_USAGE_HISTORY</code> gives daily embedding and serving credits. Its embedding tokens also appear in the AI functions view, so do not add both when totalling.</p>
+
+<h3>Vector embedding storage</h3>
+<p>Embeddings stored in a <code>VECTOR</code> column are ordinary table storage at the normal per-TB rate. A 1,024-dimension FLOAT vector is about 4 KB per row before compression, which can be larger than the text it describes. Creating embeddings with <code>AI_EMBED</code> costs tokens once per row. Store them and re-embed only changed rows, rather than embedding at query time. Time Travel and Fail-safe also apply to that storage, so transient tables can help for rebuildable vectors. Inside Cortex Search, vectors are part of the indexed size and are billed as serving GB-months.</p>
+
+<h3>Cortex Analyst</h3>
+<p>Analyst is billed per message, and only successful responses count. Token count does not change the price, except when Analyst is called as a tool by Cortex Agents, where tokens do matter. Each turn in a multi-turn conversation reprocesses the history. The SQL Analyst generates runs on your warehouse at normal rates. Budgets cannot control Analyst, so monitor it with <code>CORTEX_ANALYST_USAGE_HISTORY</code> or <code>METERING_HISTORY</code> (service type <code>AI_SERVICES</code>). Good semantic views and verified queries lower cost indirectly: fewer retries and cheaper generated SQL.</p>
+
+<h3>Cortex Agents: performance and cost tracking</h3>
+<p>An agent run costs orchestration tokens (the model planning and reflecting), plus each tool it calls: Analyst messages, Search serving, warehouse time for custom tools and SQL, and charges for web search, code execution or MCP connectors. Controls:</p>
+<ul>
+<li>An <b>orchestration budget</b> in the agent specification caps the time and tokens one request may spend: a <code>budget</code> object under <code>orchestration</code> with <code>seconds</code> and <code>tokens</code> fields. If both are set, whichever limit is hit first ends the request.</li>
+<li>A <b>resource budget</b> on the agent object tracks its monthly spend and can run a stored procedure at a threshold, for example to revoke access.</li>
+<li>A <b>shared resource budget</b> tracks spend on the agent by a tagged group of users.</li>
+<li><b>Per-user quotas</b> can block a single user at a limit.</li>
+</ul>
+<p>Track performance with agent monitoring (threads, traces, logs, user feedback) and AI Observability evaluations. Combine <code>CORTEX_AGENT_USAGE_HISTORY</code> with <code>QUERY_HISTORY</code> by <code>query_id</code>, <code>warehouse_id</code> and <code>user_id</code> to get the full cost per request. A cheaper orchestration model, fewer tools, and tighter tool descriptions reduce tokens.</p>
+
+<h3>Snowflake CoWork</h3>
+<p>Snowflake CoWork (formerly Snowflake Intelligence) is the business-user front end that runs Cortex Agents. Its cost is the agents' tokens and tools, plus warehouse SQL. Large semantic models and many tools give the agents more context to process, which can raise tokens on every question. Control it with a resource budget on the CoWork object: tag the object, attach the tag to a budget, and use a threshold action that revokes the USAGE of a dedicated CoWork role. Budgets cannot block an object directly, are monthly only, and apply to the whole CoWork object rather than to teams. For team- or user-level control use shared resource budgets or per-user quotas.</p>
+
+<h3>Snowflake CoCo</h3>
+<p>Snowflake CoCo (formerly Cortex Code) is the AI coding agent in the CLI, Desktop and Snowsight. Spend is estimated per user. Three controls exist:</p>
+<ul>
+<li><b>Daily credit usage limits</b> per surface, set as account or user parameters over a rolling 24-hour window: <code>CORTEX_CODE_CLI_DAILY_EST_CREDIT_LIMIT_PER_USER</code>, <code>CORTEX_CODE_DESKTOP_DAILY_EST_CREDIT_LIMIT_PER_USER</code>, <code>CORTEX_CODE_SNOWSIGHT_DAILY_EST_CREDIT_LIMIT_PER_USER</code>. <code>-1</code> (default) means no limit, <code>0</code> blocks the surface, a positive number blocks once exceeded. Blocking one surface does not affect the others.</li>
+<li><b>Per-user quotas</b> across all surfaces, daily, weekly or monthly.</li>
+<li><b>Budgets</b> with CoCo as a shared resource, for team totals.</li>
+</ul>
+<pre><code>ALTER ACCOUNT SET CORTEX_CODE_SNOWSIGHT_DAILY_EST_CREDIT_LIMIT_PER_USER = 20;
+ALTER USER contractor_01 SET CORTEX_CODE_CLI_DAILY_EST_CREDIT_LIMIT_PER_USER = 0;</code></pre>
+<div class="key"><b>Exam angles</b>Search costs money while idle because serving is billed per GB-month; suspend serving or use auto-suspend. Re-creating the source table re-embeds everything. Analyst is per message and has no budget support. A large warehouse does not speed up AI functions. Hard per-user blocking for AI is a per-user quota or a CoCo daily limit; budgets only notify or call procedures, after a delay.</div>
+</div></section>
+
+<section class="band" id="compute-types"><div class="wrap">
+<h2>Choosing compute types for cost</h2>
+<p>Chapter 10, Performance tuning and troubleshooting, explains how each warehouse type performs. Here the question is which one gives the best cost for a workload.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>Cost model</th><th>Best cost fit</th><th>Watch out for</th></tr></thead><tbody>
+<tr><td>Gen1 standard</td><td>Credits per second by size, 60 s minimum</td><td>Existing workloads you have not tested on Gen2; X5LARGE and X6LARGE</td><td>Slower on DML and scans than Gen2</td></tr>
+<tr><td>Gen2 standard</td><td>Higher credit rate per hour than Gen1 (see the consumption table)</td><td>DML-heavy (MERGE, UPDATE, DELETE) and scan-heavy work, where faster runs offset the higher rate</td><td>Not for X5L/X6L; QAS on by default for new Gen2 warehouses (not when you alter a Gen1 warehouse to Gen2); secondary regions must support Gen2 for failover</td></tr>
+<tr><td>Adaptive</td><td>Query-based: sum of each query's compute; nothing until the first query</td><td>Mixed or unpredictable workloads where sizing, multi-cluster and suspend tuning are hard</td><td>Enterprise Edition or higher; no multi-cluster settings; select regions</td></tr>
+<tr><td>Snowpark-optimized</td><td>Higher rate per size, more memory per node</td><td>Memory-heavy Python, ML training, large UDFs</td><td>Wasteful for plain SQL</td></tr>
+<tr><td>Interactive</td><td>Per second with a 1-hour minimum per resume; auto-suspend minimum 3,600 s</td><td>Always-on, sub-second dashboards and APIs at high concurrency</td><td>5-second query limit, then rerun on a fallback standard warehouse at standard rates</td></tr>
+</tbody></table></div>
+<h3>Gen2</h3>
+<p>Gen2 is the default for new standard warehouses where available. Set it with <code>GENERATION = '2'</code> (or <code>RESOURCE_CONSTRAINT = STANDARD_GEN_2</code>), in SQL only. The cost case is "fewer seconds at a higher rate". Test the real workload and compare credits per job, not credits per hour. Switching a running warehouse bills both generations until running queries finish.</p>
+<h3>Adaptive Compute</h3>
+<p>An Adaptive Warehouse has no size. All Adaptive Warehouses in an account draw on a shared pool, and Snowflake decides resources per query. Two properties control cost:</p>
+<ul>
+<li><code>MAX_QUERY_PERFORMANCE_LEVEL</code> (XSMALL to X4LARGE, default XLARGE): the most Snowflake may spend speeding up one query.</li>
+<li><code>QUERY_THROUGHPUT_MULTIPLIER</code> (default 2; 0 means unlimited): how much work can run at once. Higher means less queuing but bigger spend spikes.</li>
+</ul>
+<pre><code>CREATE ADAPTIVE WAREHOUSE bi_adaptive_wh
+  MAX_QUERY_PERFORMANCE_LEVEL = LARGE   -- caps per-query spend
+  QUERY_THROUGHPUT_MULTIPLIER = 2;      -- limits burst concurrency
+
+-- Convert an existing warehouse online
+ALTER WAREHOUSE etl_wh SET WAREHOUSE_TYPE = 'ADAPTIVE';</code></pre>
+<p>Use <code>QUERY_METERING_HISTORY</code> and <code>WAREHOUSE_METERING_HISTORY</code> for cost and <code>WAREHOUSE_LOAD_HISTORY</code> for queuing. A resource monitor <span class="hi">disables</span> an Adaptive Warehouse instead of suspending it. <code>SYSTEM$BULK_UPDATE_WH</code> converts many warehouses at once, with a dry-run mode.</p>
+<h3>Warehouse-level savings that apply everywhere</h3>
+<ul>
+<li>Short auto-suspend for bursty work. Longer for BI warehouses whose local disk cache saves re-scans.</li>
+<li>Scale out (multi-cluster, Standard scaling policy or Economy to favour cost) for concurrency. Scale up for single heavy queries.</li>
+<li><code>STATEMENT_TIMEOUT_IN_SECONDS</code> and <code>STATEMENT_QUEUED_TIMEOUT_IN_SECONDS</code> to kill runaway or stale queries. The lowest non-zero value between warehouse and session applies.</li>
+<li>Keep CREATE WAREHOUSE and MODIFY (resize) with a small admin role.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Merge-heavy ELT, want lower total cost without rewriting" points to Gen2. "Many teams, unpredictable load, no time to size warehouses" points to Adaptive. "Python model training runs out of memory" points to Snowpark-optimized. An interactive warehouse that suspends often pays a new 1-hour minimum on every resume.</div>
+</div></section>
+
+<section class="band" id="workload-separation"><div class="wrap">
+<h2>Workload separation strategies</h2>
+<p>Storage and compute are separate in Snowflake, so many warehouses can read the same data without copies. Separating workloads onto their own compute is the main architectural lever for cost, because it lets each workload get the right size, the right suspend policy and its own bill.</p>
+<h3>Common separation patterns</h3>
+<ul>
+<li><b>By workload type</b>: loading, transformation, BI, data science, AI. Loading wants small, steady compute; ELT wants larger bursts; BI wants concurrency (multi-cluster) and warm cache; data science may need Snowpark-optimized.</li>
+<li><b>By team or cost center</b>: one warehouse per department gives clean chargeback by warehouse tag alone.</li>
+<li><b>By environment</b>: dev, test and prod warehouses, or separate accounts (see chapter 1, Accounts, organizations and parameters). Dev gets small sizes, aggressive suspend and tight monitors.</li>
+<li><b>By service level</b>: a critical dashboard warehouse is protected from ad-hoc analysts.</li>
+<li><b>Serverless offload</b>: move small recurring jobs to serverless tasks, file loads to Snowpipe and streams to Snowpipe Streaming, so no warehouse idles for them.</li>
+</ul>
+<h3>The trade-off</h3>
+<p>Too many warehouses waste money: each pays its own idle time and 60-second minimums, and none gets busy enough to use its capacity. A shared warehouse uses capacity better but needs query-level attribution (user tags or query tags) and invites noisy-neighbour problems. A good rule: separate when workloads differ in size, concurrency, SLA or owner; consolidate when they are similar and small.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Approach</th><th>Cost upside</th><th>Cost downside</th><th>Attribution method</th></tr></thead><tbody>
+<tr><td>Dedicated warehouse per team</td><td>Right-sized per team; monitor per warehouse</td><td>Idle time multiplied</td><td>Tag the warehouse</td></tr>
+<tr><td>Shared warehouse</td><td>High utilization</td><td>Contention; harder chargeback</td><td>Tag users; <code>QUERY_ATTRIBUTION_HISTORY</code></td></tr>
+<tr><td>Shared application warehouse</td><td>One pool for an app serving many departments</td><td>Same user runs everything</td><td>Set <code>QUERY_TAG</code> per query</td></tr>
+<tr><td>Adaptive warehouses per workload</td><td>Labels for attribution without sizing each one; shared pool</td><td>Needs throughput caps to control spikes</td><td>Tag the warehouse</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>A BI dashboard slows when ELT runs: separate the warehouses rather than upsizing one. Thirty tiny warehouses each running a few queries an hour: consolidate or move work to serverless. A single app runs queries for several departments: query tags are the only way to split the cost.</div>
+</div></section>
+
+<section class="band" id="dynamic-tables"><div class="wrap">
+<h2>Dynamic table configuration for cost</h2>
+<p>A dynamic table keeps the result of a query up to date automatically. Its cost has three parts: warehouse credits for refreshes, cloud services credits for change detection on every cycle, and storage (including Time Travel and Fail-safe). How you configure it decides which part dominates. Building pipelines with dynamic tables is in chapter 9, Transforming data.</p>
+<h3>Settings that drive cost</h3>
+<ul>
+<li><b>TARGET_LAG.</b> Shorter lag means more refresh checks and more refreshes. A 200-table pipeline at 1-minute lag runs about 288,000 checks a day, and those checks cost cloud services even with no new data. Set lag to the freshness the business really needs.</li>
+<li><b>DOWNSTREAM lag.</b> Intermediate tables with <code>TARGET_LAG = DOWNSTREAM</code> refresh only when a table that depends on them needs fresh data. Put a time lag only on the final tables.</li>
+<li><b>REFRESH_MODE.</b> Options are <code>AUTO</code> (default), <code>ADAPTIVE</code>, <code>INCREMENTAL</code>, <code>FULL</code> and <code>CUSTOM_INCREMENTAL</code> (logic you write in a <code>REFRESH USING</code> clause). <code>ADAPTIVE</code> refreshes incrementally and reinitializes only when heuristics say that is cheaper, such as after an INSERT OVERWRITE or a huge bulk delete. AUTO resolves once at creation to ADAPTIVE or FULL and never re-evaluates. Older tables that resolved to INCREMENTAL keep it. Check <code>refresh_mode</code> and <code>refresh_mode_reason</code> in <code>SHOW DYNAMIC TABLES</code>. A table that silently resolved to FULL reprocesses everything each time. The mode cannot be changed with ALTER; use CREATE OR REPLACE or CREATE OR ALTER.</li>
+<li><b>WAREHOUSE and INITIALIZATION_WAREHOUSE.</b> Use a small warehouse for incremental refreshes and a separate, larger <code>INITIALIZATION_WAREHOUSE</code> for initial builds and reinitializations. A dedicated warehouse makes dynamic table spend easy to isolate.</li>
+<li><b>Upstream patterns.</b> TRUNCATE plus reload makes every row look changed, so incremental refresh does full work. Prefer MERGE or append. Declare a <code>PRIMARY KEY ... RELY</code> on base tables to help Snowflake process only changed rows.</li>
+<li><b>Storage.</b> Frequent refreshes create Time Travel churn. A <code>TRANSIENT</code> dynamic table avoids Fail-safe. Incremental mode adds a hidden metadata column per row. Dynamic Iceberg tables store data in your own cloud storage.</li>
+<li><b>Suspend.</b> Suspending stops compute but not storage. If a table stays suspended longer than the base tables' retention, it must reinitialize on resume.</li>
+</ul>
+<pre><code>CREATE OR REPLACE TRANSIENT DYNAMIC TABLE mart.daily_revenue
+  TARGET_LAG = '1 hour'
+  WAREHOUSE = dt_refresh_xs_wh
+  INITIALIZATION_WAREHOUSE = dt_init_l_wh
+  REFRESH_MODE = ADAPTIVE
+AS
+  SELECT order_date, region, SUM(amount) AS revenue
+  FROM stage.orders_clean          -- this table uses TARGET_LAG = DOWNSTREAM
+  GROUP BY order_date, region;</code></pre>
+<h3>Monitoring</h3>
+<p><code>INFORMATION_SCHEMA.DYNAMIC_TABLE_REFRESH_HISTORY</code> shows refresh actions per table. Many <code>NO_DATA</code> refreshes mean the lag is shorter than the data's arrival rate. Unexpected <code>REINITIALIZE</code> actions point to upstream DDL or policy changes. Join to <code>QUERY_HISTORY</code> for per-refresh warehouse time, and check <code>METERING_HISTORY</code> to see whether cloud services passed the 10% threshold.</p>
+<div class="key"><b>Exam angles</b>High cloud services bill with no data changes: target lag too short across a big pipeline. Every refresh reprocesses the table: refresh mode resolved to FULL, or upstream uses TRUNCATE and reload. Intermediate tables refreshing too often: set them to DOWNSTREAM. Reinitializations slow on a small warehouse: add INITIALIZATION_WAREHOUSE instead of upsizing the refresh warehouse.</div>
+</div></section>
+
+<section class="band" id="attribution"><div class="wrap">
+<h2>Cost attribution, tagging and ACCOUNT_USAGE</h2>
+<h3>Tagging strategy</h3>
+<p>Snowflake's recommended approach is object tags for warehouses and users, and query tags for shared applications.</p>
+<div class="flow"><div><b>Step 1</b><span>Create tags centrally with allowed values</span></div><i>→</i><div class="o"><b>Step 2</b><span>Replicate the tag database to other accounts</span></div><i>→</i><div><b>Step 3</b><span>Tag warehouses, users and AI objects</span></div><i>→</i><div class="o"><b>Step 4</b><span>Join tags to usage views; feed budgets</span></div></div>
+<pre><code>CREATE TAG cost_management.tags.cost_center
+  ALLOWED_VALUES 'finance', 'marketing', 'engineering', 'product';
+
+ALTER WAREHOUSE finance_wh SET TAG cost_management.tags.cost_center = 'finance';
+ALTER USER jsmith          SET TAG cost_management.tags.cost_center = 'marketing';
+
+-- Shared application: tag each session or query
+ALTER SESSION SET QUERY_TAG = 'COST_CENTER=finance';</code></pre>
+<ul>
+<li><b>Dedicated resources</b>: tag the warehouse and charge its whole bill to the owner.</li>
+<li><b>Shared warehouse</b>: tag users and split query costs by user.</li>
+<li><b>Shared application</b>: one service user runs everything, so set <code>QUERY_TAG</code>.</li>
+<li><b>Multi-account</b>: create tags in one key account (such as the organization account) and replicate the tag database with a replication group. SCIM provisioning from Okta or Entra ID can set user tags automatically.</li>
+<li><b>AI objects</b>: tag agents, CoWork objects and Search services so budgets can track them.</li>
+</ul>
+<p>Tags themselves and tag inheritance are explained in chapter 2, Access control and data governance.</p>
+<h3>Key ACCOUNT_USAGE views for cost</h3>
+<div class="tw"><table class="stack"><thead><tr><th>View</th><th>Use it to</th></tr></thead><tbody>
+<tr><td><code>METERING_HISTORY</code>, <code>METERING_DAILY_HISTORY</code></td><td>Hourly or daily credits by service type (warehouse, serverless, AI, cloud services); daily view shows the cloud services adjustment</td></tr>
+<tr><td><code>WAREHOUSE_METERING_HISTORY</code></td><td>Credits per warehouse per hour, including idle time; join to tags for dedicated chargeback</td></tr>
+<tr><td><code>QUERY_ATTRIBUTION_HISTORY</code></td><td>Warehouse compute credits per query. Excludes idle time, cloud services, storage, data transfer, serverless and AI tokens. ACCOUNT_USAGE only, no organization-level version</td></tr>
+<tr><td><code>QUERY_HISTORY</code></td><td>Query detail, query tag, warehouse, user; group by <code>query_parameterized_hash</code> to find costly repeated queries</td></tr>
+<tr><td><code>TAG_REFERENCES</code></td><td>Which objects carry which tag values</td></tr>
+<tr><td><code>PIPE_USAGE_HISTORY</code>, <code>SERVERLESS_TASK_HISTORY</code>, <code>AUTOMATIC_CLUSTERING_HISTORY</code></td><td>Per-object serverless spend</td></tr>
+<tr><td><code>TABLE_STORAGE_METRICS</code>, <code>DATABASE_STORAGE_USAGE_HISTORY</code></td><td>Active, Time Travel and Fail-safe bytes</td></tr>
+<tr><td>AI views listed in the AI section</td><td>Tokens, messages and credits per AI service</td></tr>
+<tr><td><code>ORGANIZATION_USAGE</code> views (e.g. <code>USAGE_IN_CURRENCY_DAILY</code>)</td><td>Cross-account and currency reporting</td></tr>
+</tbody></table></div>
+<p>ACCOUNT_USAGE views have latency (minutes to a few hours) and keep 365 days. INFORMATION_SCHEMA functions are real-time but short-lived and per database.</p>
+<pre><code>-- Chargeback for shared warehouses by user tag (excludes idle time)
+SELECT COALESCE(t.tag_value, 'untagged') AS cost_center,
+       SUM(q.credits_attributed_compute)  AS credits
+FROM snowflake.account_usage.query_attribution_history q
+LEFT JOIN snowflake.account_usage.tag_references t
+  ON t.domain = 'USER' AND t.object_name = q.user_name
+ AND t.tag_name = 'COST_CENTER'
+WHERE q.start_time &gt;= DATEADD(month, -1, CURRENT_DATE)
+GROUP BY 1 ORDER BY 2 DESC;</code></pre>
+<p>Because attribution excludes idle time, the sum per team is lower than the warehouse bill. To charge the full bill, spread the difference across teams in proportion to their usage. Snowsight shows the same breakdown under Admin, Cost management, Consumption, filtered by tag.</p>
+<div class="key"><b>Exam angles</b>Per-query cost for a shared warehouse: <code>QUERY_ATTRIBUTION_HISTORY</code> joined to user tags. Per-query numbers do not add up to the warehouse bill: idle time is excluded. One service account for many departments: query tags. Cost attribution across accounts: replicate tags from a central account and use ORGANIZATION_USAGE for dedicated resources.</div>
+</div></section>
+
+<section class="band" id="controls"><div class="wrap">
+<h2>Resource monitors, budgets and quotas</h2>
+<h3>Resource monitors</h3>
+<p>A resource monitor tracks <span class="hi">warehouse</span> credits (including the cloud services that support those warehouses) against a quota and acts at thresholds. It cannot see serverless features or AI services.</p>
+<ul>
+<li>One account-level monitor per account; each warehouse can also belong to one warehouse-level monitor. Whichever hits a suspend threshold first wins.</li>
+<li>Actions: <code>NOTIFY</code> (up to five), one <code>SUSPEND</code> (after running statements finish), one <code>SUSPEND_IMMEDIATE</code> (cancels them). Thresholds can go above 100%. Adaptive Warehouses are disabled instead.</li>
+<li>Resets monthly by default, or on a custom <code>FREQUENCY</code> and <code>START_TIMESTAMP</code>, at midnight UTC.</li>
+<li>Only ACCOUNTADMIN can create monitors and assign them. Others can be granted MONITOR or MODIFY on a monitor. Non-admins can get email notifications only for warehouse monitors.</li>
+<li>Not a hard cap: suspension takes time and running queries finish, so set a suspend trigger below 100% if overshoot matters.</li>
+</ul>
+<pre><code>USE ROLE ACCOUNTADMIN;
+CREATE RESOURCE MONITOR dev_monthly WITH CREDIT_QUOTA = 500
+  TRIGGERS ON 75 PERCENT DO NOTIFY
+           ON 90 PERCENT DO SUSPEND
+           ON 100 PERCENT DO SUSPEND_IMMEDIATE;
+ALTER WAREHOUSE dev_wh SET RESOURCE_MONITOR = dev_monthly;</code></pre>
+<h3>Budgets</h3>
+<p>A budget sets a monthly credit limit (calendar month, UTC) and notifies when spending is <span class="hi">projected</span> to exceed it. It covers warehouses and serverless features, and with tags or shared resources, AI services too.</p>
+<ul>
+<li><b>Account budget</b>: all credit usage in the account; must be activated.</li>
+<li><b>Custom budgets</b>: up to 1,000 per account; track objects you add or everything carrying a tag value.</li>
+<li><b>Resource budgets</b>: on a tagged AI object (agent, CoWork, Cortex Search).</li>
+<li><b>Shared resource budgets</b>: spend by a tagged group of users on a shared AI service (AI functions, agents, CoCo, CoWork).</li>
+<li>Notifications go to email, a cloud queue (SNS, Event Grid, Pub/Sub) or a webhook. Custom actions run stored procedures at thresholds (up to 500%) or at cycle start, for example to suspend warehouses or revoke a role.</li>
+<li>Roles: <code>SNOWFLAKE.BUDGET_CREATOR</code> database role plus <code>CREATE SNOWFLAKE.CORE.BUDGET</code> on a schema; <code>APPLYBUDGET</code> on each object or tag added. The account budget uses the BUDGET_ADMIN and BUDGET_VIEWER application roles.</li>
+<li>Budgets are not replicated and do not monitor hybrid tables.</li>
+</ul>
+<p>Evaluation is periodic, not real time. The budgets page says up to 6.5 hours by default and about one hour on the low-latency tier, which costs 12 times more to run. The AI cost governance and CoWork pages say up to 8 hours, or about 2 hours with low latency. Either way, a budget acts hours after the spend.</p>
+<pre><code>CREATE SNOWFLAKE.CORE.BUDGET finops.budgets.marketing_budget();
+CALL finops.budgets.marketing_budget!SET_SPENDING_LIMIT(2000);
+
+GRANT APPLYBUDGET ON TAG cost_management.tags.cost_center TO ROLE finops_admin;
+CALL finops.budgets.marketing_budget!ADD_RESOURCE_TAG(
+  (SELECT SYSTEM$REFERENCE('TAG', 'cost_management.tags.cost_center',
+                           'SESSION', 'applybudget')),
+  'marketing');</code></pre>
+<h3>Per-user quotas</h3>
+<p>A quota (<code>SNOWFLAKE.CORE.QUOTA</code>) caps each user's own spend with daily, weekly (from Monday) or monthly limits that reset at 00:00 UTC. One quota covers either warehouse usage (platform credits) or AI domains (AI credits: AI functions, Cortex Agents, CoWork, CoCo, AI Gateway). Users are selected by tag or role. Limits are never pooled: 100 credits for 10 users allows up to 1,000. For AI domains, Snowflake <span class="hi">blocks</span> the user at the limit within minutes; this is the only AI cost control with built-in enforcement. Warehouse quotas use custom stored procedure actions instead. Expect some overshoot. Creating one needs the <code>SNOWFLAKE.QUOTA_CREATOR</code> database role.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Control</th><th>Covers</th><th>Enforcement</th><th>Speed</th></tr></thead><tbody>
+<tr><td>Resource monitor</td><td>Warehouses only</td><td>Notify, suspend, suspend immediately</td><td>Near real time</td></tr>
+<tr><td>Budget</td><td>Warehouses, serverless, tagged AI objects and users</td><td>Notify; stored procedure actions</td><td>Hours</td></tr>
+<tr><td>Per-user quota</td><td>One user's warehouse or AI spend</td><td>Built-in block for AI; procedures for warehouse</td><td>Minutes for AI, hours for warehouse</td></tr>
+<tr><td>CoCo daily limit</td><td>One user on one CoCo surface</td><td>Block until the rolling 24 h total falls</td><td>Rolling window</td></tr>
+<tr><td>Orchestration budget</td><td>One agent run</td><td>Stops the run</td><td>Immediate</td></tr>
+<tr><td>Statement timeouts</td><td>One query</td><td>Cancel</td><td>Immediate</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>Hard stop on a warehouse: resource monitor. Alert when serverless or AI spend is on track to exceed a monthly figure: budget. Stop one heavy AI user automatically: per-user quota. Budgets cannot control Cortex Analyst or fine-tuning; use the usage views. Only ACCOUNTADMIN creates resource monitors, but budget creation can be delegated.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A task runs every two minutes, takes about eight seconds, and has its own XSMALL warehouse with a 60-second auto-suspend. How do you cut its cost?</summary><p>Make it a serverless task by removing the WAREHOUSE parameter, and grant EXECUTE MANAGED TASK. The warehouse pays a 60-second minimum plus idle time on every resume, while a serverless task pays only for compute used. If it reads a stream, add a WHEN SYSTEM$STREAM_HAS_DATA condition so empty runs are skipped.</p></details>
+<details><summary>An IoT platform writes events to Kafka and needs data queryable within seconds. The team proposes writing micro-batch files to S3 and loading them with Snowpipe. What is better and why?</summary><p>Snowpipe Streaming with the high-performance architecture. It ingests rows directly with no intermediate files, is billed per uncompressed GB, and reaches latency of about 5 seconds. Snowpipe suits files that already land in cloud storage where minutes of latency is acceptable.</p></details>
+<details><summary>A Cortex Search service over product manuals is queried only during business hours, yet its credits are steady around the clock. Why, and what fixes it?</summary><p>Serving is billed per GB-month of indexed data whenever the service is available, whether or not it is queried. Suspend serving outside business hours or configure auto-suspend, and raise TARGET_LAG if the manuals change rarely so refreshes run less often.</p></details>
+<details><summary>A nightly job rebuilds the Cortex Search source table with CREATE OR REPLACE, and embedding costs are high even though few rows change. What should change?</summary><p>Replace CREATE OR REPLACE with MERGE or other incremental DML. Embedding is incremental for changed rows, but replacing the table makes every row new, which forces a full re-embed. Defining a primary key also enables the optimized refresh path.</p></details>
+<details><summary>Finance wants to block any single analyst from spending more than 50 AI credits a month on AI functions and agents. Which control works?</summary><p>A per-user quota with a monthly limit on the AI function and Cortex Agent domains. It blocks the user automatically within minutes of reaching the limit. Budgets only notify or run procedures hours later, and resource monitors cannot see AI spend.</p></details>
+<details><summary>A 150-table dynamic table pipeline uses a 1-minute target lag everywhere. Cloud services charges rose sharply, and refresh history shows mostly NO_DATA. What do you recommend?</summary><p>Set intermediate tables to TARGET_LAG = DOWNSTREAM and give the final tables the longest lag the business accepts. Each cycle runs change detection in cloud services even with no new data, and frequent checks push cloud services past the 10% daily allowance.</p></details>
+<details><summary>Several departments share one BI warehouse through one service account. How do you charge each department for its share?</summary><p>Have the application set QUERY_TAG (for example COST_CENTER=finance) per session or query, then sum QUERY_ATTRIBUTION_HISTORY credits by query tag. User tags fail because one service user runs everything. Spread idle time proportionally if the full warehouse bill must be charged.</p></details>
+<details><summary>An account administrator created a resource monitor at 100% SUSPEND on the account, but serverless task and Cortex costs kept growing. Why?</summary><p>Resource monitors track only warehouses and the cloud services that support them. Serverless features and AI services need budgets (with tags or shared resources for AI) or per-user quotas.</p></details>
+<details><summary>A MERGE-heavy ELT workload runs for hours on Gen1 warehouses. Leadership wants lower total credits without rewriting the code. What should the architect test first?</summary><p>Move the warehouses to Gen2 with GENERATION = '2'. Gen2 has a higher hourly rate but is optimized for MERGE, UPDATE, DELETE and scans, so jobs often finish fast enough to cost fewer credits in total. Compare credits per job, not per hour.</p></details>
+<details><summary>A team's Cortex Analyst usage is high and they ask for a budget that stops it at a threshold. What do you tell them?</summary><p>Budgets do not support Cortex Analyst. Monitor it with CORTEX_ANALYST_USAGE_HISTORY or METERING_HISTORY (AI_SERVICES), and control access through roles. Analyst is billed per successful message, and the SQL it generates also runs on your warehouse.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/cost-understanding-compute">Understanding compute cost</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-billing">Snowpipe costs</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-streaming-overview">Snowpipe Streaming overview</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-high-performance-cost">Snowpipe Streaming high-performance architecture: understand your costs</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-classic-billing">Costs for Snowpipe Streaming Classic</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-intro">Introduction to tasks</a></li>
+<li><a href="https://docs.snowflake.com/en/LIMITEDACCESS/flex-tasks">Serverless Tasks Flex</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-cost">Cost considerations for Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/governance-and-availability/ai-cost-management-and-governance">AI cost management and governance</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-costs">Understanding cost for Cortex Search Services</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst">Cortex Analyst</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents">Cortex Agents</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-resource-budgets">Resource budgets for Cortex Agents</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/snowflake-cortex/snowflake-cowork/cowork-resource-budgets">Resource budgets for Snowflake CoWork</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cortex-code/cost-controls">Cost controls for CoCo</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cortex-code/credit-usage-limit">Daily credit usage limits for CoCo</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/warehouses-gen2">Snowflake generation 2 standard warehouses</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/warehouses-adaptive">Adaptive Compute</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/interactive">Snowflake interactive analytics</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cost-controlling-controls">Cost controls for warehouses</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables-cost">Understanding costs for dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables-refresh">Dynamic table refresh modes</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cost-attributing">Attributing cost</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/resource-monitors">Working with resource monitors</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/budgets">Monitor credit usage with budgets</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/budgets/custom-budget">Custom budgets</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/budgets/per-user-quotas">Per-user quotas</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-task">CREATE TASK</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/alter-cortex-search">ALTER CORTEX SEARCH SERVICE</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-rest-api">Cortex Agents REST API (orchestration budget)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/parameters">Parameters</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/performance/">← 10. Performance tuning and troubleshooting</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/">Back to the guide overview →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

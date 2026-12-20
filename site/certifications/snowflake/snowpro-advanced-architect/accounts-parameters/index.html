@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounts, organizations and parameters · Architect study guide</title>
+<meta name="description" content="Single vs multiple accounts, organizations and ORGADMIN, environment isolation, what works across accounts, and the parameter hierarchy.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-architect/accounts-parameters/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-architect/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Architect study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 1 of 11 · Domain 1 · 27%</p>
+<h1>Accounts, organizations and parameters</h1>
+<p class="lede">Single vs multiple accounts, organizations and ORGADMIN, environment isolation, what works across accounts, and the parameter hierarchy.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#building-blocks">Organizations, accounts and how they relate</a><a href="#org-admin">Organization administration: the organization account, GLOBALORGADMIN and ORGADMIN</a><a href="#account-lifecycle">Account lifecycle: create, rename, drop</a><a href="#single-vs-multi">Single account or multiple accounts</a><a href="#isolation-patterns">Environment isolation patterns and segmented accounts</a><a href="#cross-account">Features that work across accounts</a><a href="#parameters">Parameter types and the parameter hierarchy</a><a href="#parameter-exceptions">Parameters that do not follow the simple rule, and the ones architects use most</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="building-blocks"><div class="wrap">
+<h2>Organizations, accounts and how they relate</h2>
+<p>Every Snowflake design starts with one question: how many accounts, and where? To answer it you need a clear picture of the two containers above your databases.</p>
+<h3>The account</h3>
+<p>An <span class="hi">account</span> is the unit that holds everything you work with day to day: users, roles, warehouses, databases, integrations, network policies and parameters. Each account lives in exactly one cloud provider and one Snowflake region, and it has exactly one edition (Standard, Enterprise or Business Critical). Nothing inside an account is visible to another account unless you use a feature built to cross that boundary, such as sharing or replication. That hard boundary is the reason accounts are the strongest isolation tool Snowflake offers.</p>
+<h3>The organization</h3>
+<p>An <span class="hi">organization</span> is a first-class object that links all the accounts your business owns. It gives you one place to see every account, create new ones without contacting Support, replicate and fail over between regions, share data across regions, and see combined usage and billing. You do not create an organization yourself. A self-service sign-up gets one with a system-generated name; a contract set up with Snowflake gets a custom name. To rename the organization you contact Support, and renaming it changes the URL of every account in it.</p>
+<p>An organization can contain three kinds of account:</p>
+<ul>
+<li><b>The organization account</b>: one special account per organization for organization-wide administration (covered below).</li>
+<li><b>Regular accounts</b>: where workloads run, including trial accounts.</li>
+<li><b>Snowflake Open Catalog accounts</b>: hosted Apache Polaris catalog accounts for Iceberg, created with <code>CREATE ACCOUNT ... POLARIS = TRUE</code>.</li>
+</ul>
+<p>Reader accounts (also called managed accounts) are a fourth thing you will meet. A provider creates them for consumers who have no Snowflake account. They are covered in the chapter "Data sharing and the Marketplace".</p>
+<h3>Account identifiers</h3>
+<p>Each account has two names. The preferred one is <code>orgname-accountname</code>, used in URLs (<code>orgname-accountname.snowflakecomputing.com</code>), drivers and tools. In SQL, for sharing and replication, you write it with a period instead: <code>orgname.accountname</code>. The legacy one is the <span class="hi">account locator</span> (for example <code>xy12345</code>), assigned at creation and never changeable. Depending on region it needs extra segments such as <code>xy12345.us-east-2.aws</code>. Locators still work but are not recommended, and they behave badly when two accounts in different regions share the same locator.</p>
+<p>Account names allow underscores but not hyphens. Where a tool rejects underscores (some SSO and SCIM setups), Snowflake accepts the same name with each underscore replaced by a hyphen. You do not need to rename the account.</p>
+<pre><code>-- Build the preferred identifier for the current account
+SELECT CURRENT_ORGANIZATION_NAME() || '-' || CURRENT_ACCOUNT_NAME();</code></pre>
+<div class="key"><b>Exam angles</b>An account is bound to one region, one cloud and one edition. If a scenario needs a different region or a different edition for part of the data, that part needs a different account. Replication and failover configuration should use <code>orgname.accountname</code>, not the locator.</div>
+</div></section>
+
+<section class="band" id="org-admin"><div class="wrap">
+<h2>Organization administration: the organization account, GLOBALORGADMIN and ORGADMIN</h2>
+<p>There are two ways to run organization-level tasks today. Exam questions may describe either, so know both and which is current.</p>
+<div class="grid"><div>
+<h3>Current model: the organization account</h3>
+<ul>
+<li>Exactly one per organization. Requires Enterprise Edition or higher.</li>
+<li>Administrators use the <code>GLOBALORGADMIN</code> role, which exists only in this account.</li>
+<li>Can create and drop accounts, enable replication for accounts, manage organization users and groups, accept Marketplace terms for the whole organization, and see organization-wide data including query history from every account.</li>
+<li>Has <span class="hi">premium views</span> in <code>SNOWFLAKE.ORGANIZATION_USAGE</code> (for example <code>QUERY_HISTORY</code>, <code>LOGIN_HISTORY</code>, <code>TAG_REFERENCES</code>) that regular accounts do not get. These are on by default and cost money to populate.</li>
+<li>GLOBALORGADMIN can delegate pieces of its power by granting privileges such as <code>MANAGE ACCOUNTS</code>, <code>MANAGE ORGANIZATION TERMS</code>, <code>MANAGE ORGANIZATION CONTACTS</code>, <code>MANAGE LISTING AUTO FULFILLMENT</code>, <code>PURCHASE DATA EXCHANGE LISTING</code> and <code>APPLY TAG</code> (all granted on the account) to other roles in the organization account.</li>
+</ul>
+</div><div>
+<h3>Legacy model: ORGADMIN in a regular account</h3>
+<ul>
+<li>The <code>ORGADMIN</code> role is enabled in selected regular accounts. The first account in an organization has it.</li>
+<li>Enable it elsewhere from an ORGADMIN-enabled account with <code>ALTER ACCOUNT ... SET IS_ORG_ADMIN = TRUE</code>. Use the account name, not the locator.</li>
+<li>By default up to eight accounts can have it. Never in a reader account. You cannot disable it in the last account that has it.</li>
+<li>Snowflake says ORGADMIN in regular accounts is being phased out, with at least three months' notice. New designs should use GLOBALORGADMIN.</li>
+</ul>
+</div></div>
+<h3>Creating the organization account</h3>
+<p>You create it from an existing ORGADMIN-enabled account, using the ORGADMIN role. You cannot convert an existing account into the organization account; it is always a new account.</p>
+<pre><code>USE ROLE ORGADMIN;
+CREATE ORGANIZATION ACCOUNT org_admin_acct
+  ADMIN_NAME = org_admin
+  ADMIN_PASSWORD = '...'
+  EMAIL = 'platform-team@example.com'
+  MUST_CHANGE_PASSWORD = TRUE
+  EDITION = ENTERPRISE;</code></pre>
+<p>Design notes the docs state plainly:</p>
+<ul>
+<li>Custom account locators are not supported for the organization account.</li>
+<li>If the organization has an account in a U.S. SnowGov (regulated) region, create the organization account in that regulated region. In such hybrid organizations do not put sensitive or regulated data in organization-level objects, because their metadata can move between regions.</li>
+<li>Moving the organization account to another region requires Business Critical, uses <code>SYSTEM$INITIATE_MOVE_ORGANIZATION_ACCOUNT</code> then <code>SYSTEM$COMMIT_MOVE_ORGANIZATION_ACCOUNT</code> (which takes a grace period in days before the original is deleted; check progress with <code>SYSTEM$SHOW_MOVE_ORGANIZATION_ACCOUNT_STATUS</code>), targets a region in the PUBLIC or a VPS region group, incurs replication costs, and moves only replicable objects. Organization usage data can take up to a week to repopulate.</li>
+<li>Replication to and from the organization account is not fully supported. Do not plan to run production workloads there.</li>
+<li>Dropping it needs Support. If you only want to stop premium view charges, ask Support to disable those views instead.</li>
+</ul>
+<h3>ORGANIZATION_USAGE versus ACCOUNT_USAGE</h3>
+<p><code>ACCOUNT_USAGE</code> shows one account. <code>ORGANIZATION_USAGE</code> shows every account in the organization and is the place for cross-account cost reporting. Latency varies: about 15 minutes for views like <code>QUERY_HISTORY</code> and <code>LOGIN_HISTORY</code>, about 24 hours for <code>ACCOUNTS</code> and <code>WAREHOUSE_METERING_HISTORY</code>, and about 72 hours for <code>USAGE_IN_CURRENCY_DAILY</code>. Historical views keep one year. In the organization account only GLOBALORGADMIN can query it by default; access is extended through SNOWFLAKE application roles: <code>ORG_USAGE_ADMIN</code> for every view (it exists only when premium views are enabled) or granular ones such as <code>ORGANIZATION_GOVERNANCE_VIEWER</code> (QUERY_HISTORY), <code>ORGANIZATION_SECURITY_VIEWER</code> (LOGIN_HISTORY) and <code>ORGANIZATION_BILLING_VIEWER</code> (USAGE_IN_CURRENCY_DAILY). In ORGADMIN-enabled accounts, SNOWFLAKE database roles such as <code>ORGANIZATION_USAGE_VIEWER</code>, <code>ORGANIZATION_BILLING_VIEWER</code> and <code>ORGANIZATION_ACCOUNTS_VIEWER</code> are used, and the premium views (QUERY_HISTORY, LOGIN_HISTORY) are not available there. Cost analysis itself is in the chapter "Designing for cost".</p>
+<div class="key"><b>Exam angles</b>"Which role creates accounts?" The current answer is GLOBALORGADMIN in the organization account; ORGADMIN is the legacy answer. ACCOUNTADMIN cannot create accounts. Cross-account query history or tag usage points to the organization account's premium ORGANIZATION_USAGE views.</div>
+</div></section>
+
+<section class="band" id="account-lifecycle"><div class="wrap">
+<h2>Account lifecycle: create, rename, drop</h2>
+<h3>Creating an account</h3>
+<pre><code>CREATE ACCOUNT finance_prod
+  ADMIN_NAME = 'fin_admin'
+  ADMIN_PASSWORD = '...'            -- or ADMIN_RSA_PUBLIC_KEY = '...'
+  ADMIN_USER_TYPE = PERSON          -- SERVICE needs a key, not a password
+  EMAIL = 'fin-admins@example.com'
+  MUST_CHANGE_PASSWORD = TRUE
+  EDITION = BUSINESS_CRITICAL
+  REGION = AWS_EU_CENTRAL_1         -- default: current region
+  COMMENT = 'Finance production, PCI scope';</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Item</th><th>What to know</th></tr></thead><tbody>
+<tr><td>Who</td><td>Organization administrators only (GLOBALORGADMIN, a role granted MANAGE ACCOUNTS, or legacy ORGADMIN). Also possible in Snowsight under Admin, Accounts.</td></tr>
+<tr><td>Required</td><td>Name, <code>ADMIN_NAME</code>, a password or RSA public key, <code>EMAIL</code>, <code>EDITION</code>.</td></tr>
+<tr><td>Defaults</td><td>Region group and region default to the current ones. <code>ADMIN_USER_TYPE</code> NULL behaves as PERSON (LEGACY_SERVICE is also accepted but is being deprecated). <code>MUST_CHANGE_PASSWORD</code> defaults to FALSE.</td></tr>
+<tr><td>Admin user</td><td>The first user gets ACCOUNTADMIN. A PERSON admin must enroll in MFA. A SERVICE admin must use key-pair authentication.</td></tr>
+<tr><td>Limits</td><td>Default maximum of 25 accounts for On Demand organizations and 100 with a capacity contract. Support can raise it. Only regions enabled for your organization are allowed.</td></tr>
+<tr><td>Timing</td><td>DNS takes about 30 seconds; retry if the URL does not resolve at once.</td></tr>
+<tr><td>Billing</td><td>All accounts appear on one organization bill.</td></tr>
+</tbody></table></div>
+<p>A new account starts empty: no users except the admin, no warehouses, no integrations, all parameters at defaults. That is why multi-account designs need automation (Terraform, Snowflake CLI or scripts) to bootstrap each account the same way. Tooling is in the chapter "Development lifecycle, tools and AI architecture".</p>
+<h3>Renaming an account</h3>
+<pre><code>ALTER ACCOUNT finance_prd RENAME TO finance_prod;                      -- keeps old URL working
+ALTER ACCOUNT finance_prd RENAME TO finance_prod SAVE_OLD_URL = FALSE; -- forces new URL</code></pre>
+<p>Only an organization administrator can rename. With legacy ORGADMIN you cannot rename the account you are logged in to. A single-account organization needs Support. Renaming does not affect replication or failover. Saved old URLs can be dropped later.</p>
+<h3>Dropping and restoring an account</h3>
+<pre><code>SELECT SYSTEM$VALIDATE_ACCOUNT_DELETION('sandbox_old');   -- shows what blocks the drop
+DROP ACCOUNT sandbox_old GRACE_PERIOD_IN_DAYS = 14;        -- 3 to 90 days
+SHOW ACCOUNTS HISTORY;                                     -- accounts in their grace period
+UNDROP ACCOUNT sandbox_old;                                -- within the grace period</code></pre>
+<ul>
+<li>During the grace period the account is locked, and the organization still pays for its storage.</li>
+<li>Accounts with active listings or Marketplace listings must remove those first. When a provider account is dropped, its shares stop working and its reader accounts are deleted.</li>
+<li>You cannot drop the account you are using, or the last account in the organization.</li>
+<li>A dropped name cannot be reused immediately, so rename an account before dropping it if you want the name back.</li>
+<li>To change the grace period, undrop and drop again.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Grace period range 3 to 90 days is separate from Time Travel. "Accidentally dropped account" means <code>UNDROP ACCOUNT</code> within the grace period. A new account inherits nothing from the organization: no users, roles, policies or parameter settings, unless you use organization users or automation.</div>
+</div></section>
+
+<section class="band" id="single-vs-multi"><div class="wrap">
+<h2>Single account or multiple accounts</h2>
+<p>Many workloads fit in one account. Snowflake's RBAC, separate warehouses and separate databases already isolate compute, data and permissions. Multiple accounts add a harder boundary, at the cost of more administration. Choose by asking what must be different or what must be impossible to cross.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Factor</th><th>Points to one account</th><th>Points to separate accounts</th></tr></thead><tbody>
+<tr><td>Region and cloud</td><td>All users and data in one region</td><td>Data residency rules, users on several continents, need to be near a specific cloud's services</td></tr>
+<tr><td>Edition</td><td>Same feature needs everywhere</td><td>Only regulated data needs Business Critical (PHI, PCI, Tri-Secret Secure, private connectivity); keep other workloads on a cheaper edition</td></tr>
+<tr><td>Security boundary</td><td>RBAC is enough; one admin team</td><td>Regulators or auditors require that no role, even ACCOUNTADMIN, can reach both sets of data</td></tr>
+<tr><td>Administration</td><td>Small platform team, one set of integrations</td><td>Business units want their own ACCOUNTADMIN, SSO, network policies or parameter settings</td></tr>
+<tr><td>Blast radius</td><td>Acceptable that an account-level change affects everyone</td><td>A bad account parameter, network policy or integration change in dev must never touch prod</td></tr>
+<tr><td>Data movement</td><td>Dev needs zero-copy clones of prod</td><td>Environments should share nothing by default</td></tr>
+<tr><td>Disaster recovery</td><td>No cross-region requirement</td><td>Replication and failover need at least one account in another region</td></tr>
+<tr><td>Cost visibility</td><td>Object tags and warehouse separation are enough for chargeback</td><td>Each unit needs its own bill line (account is the cleanest cost boundary)</td></tr>
+</tbody></table></div>
+<h3>Constraints that shape an account strategy</h3>
+<ul>
+<li><b>Zero-copy cloning works only inside one account.</b> Moving data from prod to a dev account needs replication, sharing, or a copy, not a clone. This is the most common trade-off.</li>
+<li><b>Account-level objects do not span accounts.</b> Users, roles, warehouses, resource monitors, network policies, security integrations and account parameters exist per account. Without automation they drift apart.</li>
+<li><b>Direct shares work only within a region.</b> Sharing to an account in another region needs a listing with Cross-Cloud Auto-Fulfillment, or database replication.</li>
+<li><b>Edition is per account.</b> You pay Business Critical rates for all compute in a Business Critical account, so do not place non-regulated work there without a reason.</li>
+<li><b>Account limits.</b> 25 or 100 accounts by default; a design with an account per team per environment can hit this.</li>
+<li><b>Data cannot be joined across accounts</b> in one query unless one side is shared or replicated into the other account.</li>
+</ul>
+<div class="key"><b>Rule to remember</b>Databases and roles separate data. Warehouses separate compute. Accounts separate everything, including administrators, parameters, policies, region and edition.</div>
+</div></section>
+
+<section class="band" id="isolation-patterns"><div class="wrap">
+<h2>Environment isolation patterns and segmented accounts</h2>
+<h3>Pattern 1: one account, environments as databases</h3>
+<p>Use <code>DEV_SALES</code>, <code>QA_SALES</code>, <code>PROD_SALES</code> databases (or a prefix or suffix convention), separate warehouses per environment, and roles that grant access per environment. Snowflake's DCM Projects docs note that a single-account setup <span class="hi">requires</span> distinct object names per environment, and recommend the same naming even across accounts so code is easy to promote. Benefits: zero-copy cloning of prod into dev in seconds, one set of users and integrations, simplest administration. Risks: ACCOUNTADMIN sees everything, and account-level parameter or policy changes hit all environments at once.</p>
+<h3>Pattern 2: production and non-production accounts</h3>
+<p>One account for prod, one for everything else (dev, test, QA as databases inside it). This is the common middle ground. Prod gets strict network policies, fewer admins and longer retention. Non-prod gets data through replication of selected databases or a share, often with masking applied first.</p>
+<h3>Pattern 3: one account per environment</h3>
+<p>Dev, test and prod accounts. Strongest separation and a clean test of account-level changes (a new network policy or parameter goes to dev first). Most administration: three sets of users, roles, integrations and parameters to keep in sync.</p>
+<h3>Pattern 4: segmented accounts by business unit, region or compliance scope</h3>
+<p>Accounts are split along a business line, not an environment line. Examples:</p>
+<ul>
+<li><b>By region</b>: an EU account for EU-resident personal data and a US account for US data. A global reporting account receives only aggregated or permitted data through sharing or replication.</li>
+<li><b>By compliance scope</b>: a Business Critical account for cardholder or health data, an Enterprise account for general analytics. This keeps the audit scope small.</li>
+<li><b>By business unit or subsidiary</b>: each unit administers its own account; a central team shares master data to each.</li>
+<li><b>By tenant</b>: a SaaS provider gives large customers dedicated accounts (strong isolation, separate costs), while small customers share one account with row access policies. Multi-tenant design is in the chapter "Data models, table types and the object hierarchy".</li>
+</ul>
+<p>Segmented and environment patterns combine: for example, EU-prod, EU-nonprod, US-prod, US-nonprod, plus the organization account. Count accounts before committing, both against the limit and against your team's ability to run them.</p>
+<div class="flow"><div><b>Org account</b><span>GLOBALORGADMIN, org usage, org users</span></div><i>→</i><div class="o"><b>Prod accounts</b><span>per region or compliance scope</span></div><i>→</i><div><b>Non-prod accounts</b><span>replicas or masked shares</span></div><i>→</i><div class="o"><b>Consumers</b><span>shares and listings</span></div></div>
+<div class="key"><b>Exam angles</b>"Developers need fast full-size copies of prod data" favors one account with cloning, or replication into a non-prod account if isolation is required. "Auditors require that prod admins cannot see dev and vice versa" or "a parameter change must be tested without risk to prod" favors separate accounts. "EU data must stay in the EU" means an account in an EU region, not a database.</div>
+</div></section>
+
+<section class="band" id="cross-account"><div class="wrap">
+<h2>Features that work across accounts</h2>
+<p>A multi-account design only works if data, identities and clients can cross the boundary where you want them to. These are the tools, with the chapter that covers each in depth.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Feature</th><th>What crosses</th><th>Key limits</th></tr></thead><tbody>
+<tr><td>Secure data sharing (direct shares)</td><td>Read-only access to live data, no copy</td><td>Same region only. See "Data sharing and the Marketplace".</td></tr>
+<tr><td>Listings and the Internal Marketplace (organizational listings)</td><td>Data products shared to chosen accounts in the organization, with discovery and access control</td><td>Cross-region delivery through Cross-Cloud Auto-Fulfillment. See "Data sharing and the Marketplace".</td></tr>
+<tr><td>Database and share replication</td><td>Copies of databases into other accounts, any region or cloud</td><td>Available on all editions. Target is read-only unless it is a failover group being promoted.</td></tr>
+<tr><td>Replication and failover groups with account objects</td><td>Users, roles, grants, warehouses, network policies, integrations, parameters</td><td>Business Critical or higher for account objects and failover. See "Recovery, replication and business continuity".</td></tr>
+<tr><td>Client Redirect</td><td>Client connections, through a connection URL <code>orgname-connectionname.snowflakecomputing.com</code></td><td>Business Critical or higher; secondary connections in other regions.</td></tr>
+<tr><td>Organization users and user groups</td><td>A user defined once in the organization account, imported into many accounts</td><td>Enterprise or higher. Authentication still set per account.</td></tr>
+<tr><td>ORGANIZATION_USAGE</td><td>Usage, cost and (premium) query and tag data for all accounts</td><td>Latency up to 72 hours for currency views.</td></tr>
+<tr><td>Organization-wide Marketplace terms</td><td>Accepting provider terms once for all accounts</td><td>Done in the organization account.</td></tr>
+</tbody></table></div>
+<h3>Enabling replication between accounts</h3>
+<p>Before any replication or failover group works, an organization administrator must enable it on both the source and target accounts:</p>
+<pre><code>SELECT SYSTEM$GLOBAL_ACCOUNT_SET_PARAMETER(
+  'myorg.finance_prod', 'ENABLE_ACCOUNT_DATABASE_REPLICATION', 'true');
+SELECT SYSTEM$GLOBAL_ACCOUNT_SET_PARAMETER(
+  'myorg.finance_dr',   'ENABLE_ACCOUNT_DATABASE_REPLICATION', 'true');</code></pre>
+<p>After an upgrade to Business Critical, failover features can take up to 12 hours to become available.</p>
+<h3>Organization users and groups</h3>
+<p>Without this feature, a person who needs access to five accounts is five separate user objects. With it, GLOBALORGADMIN creates an <span class="hi">organization user</span> and adds it to an <span class="hi">organization user group</span>, then makes the group visible to chosen accounts. In each account, an ACCOUNTADMIN (or a role with <code>IMPORT ORGANIZATION USER GROUPS</code>) imports the group. Importing creates a role named after the group and grants it to the imported users.</p>
+<pre><code>-- In the organization account
+CREATE ORGANIZATION USER jdoe
+  EMAIL = 'jdoe@example.com' LOGIN_NAME = 'jdoe@example.com';
+CREATE ORGANIZATION USER GROUP analysts;
+ALTER ORGANIZATION USER GROUP analysts ADD ORGANIZATION USERS jdoe;
+ALTER ORGANIZATION USER GROUP analysts SET VISIBILITY = ACCOUNTS finance_prod;
+-- In a regular account
+ALTER ACCOUNT ADD ORGANIZATION USER GROUP analysts;</code></pre>
+<p>USERADMIN in the organization account can also create organization users and groups. Gotchas: name clashes with existing users or roles must be resolved by linking, renaming or dropping (<code>SYSTEM$LINK_ORGANIZATION_USER</code> for a user clash, <code>SYSTEM$LINK_ORGANIZATION_USER_GROUP</code> for a role clash; a SERVICE organization user links only to a SERVICE local user). Authentication methods are configured per account after import. A user in several imported groups is removed from the account only when all those groups are removed. SCIM provisioning from an identity provider is the other common way to keep users consistent; see "Encryption, network and authentication".</p>
+<h3>What does not cross accounts</h3>
+<ul>
+<li>Zero-copy clones, Time Travel and UNDROP operate inside one account.</li>
+<li>A query cannot reference a database in another account directly.</li>
+<li>Warehouses cannot be shared; consumers of a share pay for their own compute.</li>
+<li>Account parameters, network policies and resource monitors do not propagate unless replicated in an account-object replication group.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Share with an account in another region" is not a direct share; it is a listing with auto-fulfillment or replication. "Keep the same users, roles and network policies in a DR account" needs replication groups with account objects, which need Business Critical. "Same connection string after failover" is Client Redirect.</div>
+</div></section>
+
+<section class="band" id="parameters"><div class="wrap">
+<h2>Parameter types and the parameter hierarchy</h2>
+<p>Parameters are named settings that control behavior: time zones, timeouts, retention, security restrictions and more. Snowflake groups them into three types, and each type has its own inheritance chain.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>Where it can be set</th><th>Who sets it</th><th>Examples</th></tr></thead><tbody>
+<tr><td>Account</td><td>Account only (<code>ALTER ACCOUNT</code>)</td><td>ACCOUNTADMIN (<code>NETWORK_POLICY</code> is the only account parameter SECURITYADMIN can also set)</td><td><code>MIN_DATA_RETENTION_TIME_IN_DAYS</code>, <code>PERIODIC_DATA_REKEYING</code>, <code>REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION</code>, <code>INITIAL_REPLICATION_SIZE_LIMIT_IN_TB</code>, <code>ENABLE_IDENTIFIER_FIRST_LOGIN</code></td></tr>
+<tr><td>Session</td><td>Account, then user (<code>ALTER USER</code>), then session (<code>ALTER SESSION</code>)</td><td>ACCOUNTADMIN for the account default; an admin with rights on the user, or the user for themself; any user for their own session</td><td><code>TIMEZONE</code>, <code>QUERY_TAG</code>, <code>USE_CACHED_RESULT</code>, <code>STATEMENT_TIMEOUT_IN_SECONDS</code>, <code>AUTOCOMMIT</code>, date and time formats</td></tr>
+<tr><td>Object</td><td>Account, then database, then schema, then the object (table, warehouse, task, procedure)</td><td>ACCOUNTADMIN for the account default; a role with the right privilege on the object (normally its owner) for lower levels</td><td><code>DATA_RETENTION_TIME_IN_DAYS</code>, <code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code>, <code>SUSPEND_TASK_AFTER_NUM_FAILURES</code>, <code>USER_TASK_TIMEOUT_MS</code>, <code>MAX_CONCURRENCY_LEVEL</code>, <code>LOG_LEVEL</code></td></tr>
+</tbody></table></div>
+<div class="grid"><div>
+<h3>Session chain</h3>
+<div class="flow"><div><b>Account</b><span>ALTER ACCOUNT</span></div><i>→</i><div class="o"><b>User</b><span>ALTER USER</span></div><i>→</i><div><b>Session</b><span>ALTER SESSION</span></div></div>
+</div><div>
+<h3>Object chain</h3>
+<div class="flow"><div><b>Account</b><span>default</span></div><i>→</i><div class="o"><b>Database</b><span></span></div><i>→</i><div><b>Schema</b><span></span></div><i>→</i><div class="o"><b>Object</b><span>table, task...</span></div></div>
+</div></div>
+<p>The general rule: <span class="hi">the most specific level that has an explicit value wins</span>. A value set at the account is a default that users, sessions, databases, schemas and objects can override. If a lower level has no explicit value, it inherits from the level above, and that inheritance is live: change the account value and every object that never set its own value follows.</p>
+<h3>Setting, checking and resetting</h3>
+<pre><code>-- Account-wide defaults (ACCOUNTADMIN)
+ALTER ACCOUNT SET TIMEZONE = 'UTC';
+ALTER ACCOUNT SET STATEMENT_TIMEOUT_IN_SECONDS = 14400;   -- 4 hours
+
+-- User default and session override
+ALTER USER etl_svc SET QUERY_TAG = 'nightly_etl';
+ALTER SESSION SET TIMEZONE = 'Europe/Berlin';
+
+-- Object chain: database default, overridden on one table
+ALTER DATABASE sales SET DATA_RETENTION_TIME_IN_DAYS = 7;
+ALTER TABLE sales.raw.clickstream SET DATA_RETENTION_TIME_IN_DAYS = 1;
+
+-- Inspect: the "level" column shows where an explicit value came from
+SHOW PARAMETERS LIKE 'TIMEZONE' IN SESSION;
+SHOW PARAMETERS LIKE 'DATA_RETENTION%' IN TABLE sales.raw.clickstream;
+SHOW PARAMETERS IN ACCOUNT;          -- all parameter types
+SHOW PARAMETERS IN USER etl_svc;
+SHOW PARAMETERS IN WAREHOUSE etl_wh;
+
+-- Remove an override so the level inherits again
+ALTER TABLE sales.raw.clickstream UNSET DATA_RETENTION_TIME_IN_DAYS;
+ALTER ACCOUNT UNSET TIMEZONE;</code></pre>
+<p>Plain <code>SHOW PARAMETERS</code> lists session parameters for the current session. <code>IN ACCOUNT</code> lists all parameters you can set at account level. Output columns include <code>key</code>, <code>value</code>, <code>default</code>, <code>level</code> and <code>description</code>. An empty <code>level</code> means no explicit value, so the default applies. The docs show values such as <code>SESSION</code> and <code>SYSTEM</code> in that column without defining <code>SYSTEM</code> precisely.</p>
+<div class="key"><b>Exam angles</b>A user says "I set TIMEZONE but my query still shows Pacific time": check whether the session or user level overrides the account (default is <code>America/Los_Angeles</code>). <code>UNSET</code> removes an override; it does not set the value to the default if a higher level has its own value.</div>
+</div></section>
+
+<section class="band" id="parameter-exceptions"><div class="wrap">
+<h2>Parameters that do not follow the simple rule, and the ones architects use most</h2>
+<p>Several important parameters combine values instead of letting the lowest level win. These are favorite exam traps.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter</th><th>Behavior</th></tr></thead><tbody>
+<tr><td><code>STATEMENT_TIMEOUT_IN_SECONDS</code></td><td>Set in the session chain and on warehouses. The effective timeout is the <span class="hi">lowest non-zero</span> of the session-chain value and the warehouse value. Docs example: user 10, session 20, warehouse 15 gives 15 (session overrides user, then the lower of session and warehouse applies). Default 172800 (2 days), maximum 604800 (7 days); 0 means the maximum. Covers queue, locked, compile and execution time, not just warehouse execution.</td></tr>
+<tr><td><code>STATEMENT_QUEUED_TIMEOUT_IN_SECONDS</code></td><td>Same lowest-non-zero rule across session and warehouse. Default 0, meaning no queue timeout. For tasks, <code>USER_TASK_TIMEOUT_MS</code> takes precedence over it.</td></tr>
+<tr><td><code>USER_TASK_TIMEOUT_MS</code></td><td>Task timeout, default 3600000 ms (1 hour), maximum 7 days. If <code>STATEMENT_TIMEOUT_IN_SECONDS</code> is also set, the lowest non-zero value applies (mind the units: milliseconds versus seconds).</td></tr>
+<tr><td><code>DATA_RETENTION_TIME_IN_DAYS</code> and <code>MIN_DATA_RETENTION_TIME_IN_DAYS</code></td><td>Retention is an object parameter (default 1; up to 90 on Enterprise, 0 or 1 on Standard). <code>MIN_DATA_RETENTION_TIME_IN_DAYS</code> is an account parameter (default 0) that sets a floor for permanent tables: effective retention is the <span class="hi">greater</span> of the two. Use it to stop table owners from setting retention to 0 in production.</td></tr>
+<tr><td><code>NETWORK_POLICY</code></td><td>Account or user level. A user-level policy replaces the account policy for that user. It is the only account parameter that SECURITYADMIN (as well as ACCOUNTADMIN) can set. Network policies are covered in "Encryption, network and authentication".</td></tr>
+<tr><td><code>LOG_LEVEL</code> and <code>TRACE_LEVEL</code></td><td>When session and object both have values, the more verbose one applies.</td></tr>
+<tr><td><code>ENABLE_AGENT_MEMORY</code></td><td>Account and user. Most restrictive wins: if either is FALSE, it is off.</td></tr>
+<tr><td><code>ALLOWED_</code> / <code>DISALLOWED_SPCS_WORKLOAD_TYPES</code></td><td>The disallow list wins over the allow list.</td></tr>
+</tbody></table></div>
+<h3>Security and governance parameters an architect sets on a central account</h3>
+<ul>
+<li><code>REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION</code> and <code>REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_OPERATION</code>: force external stages to use storage integrations instead of embedded credentials.</li>
+<li><code>PREVENT_UNLOAD_TO_INLINE_URL</code> (account or user): blocks <code>COPY INTO 's3://...'</code> to ad hoc locations, a data exfiltration control.</li>
+<li><code>PERIODIC_DATA_REKEYING</code> (Enterprise or higher): re-encrypts data older than a year. Old data stays in Fail-safe seven days, which adds storage cost.</li>
+<li><code>MIN_DATA_RETENTION_TIME_IN_DAYS</code>: a retention floor for recovery.</li>
+<li><code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code> (default 14, up to 90): how far Snowflake may extend retention to stop streams from going stale.</li>
+<li><code>INITIAL_REPLICATION_SIZE_LIMIT_IN_TB</code> (default 10): guards against a surprise first replication bill; 0 removes the limit.</li>
+<li><code>SAML_IDENTITY_PROVIDER</code> is deprecated; use a SAML2 security integration.</li>
+</ul>
+<h3>Operational parameters by level</h3>
+<ul>
+<li><b>Warehouse</b>: <code>MAX_CONCURRENCY_LEVEL</code> (default 8) caps concurrent statements per cluster; extra statements queue, or a multi-cluster warehouse in auto-scale mode starts another cluster. Pair it with the warehouse statement timeouts. Tuning is in "Performance tuning and troubleshooting".</li>
+<li><b>Task, schema or database</b>: <code>SUSPEND_TASK_AFTER_NUM_FAILURES</code> (default 10), <code>USER_TASK_TIMEOUT_MS</code>.</li>
+<li><b>Session or user</b>: <code>QUERY_TAG</code> (up to 2000 characters, shows in query history; useful for cost attribution), <code>USE_CACHED_RESULT</code> (default TRUE; set FALSE when benchmarking), <code>TIMEZONE</code> (IANA names only, case-sensitive, no abbreviations like PST).</li>
+<li><b>Account or database</b>: <code>EVENT_TABLE</code> chooses where logs and traces land; setting it per database needs Enterprise or higher.</li>
+</ul>
+<h3>Parameters in a multi-account design</h3>
+<p>Parameters are set per account. There is no documented organization-level inheritance that pushes account parameters into every account. Two approaches keep accounts consistent:</p>
+<ul>
+<li><b>Infrastructure as code</b>: one script or Terraform module applies the same <code>ALTER ACCOUNT SET ...</code> statements to each new account, with environment-specific values (for example, longer retention in prod, shorter timeouts in dev).</li>
+<li><b>Replication groups that include account objects</b> (Business Critical): replicating account-level objects to a DR account carries parameters along, so the secondary behaves like the primary after failover.</li>
+</ul>
+<p>A practical baseline for a central production account: <code>TIMEZONE = 'UTC'</code> at account level, a statement timeout lower than two days, <code>MIN_DATA_RETENTION_TIME_IN_DAYS</code> to protect production tables, storage-integration requirements on, inline-URL unloads blocked, and an account network policy. Then let teams override session parameters (formats, query tags) at user or session level, and set warehouse-level timeouts per workload.</p>
+<div class="key"><b>Exam angles</b>Timeouts take the lowest non-zero value across session and warehouse; retention takes the greater of object retention and the account minimum. "Ensure no table owner can disable Time Travel in prod" is <code>MIN_DATA_RETENTION_TIME_IN_DAYS</code>, not a database-level <code>DATA_RETENTION_TIME_IN_DAYS</code>, because owners can override the latter.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A company must keep EU customer personal data in an EU region and wants global dashboards built in its US account. What is the minimum account design?</summary><p>At least two accounts: one in an EU region for the personal data and one in the US. An account is tied to one region, so a database cannot provide residency. Aggregated or permitted data reaches the US account through a listing with Cross-Cloud Auto-Fulfillment or replication, since direct shares do not cross regions.</p></details>
+<details><summary>Only the payments team handles cardholder data and needs Business Critical features. Everyone else is fine on Enterprise. What do you recommend?</summary><p>A separate Business Critical account for payments and an Enterprise account for the rest. Edition is per account and all compute in a Business Critical account is billed at that rate, so segmenting by compliance scope reduces cost and audit scope.</p></details>
+<details><summary>Developers want full-size copies of production tables refreshed in seconds, and no regulatory rule requires separating dev from prod. Which pattern fits?</summary><p>One account with environment-specific databases and roles. Zero-copy cloning works only inside a single account, so it gives instant copies with no added storage at first. Separate accounts would force replication or sharing instead.</p></details>
+<details><summary>Your organization uses the current administration model. Which role creates a new account, and where?</summary><p>GLOBALORGADMIN in the organization account, or a role there that GLOBALORGADMIN granted MANAGE ACCOUNTS. ORGADMIN in an ORGADMIN-enabled regular account is the legacy method and is being phased out. ACCOUNTADMIN cannot create accounts.</p></details>
+<details><summary>An administrator dropped a sandbox account with GRACE_PERIOD_IN_DAYS = 10 and realizes a week later that it held needed data. What can be done?</summary><p>Run <code>UNDROP ACCOUNT</code> while the grace period is still running; the account is locked but intact until then. The organization paid for its storage meanwhile. After the grace period ends the account cannot be restored.</p></details>
+<details><summary>The account statement timeout is 7200 seconds, a user's session sets 600, and the warehouse sets 1800. How long can the user's query run?</summary><p>600 seconds. The session value overrides the account value in the session chain, and the effective timeout is then the lowest non-zero of the session value (600) and the warehouse value (1800).</p></details>
+<details><summary>Security wants to guarantee that every permanent table in production keeps at least 7 days of Time Travel, even if a table owner sets retention to 0. How?</summary><p>Set <code>MIN_DATA_RETENTION_TIME_IN_DAYS = 7</code> on the account (ACCOUNTADMIN, Enterprise or higher). Effective retention is the greater of this floor and the object's <code>DATA_RETENTION_TIME_IN_DAYS</code>, so an owner's override cannot go below it.</p></details>
+<details><summary>A person needs access to six accounts and you want to define them once. Which feature helps, and what still has to be done per account?</summary><p>Organization users and organization user groups, created in the organization account (Enterprise or higher). Each account administrator imports the group, which creates a matching role. Authentication is still configured per account, and name conflicts must be linked or resolved in each account.</p></details>
+<details><summary>Users in a DR account must sign in with the same users, roles and network policies after failover, through the same URL. What do you need?</summary><p>A failover group that includes account objects (users, roles, network policies, parameters) plus Client Redirect connections. Both need Business Critical or higher, and an organization administrator must first enable replication on both accounts with <code>SYSTEM$GLOBAL_ACCOUNT_SET_PARAMETER</code>.</p></details>
+<details><summary>SHOW PARAMETERS LIKE 'TIMEZONE' shows an empty level column. What does that tell you?</summary><p>No explicit value was set at any level for that scope, so the system default (<code>America/Los_Angeles</code>) applies. If a value had been set, the level column would show where, for example SESSION or ACCOUNT.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/organizations">Introduction to organizations</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/organization-accounts">Organization accounts</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/organization-administrators">Organization administrators</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/organization-users">Organization users and organization user groups</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/organizations-manage-accounts-create">Creating an account</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-account">CREATE ACCOUNT</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/organizations-manage-accounts-rename">Renaming an account</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/organizations-manage-accounts-delete">Dropping an account</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/admin-account-identifier">Account identifiers</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/organization-usage">Organization Usage</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/account-replication-config">Replicating databases and account objects across multiple accounts</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/client-redirect">Redirecting client connections</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/collaboration/listings/organizational/org-listing-about">Organizational listings</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dcm-projects/dcm-projects-enterprise">Enterprise use cases for DCM Projects</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/parameters">Parameters</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/admin-account-management">Parameter management</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/show-parameters">SHOW PARAMETERS</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/">← Guide overview</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/access-control-governance/">2. Access control and data governance →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

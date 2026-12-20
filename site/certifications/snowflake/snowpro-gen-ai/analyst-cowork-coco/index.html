@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortex Analyst, CoWork and CoCo · Gen AI study guide</title>
+<meta name="description" content="Semantic views for Cortex Analyst, accuracy tuning and verified queries, authentication patterns, multi-turn chat, Snowflake CoWork for business users and Snowflake CoCo for developers.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-gen-ai/analyst-cowork-coco/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-gen-ai/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Gen AI study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 4 of 7 · Domain 2 · 31%</p>
+<h1>Cortex Analyst, CoWork and CoCo</h1>
+<p class="lede">Semantic views for Cortex Analyst, accuracy tuning and verified queries, authentication patterns, multi-turn chat, Snowflake CoWork for business users and Snowflake CoCo for developers.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#analyst-basics">Cortex Analyst: what it is and how it works</a><a href="#semantic-views">Authoring semantic views</a><a href="#accuracy">Tuning accuracy: instructions, verified queries and validation</a><a href="#auth-patterns">Integration patterns: authentication and data access</a><a href="#multi-turn">Multi-turn chat conversations</a><a href="#cowork">Snowflake CoWork for business users</a><a href="#coco">Snowflake CoCo for developers</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="analyst-basics"><div class="wrap">
+<h2>Cortex Analyst: what it is and how it works</h2>
+<p>Cortex Analyst is a fully managed Cortex service that turns a natural-language question about structured data into SQL. The SQL then runs in your account, on your warehouse, under the caller's role. It is the text-to-SQL engine behind the "ask your data" experience in Snowflake. You call it through a REST API, or indirectly, as a tool inside a Cortex Agent (see the chapter <i>Cortex Agents and agentic workflows</i>) or through Snowflake CoWork.</p>
+<p>The key idea: Cortex Analyst does not read your raw data to write SQL. It reads a <span class="hi">semantic layer</span>, a business description of your tables. It covers which tables exist, what the columns mean, how tables join, and which calculations count as "revenue" or "active customer". The quality of that semantic layer decides the quality of the answers more than anything else.</p>
+<div class="flow"><div><b>Question</b><span>User asks in plain English</span></div><i>→</i><div class="o"><b>Semantic layer</b><span>Semantic view (or legacy YAML) supplies names, joins, metrics</span></div><i>→</i><div><b>LLM generates SQL</b><span>Uses verified queries and custom instructions</span></div><i>→</i><div class="o"><b>Run SQL</b><span>Your warehouse, caller's role, policies apply</span></div><i>→</i><div><b>Answer</b><span>Text, SQL, results, or suggestions</span></div></div>
+<h3>Semantic views versus legacy semantic model files</h3>
+<p>There are two ways to give Cortex Analyst its semantic layer:</p>
+<ul>
+<li><b>Semantic views</b> (recommended). A schema-level object created with <code>CREATE SEMANTIC VIEW</code>. It is governed like any other object: it has an owner, grants, comments, tags and replication. It can also be queried directly in SQL.</li>
+<li><b>Semantic model YAML files on a stage</b> (legacy). Still supported for backward compatibility. Note one security gotcha: anyone who can read the stage can use the model. So you must also control SELECT on every underlying table.</li>
+</ul>
+<p>Snowflake's docs now recommend Cortex Agents for new work, because an agent can call Cortex Analyst as one of its tools and add orchestration on top. The Analyst API is still documented and supported.</p>
+<h3>Access, model choice and admin controls</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>What grants it</th></tr></thead><tbody>
+<tr><td>Call Cortex Analyst</td><td>Database role <code>SNOWFLAKE.CORTEX_USER</code> (all covered AI features, granted to PUBLIC by default) or the narrower <code>SNOWFLAKE.CORTEX_ANALYST_USER</code> (Analyst only)</td></tr>
+<tr><td>Use a semantic view</td><td>SELECT on the semantic view, plus USAGE on the database and schema. The Cortex Analyst page also lists SELECT on the tables the model references (see the note below)</td></tr>
+<tr><td>Use a legacy YAML model</td><td>READ (or WRITE) on the stage, plus SELECT on referenced tables</td></tr>
+<tr><td>Use a linked Cortex Search service</td><td>USAGE on that service</td></tr>
+<tr><td>Turn the feature off</td><td><code>ALTER ACCOUNT SET ENABLE_CORTEX_ANALYST = FALSE</code> (default TRUE)</td></tr>
+</tbody></table></div>
+<p>Note on table privileges: when you query a semantic view directly with SQL, a default (owner's rights) semantic view needs only SELECT on the view itself; the owner's privileges cover the tables. A view created with <code>EXECUTE AS CALLER</code> (preview) also needs SELECT on the tables the query touches. The Cortex Analyst page, however, lists SELECT on the referenced tables as a requirement, so for Analyst questions assume the caller needs table access too.</p>
+<pre><code>-- Restrict Analyst to one role instead of everyone
+USE ROLE ACCOUNTADMIN;
+REVOKE DATABASE ROLE SNOWFLAKE.CORTEX_USER FROM ROLE PUBLIC;
+CREATE ROLE analyst_app_role;
+GRANT DATABASE ROLE SNOWFLAKE.CORTEX_ANALYST_USER TO ROLE analyst_app_role;
+GRANT ROLE analyst_app_role TO USER jdoe;  -- database roles go to roles, never directly to users</code></pre>
+<p>Cortex Analyst picks the model itself. It uses the highest-ranked model in its preference list that the caller's role is allowed to use. If model-level access control blocks every candidate model, the request fails. So restricting models (covered in <i>Governance, access and AI safety</i>) can break Analyst. As of December 2026 the order is Claude Sonnet 4.6, Claude Sonnet 4.5, OpenAI GPT 4.1, Arctic Text2SQL R1.5, then Mistral Large 2 combined with Llama 3.1 70b; the list changes often, so remember the rule rather than the order. You cannot choose the model yourself. Regions without native support can use the service through cross-region inference.</p>
+<h3>Cost model</h3>
+<ul>
+<li>Direct API calls are billed <span class="hi">per message</span>, not per token. Only successful (HTTP 200) responses are billed.</li>
+<li>When Analyst runs as a tool inside Cortex Agents, billing is token-based.</li>
+<li>The generated SQL runs on your warehouse, so warehouse credits are separate.</li>
+<li>Track usage in <code>SNOWFLAKE.ACCOUNT_USAGE.CORTEX_ANALYST_USAGE_HISTORY</code>. Cost control is covered in <i>Cost control and AI Observability</i>.</li>
+</ul>
+<div class="key"><b>Exam angles</b>A user with Analyst access but no SELECT on a base table gets an error when the SQL runs: Analyst never bypasses RBAC, row access or masking policies. Legacy stage-based models leak structure to anyone with stage READ, which is one reason to prefer semantic views. Direct Analyst calls are billed per successful message; inside an agent, by tokens.</div>
+</div></section>
+
+<section class="band" id="semantic-views"><div class="wrap">
+<h2>Authoring semantic views</h2>
+<p>A semantic view maps physical tables to business concepts. You define it once and reuse it everywhere: Cortex Analyst, Cortex Agents, CoWork, BI tools and plain SQL all read the same definitions. That is why metrics stay consistent across tools.</p>
+<h3>The building blocks</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Element</th><th>What it is</th><th>Example</th></tr></thead><tbody>
+<tr><td>Logical table</td><td>An alias for a physical table, view or inline query, with a primary key or unique keys</td><td><code>orders AS sales_db.public.orders PRIMARY KEY (order_id)</code></td></tr>
+<tr><td>Relationship</td><td>A join path from a foreign key to a key on another logical table. Analyst will not join tables that have no defined relationship.</td><td><code>orders (customer_id) REFERENCES customers</code></td></tr>
+<tr><td>Fact</td><td>A row-level value, usually numeric, used to build metrics</td><td><code>orders.amount AS o_totalprice</code></td></tr>
+<tr><td>Dimension</td><td>An attribute you group or filter by</td><td>region, product category</td></tr>
+<tr><td>Time dimension</td><td>A date or timestamp attribute that gets time-based handling ("last quarter", "by month")</td><td>order date</td></tr>
+<tr><td>Metric</td><td>An aggregate over facts (SUM, COUNT, AVG). A <i>derived metric</i> combines other metrics and has no table prefix.</td><td><code>total_revenue AS SUM(orders.amount)</code></td></tr>
+<tr><td>Filter</td><td>Reusable WHERE logic with a business name</td><td>"completed orders"</td></tr>
+</tbody></table></div>
+<p>In SQL DDL, time-based columns are written as ordinary dimensions with date expressions. In the YAML specification they sit in a separate <code>time_dimensions</code> list. Filters exist in YAML as a table-level <code>filters</code> list. The docs now recommend <span class="hi">entity-level filters</span> instead: a dimension or fact labelled as a filter (<code>labels: [filter]</code> in YAML, <code>LABELS = (FILTER)</code> in SQL) whose expression returns BOOLEAN. Cortex Analyst uses table-level filters, but Snowflake's semantic SQL compiler does not.</p>
+<h3>DDL example</h3>
+<pre><code>CREATE OR REPLACE SEMANTIC VIEW sales_db.semantic.sales_sv
+  TABLES (
+    orders AS sales_db.public.orders
+      PRIMARY KEY (order_id)
+      COMMENT = 'One row per customer order',
+    customers AS sales_db.public.customers
+      PRIMARY KEY (customer_id)
+      WITH SYNONYMS ('clients')
+      COMMENT = 'Customer master data'
+  )
+  RELATIONSHIPS (
+    orders_to_customers AS orders (customer_id) REFERENCES customers
+  )
+  FACTS (
+    orders.order_amount AS amount,
+    PRIVATE orders.discount_amt AS discount   -- usable in metrics, hidden from users
+  )
+  DIMENSIONS (
+    customers.region AS region
+      COMMENT = 'Sales region: AMER, EMEA or APJ',
+    customers.customer_name AS name
+      WITH CORTEX SEARCH SERVICE sales_db.semantic.customer_name_search,
+    orders.order_date AS order_date
+      COMMENT = 'Date the order was placed'
+  )
+  METRICS (
+    orders.total_revenue AS SUM(orders.order_amount),
+    orders.order_count AS COUNT(orders.order_id),
+    avg_order_value AS total_revenue / order_count   -- derived metric
+  )
+  COMMENT = 'Order revenue by customer and region'
+  AI_SQL_GENERATION 'Fiscal year starts on 1 February. Round currency to 2 decimals.'
+  AI_QUESTION_CATEGORIZATION 'Reject questions about individual employee salaries.'
+  COPY GRANTS;</code></pre>
+<p>Points to know about the DDL:</p>
+<ul>
+<li>You need at least one dimension or metric, and either TABLES or IMPORTS. Clause order matters (for example, FACTS before DIMENSIONS); check the reference for the exact order of the trailing clauses.</li>
+<li><code>PRIVATE</code> works on facts and metrics only. Dimensions cannot be private.</li>
+<li><code>NON ADDITIVE BY (dim)</code> makes a semi-additive metric, such as an account balance that should take the latest snapshot rather than a sum over time.</li>
+<li><code>COPY GRANTS</code> keeps existing grants (except OWNERSHIP) when you replace the view. Without it, explicit grants are lost.</li>
+<li><code>CREATE OR ALTER</code> unsets any property you leave out, such as COMMENT.</li>
+<li><code>EXECUTE AS { CALLER | OWNER }</code> (preview, default OWNER) sets whose privileges are checked on the underlying tables when the view is queried. It cannot be changed later with ALTER or CREATE OR ALTER.</li>
+<li><code>IMPORTS</code> (preview) lets one semantic view reuse calculations from another. Imported verified queries are ignored by default; imported custom instructions are included by default.</li>
+<li>Synonyms help the LLM match words. You cannot use them to reference objects in SQL.</li>
+</ul>
+<h3>Privileges to create and query</h3>
+<ul>
+<li>Create: CREATE SEMANTIC VIEW on the schema, USAGE on database and schema, SELECT on every table used, REFERENCES on any imported semantic view.</li>
+<li>Share for use: grant SELECT (to query) and REFERENCES (to see the definition) on the semantic view. Semantic Studio's Share button grants both.</li>
+</ul>
+<h3>Querying a semantic view directly</h3>
+<pre><code>SELECT * FROM SEMANTIC_VIEW(
+  sales_db.semantic.sales_sv
+  DIMENSIONS customers.region
+  METRICS orders.total_revenue, avg_order_value
+  WHERE customers.region = 'EMEA'
+);
+-- Inspect
+SHOW SEMANTIC VIEWS IN SCHEMA sales_db.semantic;
+DESCRIBE SEMANTIC VIEW sales_db.semantic.sales_sv;
+SHOW SEMANTIC METRICS IN sales_db.semantic.sales_sv;</code></pre>
+<p>You can convert between formats: <code>SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML</code> builds a semantic view from a YAML specification, and <code>SYSTEM$READ_YAML_FROM_SEMANTIC_VIEW</code> returns the YAML for an existing view. That is how teams keep definitions in Git.</p>
+<div class="key"><b>Exam angles</b>"Analyst refuses to join orders to customers" means a missing relationship. "Balance totals are wrong across months" points to a semi-additive metric (NON ADDITIVE BY). "Hide a helper calculation but still use it in metrics" means PRIVATE. "Grants disappeared after CREATE OR REPLACE" means COPY GRANTS was missing.</div>
+</div></section>
+
+<section class="band" id="accuracy"><div class="wrap">
+<h2>Tuning accuracy: instructions, verified queries and validation</h2>
+<h3>Settings that improve answers</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Lever</th><th>Use it for</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Descriptions (COMMENT)</td><td>Explaining every table and column in business terms, including codes and legacy names</td><td>The first and cheapest fix. Docs say every table and column should have one.</td></tr>
+<tr><td>Synonyms</td><td>Unique, industry-specific terms</td><td>Add them by hand and sparingly. Auto-generated synonyms often hurt quality.</td></tr>
+<tr><td>Sample values</td><td>Low-cardinality dimensions, so the LLM knows the literal values ("AMER", not "Americas")</td><td>Mark <code>is_enum</code> when the list is complete.</td></tr>
+<tr><td>Cortex Search service on a dimension</td><td>High-cardinality text columns (more than about 10 distinct values), such as customer or product names</td><td>Lets Analyst map "Acme" to "ACME Corp. Ltd". Not for numbers, dates or long text.</td></tr>
+<tr><td>SQL generation instructions (<code>AI_SQL_GENERATION</code>, YAML <code>module_custom_instructions.sql_generation</code>)</td><td>Rules applied to all SQL: fiscal calendar, default filters, rounding</td><td>Replaces the legacy <code>custom_instructions</code> field.</td></tr>
+<tr><td>Question categorization instructions (<code>AI_QUESTION_CATEGORIZATION</code>)</td><td>When to reject a question or ask for clarification</td><td>Example: "If users ask about sales without a product line, ask which product line."</td></tr>
+<tr><td>Verified queries</td><td>Known-good SQL for common or tricky questions</td><td>Add after the model is solid, not to patch a weak one.</td></tr>
+<tr><td>Metrics and filters</td><td>Reusable definitions so the LLM does not invent its own</td><td>"Get more suggestions" proposes new ones.</td></tr>
+</tbody></table></div>
+<h3>The Verified Query Repository</h3>
+<p>The Verified Query Repository (VQR) is a set of question and SQL pairs that a person has checked. When a user's question is similar to a verified question, Cortex Analyst uses that verified SQL to build its answer. The REST response shows which one in <code>confidence.verified_query_used</code> (null when none was used). This raises both accuracy and trust, because users can see the answer came from a vetted query.</p>
+<pre><code>-- Verified queries inside the semantic view DDL
+AI_VERIFIED_QUERIES (
+  revenue_by_region AS (
+    QUESTION 'What was total revenue by region last quarter?'
+    ONBOARDING_QUESTION TRUE      -- shown to new users as a starter question
+    VERIFIED_AT 1765000000
+    SQL 'SELECT region, SUM(order_amount) AS total_revenue FROM ...'
+  )
+)</code></pre>
+<ul>
+<li>Verified SQL must use the <span class="hi">logical</span> table and column names from the semantic layer, not physical names.</li>
+<li>Bad or wrong verified queries make accuracy worse. Review them as you would code.</li>
+<li><b>Onboarding questions</b> (<code>ONBOARDING_QUESTION TRUE</code> or <code>use_as_onboarding_question: true</code>) are surfaced to users as suggested starting questions.</li>
+<li><b>Verified query suggestions</b>: Snowsight proposes new verified queries from real usage and query history, in batches of up to 10, for you to accept or reject.</li>
+<li><b>Optimization</b> (preview): from Snowsight's Suggestions pane, "Get more suggestions" analyses your verified queries and proposes general concepts such as an <code>is_active</code> filter. You choose a role and a warehouse; each verified query may be run up to four times, so a slow warehouse makes this take hours.</li>
+<li>A verified query can steer runtime behaviour or serve as evaluation ground truth, not both at once. Cortex Analyst evaluations use verified queries as the benchmark set (at least one is required), judge generated SQL with an LLM judge, and report accuracy, regressions and latency. The docs give no recommended set size; a modest set of representative questions is a sensible start (see <i>Cost control and AI Observability</i>).</li>
+</ul>
+<h3>Creating and validating auto-generated views</h3>
+<p><b>Semantic View Autopilot</b> is the Snowsight wizard (Workspaces, Add new, Semantic View) that drafts a semantic view for you. You give a description, the tables and columns, and optional context: example SQL queries, Tableau or Power BI files, or a YAML file. It proposes descriptions, keys and relationships (from metadata, cardinality checks and your SQL), turns your example SQL into verified queries, and offers common queries from the creating role's query history. <b>Semantic Studio</b> is the Workspaces authoring environment where you then refine the YAML, chat with CoCo for help, review a diff and deploy. Deploy does not detect edits made by others, so it can overwrite them.</p>
+<p>Treat the draft as a first pass. Before production, check:</p>
+<ul>
+<li>Relationships match real keys and cardinality. A wrong join silently doubles numbers.</li>
+<li>Descriptions are accurate business language, not guesses from column names.</li>
+<li>Metrics match the official definitions. Dashboard imports can propose different metrics on each import.</li>
+<li>Unneeded columns are removed and auto-generated synonyms are pruned.</li>
+<li>The benchmark questions pass in the playground and in evaluations.</li>
+</ul>
+<h3>Performance and latency</h3>
+<ul>
+<li>Keep each view focused on one business domain. Start with 5 to 10 tables; Autopilot recommends fewer than 10 tables and at most 50 columns for a first view. These are guidelines, not hard limits.</li>
+<li>Keep a view under roughly 100,000 tokens. Larger views may be pruned, which adds latency and can lower quality.</li>
+<li>When you offer several views (the <code>semantic_models</code> array), Analyst spends a few extra seconds choosing one, and it never joins across views. Give each view a distinct description.</li>
+<li>Build the view on clean, modelled tables, not raw billion-row event tables. The SQL runs on your warehouse, so warehouse size and table design drive query time.</li>
+<li>Verified queries can also reduce latency for common questions.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Analyst filters on "Acme" but the data says "ACME Corp." means add a Cortex Search service to that dimension. Wrong fiscal-year math means SQL generation instructions. Questions that should be refused or clarified mean question categorization instructions. Wrong joins in an Autopilot draft mean review relationships before deploy. Slow answers across many views mean consolidate or sharpen view descriptions.</div>
+</div></section>
+
+<section class="band" id="auth-patterns"><div class="wrap">
+<h2>Integration patterns: authentication and data access</h2>
+<p>Every Cortex AI application must answer one question: <span class="hi">whose identity runs the query?</span> The answer decides which rows and columns users see, because Cortex Analyst, Search and Agents all enforce RBAC, row access policies and masking policies against the role that makes the call.</p>
+<h3>REST authentication options</h3>
+<p>The Cortex REST APIs (Analyst at <code>POST /api/v2/cortex/analyst/message</code>, plus <code>/feedback</code>; Agents through the agent run endpoint) accept a bearer token in the <code>Authorization</code> header. The optional <code>X-Snowflake-Authorization-Token-Type</code> header names the type. The docs disagree on what happens if you omit it: the SQL API authentication page says Snowflake infers the type from the token, while the Cortex Analyst REST reference says it defaults to OAuth. Sending the header explicitly avoids the question.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Method</th><th>Token type value</th><th>Identity</th><th>Choose it when</th></tr></thead><tbody>
+<tr><td>OAuth (Snowflake OAuth or an external IdP)</td><td><code>OAUTH</code></td><td>The end user</td><td>An external web app where each user should see only their own data. Policies apply per user.</td></tr>
+<tr><td>Key-pair JWT</td><td><code>KEYPAIR_JWT</code></td><td>A service user</td><td>Server-to-server jobs and back ends. The JWT is signed with the private key and lives at most one hour.</td></tr>
+<tr><td>Programmatic access token (PAT)</td><td><code>PROGRAMMATIC_ACCESS_TOKEN</code></td><td>The user the token belongs to</td><td>Scripts and tools that need a simple long-lived secret. Can be limited to a role.</td></tr>
+<tr><td>Workload identity federation</td><td><code>WORKLOAD_IDENTITY_FEDERATION</code></td><td>A service user tied to a cloud workload</td><td>Apps on AWS, Azure, GCP or an OIDC provider that should hold no Snowflake secret.</td></tr>
+</tbody></table></div>
+<h3>Choosing a pattern</h3>
+<div class="grid"><div>
+<h3>User identity (per-user access)</h3>
+<ul>
+<li>External app with OAuth: queries run as the signed-in user.</li>
+<li>Snowflake CoWork: every query runs with the user's own credentials, default role and warehouse.</li>
+<li>Streamlit in Snowflake with <b>restricted caller's rights</b> (container runtime only, not warehouse runtime; Streamlit 1.53.1 or later): <code>st.connection("snowflake-callers-rights")</code> runs as the viewer, using the viewer's <i>default</i> role, not the role selected in Snowsight.</li>
+</ul>
+</div><div>
+<h3>Shared identity (one role for all)</h3>
+<ul>
+<li>Service user with key-pair JWT or workload identity: all users see what the service role sees, so the app must filter.</li>
+<li>Streamlit in Snowflake default: <b>owner's rights</b>. The app runs with the owner role's privileges, not the viewer's. Inside the app, <code>_snowflake.send_snow_api_request</code> calls the Analyst endpoint with the app's session.</li>
+</ul>
+</div></div>
+<p>A common trap: a Streamlit-in-Snowflake app built on owner's rights shows every region's data to every viewer, even though the table has a row access policy keyed on the user's role. The policy evaluates against the owner role. The fix is a caller's rights connection, a policy keyed on <code>CURRENT_USER()</code> where appropriate, or an app that calls the API with the user's own OAuth token.</p>
+<div class="key"><b>Exam angles</b>"Each user must see only their own territory" means user-level identity: OAuth or CoWork, not a shared service user. "Nightly back-end job, no human" means key-pair JWT, a PAT or workload identity. "Avoid storing secrets in an app on AWS" means workload identity federation. Owner's rights Streamlit apps do not apply the viewer's role.</div>
+</div></section>
+
+<section class="band" id="multi-turn"><div class="wrap">
+<h2>Multi-turn chat conversations</h2>
+<p>A follow-up such as "now break that down by month" only makes sense with the earlier turns. How you supply that context depends on the API.</p>
+<h3>Cortex Analyst: stateless, you send the history</h3>
+<p>The Analyst API keeps no state between requests. For multi-turn chat you send the whole conversation in the <code>messages</code> array, oldest first. User turns have <code>role: "user"</code> with text. Earlier answers go back as <code>role: "analyst"</code> with their text and <code>sql</code> content.</p>
+<pre><code>{
+  "messages": [
+    {"role": "user", "content": [{"type": "text", "text": "Revenue by region in 2026?"}]},
+    {"role": "analyst", "content": [
+      {"type": "text", "text": "Here is revenue by region for 2026."},
+      {"type": "sql", "statement": "SELECT region, SUM(order_amount) ..."}]},
+    {"role": "user", "content": [{"type": "text", "text": "Only EMEA, by month"}]}
+  ],
+  "semantic_view": "SALES_DB.SEMANTIC.SALES_SV",
+  "stream": true
+}</code></pre>
+<ul>
+<li>The full history is reprocessed every time, so each turn costs more and gets slower as the chat grows.</li>
+<li>Analyst cannot see the <i>results</i> of earlier queries, only the questions and SQL. It answers only what SQL can answer.</li>
+<li>Long chats and sudden topic changes degrade follow-up accuracy. Offer a "new conversation" button and reset when intent shifts.</li>
+<li><code>stream: true</code> returns server-sent events (status, content deltas, warnings, metadata, done) so the UI can show progress.</li>
+<li>Send thumbs up or down with the returned <code>request_id</code> to the feedback endpoint. It appears in the semantic view's monitoring view and feeds suggestions.</li>
+<li>When Analyst cannot produce SQL, it returns <code>suggestions</code>: alternative questions it can answer.</li>
+</ul>
+<p>One doc inconsistency: the REST reference lists only <code>user</code> as a request role, while the Analyst overview's multi-turn example sends <code>analyst</code> turns. Follow the multi-turn example when building chat history.</p>
+<h3>Cortex Agents: server-side threads</h3>
+<p>Cortex Agents can store the conversation for you in a <b>thread</b>. Create a thread, then on the first run send its <code>thread_id</code> with <code>parent_message_id</code> set to 0 and one user message. On each later turn, send only the new user message with <code>parent_message_id</code> set to the ID of the last successful <i>assistant</i> message. If you send <code>thread_id</code>, you must send <code>parent_message_id</code> too. Long threads can be compacted into a summary. The Cortex Agent SDK's Conversations interface hides this bookkeeping. Agent design itself is covered in <i>Cortex Agents and agentic workflows</i>.</p>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Analyst API</th><th>Agents with threads</th></tr></thead><tbody>
+<tr><td>Who stores history</td><td>Your app</td><td>Snowflake</td></tr>
+<tr><td>What you send each turn</td><td>All previous turns</td><td>New message plus thread and parent IDs</td></tr>
+<tr><td>Growth problem</td><td>Cost and drift grow with length; reset</td><td>Compact long threads</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>"Follow-up questions ignore context" with the Analyst API means the app is not sending prior turns. "Costs climb as chats get long" means history is reprocessed; trim or reset. With threads, the parent ID must be the last assistant message, not the user message.</div>
+</div></section>
+
+<section class="band" id="cowork"><div class="wrap">
+<h2>Snowflake CoWork for business users</h2>
+<p><b>Snowflake CoWork</b> (formerly <b>Snowflake Intelligence</b>) is Snowflake's ready-made conversational app for business users, at <code>ai.snowflake.com</code> and on mobile. Users ask questions in plain language. Cortex Agents behind it use Cortex Analyst for structured data, Cortex Search for documents, and custom tools, then answer with text, charts, tables and maps. Exam questions may use either name, and SQL objects still use the old one (<code>SNOWFLAKE INTELLIGENCE</code>).</p>
+<p>Snowflake's 2026 launch blog calls CoWork a <span class="hi">"personal work agent"</span> for every knowledge worker; some third-party event recaps call it a "Personal Work Engine". Neither phrase is a documented feature name. The documentation describes the underlying parts individually, as below: agent routing, user memory, automations, skills and document generation.</p>
+<h3>The CoWork object and deployment</h3>
+<pre><code>-- One per account; Snowsight creates it automatically with this name
+CREATE SNOWFLAKE INTELLIGENCE SNOWFLAKE_INTELLIGENCE_OBJECT_DEFAULT;
+SHOW SNOWFLAKE INTELLIGENCES;
+ALTER SNOWFLAKE INTELLIGENCE SNOWFLAKE_INTELLIGENCE_OBJECT_DEFAULT
+  ADD AGENT sales_db.agents.sales_agent;
+GRANT USAGE ON SNOWFLAKE INTELLIGENCE SNOWFLAKE_INTELLIGENCE_OBJECT_DEFAULT TO ROLE PUBLIC;
+
+-- Lock a user to CoWork only (no other Snowflake interfaces)
+ALTER USER sales_rep1 SET ALLOWED_INTERFACES = (SNOWFLAKE_INTELLIGENCE);
+-- Send unauthenticated users to your identity provider
+ALTER ACCOUNT SET LOGIN_IDP_REDIRECT = (SNOWFLAKE_INTELLIGENCE = my_saml_integration);</code></pre>
+<ul>
+<li>If the object exists, an agent appears in CoWork only after it is added. If no object exists, users see every agent they have access to. The older <code>SNOWFLAKE_INTELLIGENCE.AGENTS</code> schema approach is deprecated.</li>
+<li>Privileges: CREATE SNOWFLAKE INTELLIGENCE on the account (ACCOUNTADMIN by default); USAGE on the object to view it; MODIFY to add or remove agents and change settings. (The same page also mentions ALTER for adding agents; treat MODIFY as the documented privilege and check the docs.)</li>
+<li>Users need USAGE on the agent and the privileges for its tools: SELECT on tables behind the semantic view, USAGE on the semantic view and Search service, READ on stages for citations, USAGE on procedures.</li>
+<li><code>SNOWFLAKE.CORTEX_AGENT_USER</code> grants the Agents API (and so CoWork and CoCo) without the other Cortex features. Use it after revoking <code>CORTEX_USER</code> from PUBLIC.</li>
+<li>Give every user a default role and warehouse: sessions start with them. All queries run with the user's credentials.</li>
+<li>Private connectivity needs the regionless PrivateLink URL. Admins brand the app (name, welcome message, colours, logos) in Snowsight.</li>
+</ul>
+<h3>Features to know</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Feature</th><th>How it works</th><th>Controls and gotchas</th></tr></thead><tbody>
+<tr><td>Artifacts</td><td><b>Chart artifacts</b> save a chart, table or map with its source SQL. <b>Thread artifacts</b> save a whole conversation as a snapshot.</td><td>Chart artifacts refresh when viewed more than 12 hours after your last view, re-running SQL with the <i>viewer's</i> credentials, so viewers can see different numbers. Thread artifacts never refresh and show what the sharer saw, even to people without data access. Admins can turn off "Sharing artifacts and chats". Maps are preview.</td></tr>
+<tr><td>Multi-agent routing (preview)</td><td>An <b>agent router</b> is a Cortex Agent with an <code>agent_router</code> tool attached to the CoWork object. It sends each question to the best specialist agent. Several routers become <b>profiles</b>.</td><td>One level deep, no nested routing. Routers control routing, not data access: users reach a specialist only if they already hold its grants. Specialist descriptions drive the choice. No "everyone except" rules.</td></tr>
+<tr><td>User Memory</td><td>Users ask CoWork to remember preferences; implicit learning is preview.</td><td><code>ENABLE_AGENT_MEMORY</code> (default TRUE) at account or user level, shared with CoCo. Account FALSE overrides user TRUE. Turning it off keeps stored memories but stops saving and using them. The memory docs cover only CoWork and CoCo.</td></tr>
+<tr><td>Automations</td><td>Re-run a question on an hourly, daily, weekly or monthly schedule and email the result.</td><td>At most hourly, scheduled only (no event triggers), email only and a verified email is needed. Runs use the user's own role and warehouse and standard task billing. Enabled through <code>EXECUTE AGENT TASK</code> granted to PUBLIC. History kept 60 days.</td></tr>
+<tr><td>Skills, Deep Research, documents, uploads</td><td>Reusable workflows invoked with <code>/</code>; multi-step research reports; PDF, Word, PowerPoint output (needs the code execution tool); file upload</td><td>Uploads: 50 MB per file, 5 per upload. Deep Research runs up to about 10 minutes; its web research has no access to your data.</td></tr>
+</tbody></table></div>
+<pre><code>-- Limit automations to one role
+REVOKE EXECUTE AGENT TASK ON ACCOUNT FROM ROLE PUBLIC;
+GRANT EXECUTE AGENT TASK ON ACCOUNT TO ROLE sales_managers;
+-- Turn off memory for the whole account
+ALTER ACCOUNT SET ENABLE_AGENT_MEMORY = FALSE;</code></pre>
+<p>Cost: CoWork consumes Cortex Agents usage plus warehouse compute. Admins can attach resource budgets to the CoWork object and set per-user AI credit quotas (see <i>Cost control and AI Observability</i>).</p>
+<div class="key"><b>Exam angles</b>"Agent exists but users cannot see it in CoWork" means it was not added to the CoWork object. "Business users must not reach Snowsight" means ALLOWED_INTERFACES. "Shared chart shows different totals to two managers" is expected: refresh uses the viewer's role. "A router should hide finance data from sales" is wrong thinking: grants on the specialist decide access. "Stop scheduled reports" means revoke EXECUTE AGENT TASK from PUBLIC.</div>
+</div></section>
+
+<section class="band" id="coco"><div class="wrap">
+<h2>Snowflake CoCo for developers</h2>
+<p><b>Snowflake CoCo</b> (formerly <b>Cortex Code</b>) is Snowflake's AI coding agent. Where CoWork serves business users asking questions, CoCo serves developers, data engineers and admins who build things: SQL, dbt projects, notebooks, pipelines, Streamlit apps, semantic views and agents. It runs SQL, shell and git commands, reads and edits files, and uses built-in Snowflake skills, all under the user's Snowflake identity and RBAC.</p>
+<h3>Surfaces and when to use each</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Surface</th><th>What it is</th><th>Best fit</th></tr></thead><tbody>
+<tr><td>CoCo in Snowsight</td><td>Built into the web UI: Workspaces, notebooks, admin pages, Semantic Studio. Shows changes as diffs.</td><td>Browser-only users, account admin questions, editing notebooks and semantic views in Snowflake, no local install</td></tr>
+<tr><td>CoCo CLI (<code>cortex</code>)</td><td>An agent in your local shell. Reads and writes local repos, runs SQL, bash and git. Supports AGENTS.md, skills, subagents, hooks, MCP servers and plugins.</td><td>Local repositories (dbt, Streamlit, Python), terminal workflows, scripting, CI. The base that the editor integrations and SDK run on.</td></tr>
+<tr><td>CoCo Desktop</td><td>Standalone app for macOS and Windows with agent and editor modes, local files, MCP, plugins, local and cloud scheduled tasks</td><td>Developers who want a dedicated AI IDE rather than a terminal</td></tr>
+<tr><td>VS Code</td><td>CoCo chat in the Snowflake extension for VS Code, opened from the Activity Bar</td><td>VS Code users. Docs say use this rather than ACP in VS Code.</td></tr>
+<tr><td>JetBrains, Zed, Neovim</td><td>Through the Agent Client Protocol (ACP): the editor runs CoCo CLI as a local agent backend</td><td>Developers who live in those IDEs. "CoCo inside JetBrains" means the CLI over ACP.</td></tr>
+<tr><td>Claude Code plugin</td><td><code>snowflake-cortex-code</code> plugin; detects Snowflake prompts in a Claude Code session and routes them to CoCo. Needs the CLI and a Snowflake connection.</td><td>Teams already using Claude Code who sometimes need Snowflake work</td></tr>
+<tr><td>Cortex Agent SDK (preview)</td><td>Python and TypeScript SDK that reuses CoCo's tools and agent loop; needs the CLI installed. Replaces the older Cortex Code Agent SDK.</td><td>Building your own app or copilot on CoCo's agent</td></tr>
+<tr><td>Excel and Google Sheets (preview)</td><td>Chat pane on live Snowflake data</td><td>Spreadsheet users; queries run as the user's role</td></tr>
+</tbody></table></div>
+<h3>Access, models and cost</h3>
+<ul>
+<li>Access requires <code>SNOWFLAKE.CORTEX_USER</code> or the least-privilege <code>SNOWFLAKE.CORTEX_AGENT_USER</code>. In Snowsight, until behaviour change bundle BCR-2445 reaches your account, the role also needs <code>SNOWFLAKE.COPILOT_USER</code>; after it, COPILOT_USER has no effect on CoCo. Admins (ACCOUNTADMIN) enable and manage CoCo on the CoCo Admin page (AI &amp; ML, CoCo Admin), choosing "CoCo &amp; Cortex Agents only" (grants CORTEX_AGENT_USER, recommended) or "All Cortex AI features" (CORTEX_USER).</li>
+<li>Local surfaces authenticate with your normal Snowflake methods through <code>~/.snowflake/connections.toml</code>, shared by CLI, Desktop, the Claude Code plugin and the SDK.</li>
+<li>Snowsight and Desktop need cross-region inference when models are not hosted in your region. Cross-region inference does not override model access controls.</li>
+<li>Models: "Auto Efficient" routes each step to a model and adds a small routing fee; picking a specific model avoids it. Billing is by tokens, plus warehouse compute for any SQL. The routing fee is 0.10 AI Credits per million tokens. Usage appears in <code>SNOWFLAKE_COCO_USAGE_HISTORY</code> (all surfaces, with an INTERFACE column; GA August 2026) and in per-surface views <code>CORTEX_CODE_CLI_USAGE_HISTORY</code>, <code>CORTEX_CODE_DESKTOP_USAGE_HISTORY</code> and <code>CORTEX_CODE_SNOWSIGHT_USAGE_HISTORY</code>, all in ACCOUNT_USAGE.</li>
+<li>Safety: RBAC, OS-level sandboxing on local surfaces, and a tiered approval system for risky actions.</li>
+</ul>
+<h3>CoCo automations</h3>
+<p>CoCo automations turn a saved prompt into an unattended run on a schedule. They are created in the CLI (<code>cortex automation create</code>), Snowsight, or the Cloud tab of Desktop, and are the same object everywhere: an <code>AGENT TASK</code> in the user's personal database. Each run happens in a Snowflake-managed sandbox, so it works with your laptop closed and needs no warehouse for the sandbox itself, but it cannot see local files or locally configured MCP servers. Runs execute as the owning user with their <i>default</i> role and default secondary roles, not the role active at creation. Minimum frequency is hourly, there are no event triggers, interactive approval prompts are disabled, and history is kept two months. They need <code>EXECUTE AGENT TASK</code> (PUBLIC by default) and are billed as task usage plus tokens. Desktop's local scheduled tasks are separate and run only while the app is open. CoCo automations are generally available in commercial regions on AWS, Azure and Google Cloud (not in government, FedRAMP, DoD, VPS or China deployments).</p>
+<div class="key"><b>Exam angles</b>JetBrains means CoCo CLI over ACP. Editing a local dbt repo means CLI or Desktop, not Snowsight. A job that must run with the laptop off means a cloud automation, not a Desktop local task. An automation failing after a role change: runs use the user's default role. CoCo is for builders; CoWork is for business users asking questions.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A sales app calls Cortex Analyst. Users ask about "Acme" but the customer table stores "ACME Corporation Ltd" among 40,000 names, and results come back empty. What is the best fix?</summary><p>Attach a Cortex Search service to the customer name dimension. High-cardinality text columns need search-based literal matching so Analyst can map the user's words to stored values. Sample values suit only low-cardinality columns.</p></details>
+<details><summary>An Autopilot-generated semantic view doubles revenue when grouped by customer segment. What should you check first?</summary><p>The relationships and keys. A wrong join or wrong cardinality between orders and customers fans out rows and inflates sums. Auto-generated relationships must be reviewed before production.</p></details>
+<details><summary>Your company's fiscal year starts on 1 February, and Analyst keeps using calendar quarters. Where do you fix it?</summary><p>In SQL generation custom instructions (<code>AI_SQL_GENERATION</code> or <code>module_custom_instructions.sql_generation</code>). These rules apply to all SQL Analyst writes. Question categorization instructions only control rejecting or clarifying questions.</p></details>
+<details><summary>A Streamlit in Snowflake app uses the default connection to call Cortex Analyst. A row access policy limits data by role, yet every viewer sees all regions. Why?</summary><p>Default Streamlit in Snowflake apps run with owner's rights, so queries use the owner role, not the viewer's. Use a restricted caller's rights connection (container runtime) or call the API with each user's OAuth token.</p></details>
+<details><summary>A follow-up question in your custom chat UI ("and by month?") loses context. The app sends only the latest user message to the Analyst API. What is wrong?</summary><p>The Analyst API is stateless. The app must send the full conversation in the <code>messages</code> array, including earlier analyst responses with their SQL. Alternatively, move to Cortex Agents threads, where Snowflake stores history.</p></details>
+<details><summary>An admin built a new agent, but business users cannot find it in CoWork even though they have USAGE on it. What step is missing?</summary><p>The agent must be added to the CoWork object with <code>ALTER SNOWFLAKE INTELLIGENCE ... ADD AGENT</code>. When the object exists, only agents added to it appear in CoWork.</p></details>
+<details><summary>Two managers open the same shared chart artifact in CoWork and see different totals. Is this a bug?</summary><p>No. Chart artifacts re-run their SQL with the viewer's credentials when refreshed, so row access and masking policies give each viewer their own result. A thread artifact, by contrast, shows a frozen snapshot.</p></details>
+<details><summary>Security wants an agent router so sales staff cannot reach the finance specialist agent. Will the router enforce that?</summary><p>No. A router controls routing, not data access. Users can reach a specialist only if their roles already hold privileges on it, so restrict USAGE on the finance agent and its data instead.</p></details>
+<details><summary>A developer wants CoCo as their agent inside IntelliJ IDEA. Which surface?</summary><p>CoCo CLI, which JetBrains IDEs run as a local agent through the Agent Client Protocol (ACP). The VS Code extension is only for VS Code, and Snowsight cannot edit local files.</p></details>
+<details><summary>A CoCo automation that ran fine for weeks fails after an admin changes the user's default role. Why?</summary><p>CoCo automations run as the owning user with their default role and default secondary roles, not the role used at creation. If the new default role cannot reach the objects, runs fail.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst">Cortex Analyst</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst/rest-api">Cortex Analyst REST API</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/sql">Using SQL commands to create and manage semantic views</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-semantic-view">CREATE SEMANTIC VIEW</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/semantic-view-yaml-spec">YAML specification for semantic views</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-repository">Cortex Analyst Verified Query Repository</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/snowflake-cortex/cortex-analyst/analyst-optimization">Optimize an existing semantic view or model with verified queries</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/custom-instructions">Custom instructions in Cortex Analyst</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/best-practices-modeling">Best practices for modeling semantic views</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/views-semantic/autopilot">Semantic View Autopilot</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/semantic-studio">Semantic Studio</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/sql-api/authenticating">Authenticating to the server (Snowflake REST APIs)</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/streamlit/features/restricted-callers-rights">Restricted caller's rights and Streamlit in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/streamlit/owners-rights">Understanding owner's rights and Streamlit in Snowflake apps</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-threads">Use threads with the Cortex Agent REST API</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork">Overview of Snowflake CoWork</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/snowflake-cortex/snowflake-cowork/deploy-agents">User access and settings for agents</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/snowflake-cortex/snowflake-cowork/artifacts">Chart and Thread artifacts in Snowflake CoWork</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/snowflake-cortex/snowflake-cowork/automations">Automations in Snowflake CoWork</a></li>
+<li><a href="https://docs.snowflake.com/en/LIMITEDACCESS/snowflake-cortex/about-cowork-profiles">About multi-agent orchestration in Snowflake CoWork</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/cortex-code/cortex-code">Overview of Snowflake CoCo</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/cortex-code/cortex-code-in-your-editor">Cortex Code in your code editor</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code-claude-code">Cortex Code in Claude Code</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cortex-code-agent-sdk/cortex-code-agent-sdk">Cortex Code Agent SDK</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/cortex-code/cortex-code-automations">CoCo automations in CLI and Snowsight</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code-admin">Enable and manage Cortex Code for your account</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cortex-code/cortex-code-snowsight">CoCo in Snowsight (access control)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/snowflake_coco_usage_history">SNOWFLAKE_COCO_USAGE_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/cortex_code_cli_usage_history">CORTEX_CODE_CLI_USAGE_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/querying">Querying semantic views</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/views-semantic/callers-rights">Caller's-rights semantic views</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-suggestions">Suggestions for semantic models and views</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst-evaluations">Cortex Analyst evaluations</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-run">Cortex Agents Run API</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/snowflake-cortex/snowflake-cowork/user-memory">User memory in Snowflake CoWork</a></li>
+<li><a href="https://www.snowflake.com/en/blog/snowflake-cowork-personal-work-agent/">Snowflake blog: Snowflake CoWork, the personal work agent (announcement, not documentation)</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-gen-ai/search-rag-documents/">← 3. Cortex Search, RAG and document processing</a></div><div><a class="back" href="/certifications/snowflake/snowpro-gen-ai/agents/">5. Cortex Agents and agentic workflows →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

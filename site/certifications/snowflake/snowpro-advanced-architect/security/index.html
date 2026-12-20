@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encryption, network and authentication · Architect study guide</title>
+<meta name="description" content="Encryption and Tri-Secret Secure, network policies and rules, private connectivity, exfiltration controls, provisioning, and every authentication method from SSO to Workload Identity Federation and PATs.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-architect/security/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-architect/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Architect study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 3 of 11 · Domain 1 · 27%</p>
+<h1>Encryption, network and authentication</h1>
+<p class="lede">Encryption and Tri-Secret Secure, network policies and rules, private connectivity, exfiltration controls, provisioning, and every authentication method from SSO to Workload Identity Federation and PATs.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#encryption">Encryption, key management and Tri-Secret Secure</a><a href="#network-policies">Network rules and network policies</a><a href="#private-connectivity">Private connectivity</a><a href="#egress-exfiltration">External access and data exfiltration controls</a><a href="#provisioning">User, role and grant provisioning</a><a href="#human-auth">Security integrations, authentication policies, SSO and MFA</a><a href="#programmatic-auth">Programmatic authentication: key pair, WIF and PATs</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="encryption"><div class="wrap">
+<h2>Encryption, key management and Tri-Secret Secure</h2>
+<p>Every byte of customer data in Snowflake is encrypted at rest and in transit, in every edition, with nothing to configure. The architect's job is not to turn encryption on. It is to decide whether the default Snowflake-managed keys are enough, or whether a compliance rule demands that the customer hold a key too. That second option is Tri-Secret Secure.</p>
+
+<h3>The key hierarchy</h3>
+<p>Snowflake uses AES encryption with a hierarchical key model. Each parent key encrypts ("wraps") the keys below it. There are four levels:</p>
+<div class="flow"><div><b>Root key</b><span>Held in a cloud HSM</span></div><i>→</i><div class="o"><b>Account master key</b><span>One per account</span></div><i>→</i><div><b>Table master key</b><span>One per table</span></div><i>→</i><div class="o"><b>File key</b><span>One per file, encrypts the data</span></div></div>
+<p>Because every account has its own account master key, the hierarchy gives a second layer of tenant isolation on top of access control. Each key protects a small amount of data for a limited time.</p>
+<ul>
+<li><b>Key rotation.</b> Snowflake rotates keys automatically once they are older than 30 days. The old key is "retired": it can still decrypt the data it protected, but new data uses the new active key.</li>
+<li><b>Periodic rekeying</b> (Enterprise Edition or higher). Rotation retires keys; rekeying destroys them. When <code>PERIODIC_DATA_REKEYING = TRUE</code>, any retired table key older than one year is replaced and the data it protected is re-encrypted with a new key. It runs online in the background with no downtime. Only ACCOUNTADMIN can set it.</li>
+<li><b>Cost of rekeying.</b> Rekeyed files are charged an extra 7 days of Fail-safe storage, because both the old and the new copies sit in Fail-safe for that period. Time Travel and Fail-safe retention periods do not change.</li>
+<li><b>Client-side encryption.</b> For external stages you can encrypt files yourself before upload; for internal stages <code>CLIENT_ENCRYPTION_KEY_SIZE</code> (128 by default, or 256) sets the AES key size used by <code>SNOWFLAKE_FULL</code> encryption.</li>
+</ul>
+<pre><code>USE ROLE ACCOUNTADMIN;
+ALTER ACCOUNT SET PERIODIC_DATA_REKEYING = TRUE;   -- Enterprise+ only</code></pre>
+
+<h3>Tri-Secret Secure (TSS)</h3>
+<p>Tri-Secret Secure combines a Snowflake-maintained key with a <span class="hi">customer-managed key (CMK)</span> that you create in the key service of the cloud that hosts your account: AWS KMS, Azure Key Vault or Google Cloud KMS. The two keys form a <b>composite master key</b> that acts as the account master key. It wraps table master keys; it never encrypts raw data. The "three secrets" are the Snowflake key, your CMK and the user's own login credentials.</p>
+<p>The point of TSS is control. If you revoke Snowflake's access to the CMK, Snowflake can no longer decrypt your data. That is the feature, and also the risk: a lost or deleted CMK means lost data. TSS requires <b>Business Critical Edition or higher</b>.</p>
+
+<h3>Self-service activation</h3>
+<p>Older documentation describes a flow where you register the CMK and then open a support case to activate TSS. The current self-service flow lets an account administrator do the whole job with system functions:</p>
+<ul>
+<li><b>Step 1.</b> Create the CMK in your cloud KMS.</li>
+<li><b>Step 2.</b> <code>SYSTEM$REGISTER_CMK_INFO</code> registers the key. Snowflake emails account administrators who have verified email addresses. You must wait <b>72 hours</b> before activation; earlier attempts fail with an error. The wait gives other admins a chance to notice an unexpected change.</li>
+<li><b>Step 3.</b> <code>SYSTEM$GET_CMK_INFO</code> shows registration and activation status.</li>
+<li><b>Step 4.</b> <code>SYSTEM$GET_CMK_CONFIG</code> generates the key policy (or Azure consent details; pass your <code>tenant_id</code> on Azure) that lets Snowflake use the key.</li>
+<li><b>Step 5.</b> Apply that policy in your cloud provider.</li>
+<li><b>Step 6.</b> <code>SYSTEM$VERIFY_CMK_INFO</code> tests connectivity between Snowflake and the CMK.</li>
+<li><b>Step 7.</b> <code>SYSTEM$ACTIVATE_CMK_INFO</code> starts rekeying under the composite key. It usually finishes within an hour but may take up to 24 hours. The account stays usable throughout.</li>
+</ul>
+<pre><code>SELECT SYSTEM$REGISTER_CMK_INFO( ... );   -- arguments differ per cloud
+SELECT SYSTEM$GET_CMK_CONFIG( ... );
+SELECT SYSTEM$VERIFY_CMK_INFO();
+-- 72 hours later
+SELECT SYSTEM$ACTIVATE_CMK_INFO();
+SELECT SYSTEM$GET_CMK_INFO();             -- '...is being activated...' then '...is activated...'</code></pre>
+<ul>
+<li><b>Changing the CMK.</b> Repeat the same steps with the new key. Status shows "is being rekeyed". Snowflake keeps using the old CMK until rekeying completes, so do not remove access to the old key until the completion email arrives.</li>
+<li><b>Cloud auto-rotation.</b> If your KMS rotates key versions automatically, call <code>SYSTEM$ACTIVATE_CMK_INFO('REKEY_SAME_CMK')</code> to rekey with the newest version.</li>
+<li><b>One CMK at a time.</b> Use <code>SYSTEM$DEREGISTER_CMK_INFO</code> if a different key is already registered. <code>SYSTEM$DEACTIVATE_CMK_INFO</code> turns TSS off.</li>
+<li><b>Private connectivity to the KMS.</b> <code>SYSTEM$PROVISION_PRIVATELINK_ENDPOINT_TSS</code> creates a private endpoint so Snowflake reaches your key vault without the public internet. On Azure, deleting the private endpoint of an active CMK makes the account unusable.</li>
+<li><b>Compatibility.</b> Hybrid tables in a TSS account need Dedicated Storage Mode. TSS also extends to Snowflake-managed storage for Iceberg tables and to secure share area accounts used by Cross-Cloud Auto-Fulfillment (for those, ask Snowflake Support to enable TSS; it is enabled separately per secure share area). AWS external key stores are supported (Snowflake tests Thales products).</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Customer must be able to revoke Snowflake's ability to read the data" means Tri-Secret Secure on Business Critical. "Re-encrypt data older than a year" means periodic rekeying on Enterprise. Encryption itself is never something you enable. Expect a 72-hour wait question and the trap that revoking the CMK makes data unreadable, including for Snowflake Support.</div>
+</div></section>
+
+<section class="band" id="network-policies"><div class="wrap">
+<h2>Network rules and network policies</h2>
+<p>A <span class="hi">network policy</span> controls <b>inbound</b> traffic to the Snowflake service (and optionally to internal stages). It does nothing for outbound traffic; that is external network access, covered later in this chapter.</p>
+
+<h3>Network rules: what, not whether</h3>
+<p>A <b>network rule</b> is a schema-level object that groups identifiers of one type. A rule never says "allow" or "block". The feature that uses it decides that. Rules replicate with the database that contains them, which makes it easy to keep policies consistent across accounts.</p>
+<div class="tw"><table class="stack"><thead><tr><th>TYPE</th><th>Identifies</th><th>Typical MODE</th></tr></thead><tbody>
+<tr><td><code>IPV4</code> / <code>IPV6</code></td><td>Addresses or CIDR ranges (IPv6 on AWS only)</td><td>INGRESS</td></tr>
+<tr><td><code>AWSVPCEID</code></td><td>AWS VPC endpoint IDs (not VPC IDs)</td><td>INGRESS, INTERNAL_STAGE</td></tr>
+<tr><td><code>AZURELINKID</code></td><td>Azure private endpoint LinkIDs</td><td>INGRESS</td></tr>
+<tr><td><code>GCPPSCID</code></td><td>Google Private Service Connect connection IDs</td><td>INGRESS</td></tr>
+<tr><td><code>COMPUTE_POOL</code></td><td>Snowpark Container Services compute pools</td><td>INGRESS</td></tr>
+<tr><td><code>HOST_PORT</code> / <code>PRIVATE_HOST_PORT</code></td><td>Domains with optional port (default 443)</td><td>EGRESS</td></tr>
+</tbody></table></div>
+<p>MODE says where the rule applies: <code>INGRESS</code> (the service, and AWS internal stages if enforcement is on), <code>INTERNAL_STAGE</code> (AWS internal stage only, needs AWSVPCEID), <code>SNOWFLAKE_MANAGED_STORAGE_VOLUME</code> (AWSVPCEID only, needs <code>ENFORCE_NETWORK_RULES_FOR_SNOWFLAKE_MANAGED_STORAGE_VOLUME</code>), <code>EGRESS</code> (outbound, used by external access integrations) and <code>DATA_CONNECTIVITY_PROXY_EGRESS</code> (outbound through the Data Connectivity Proxy). You can change a rule's values and comment, but not its type, mode, name or schema.</p>
+<p>Snowflake also maintains built-in rules in <code>SNOWFLAKE.NETWORK_SECURITY</code> for partner services such as Okta, Tableau, Power BI, dbt and GitHub Actions. Snowflake updates their IP ranges when the partner changes them. Using them needs the <code>SNOWFLAKE.NETWORK_SECURITY_ADMIN</code> application role.</p>
+
+<h3>Network policies</h3>
+<p>A policy has an <code>ALLOWED_NETWORK_RULE_LIST</code> and a <code>BLOCKED_NETWORK_RULE_LIST</code>. The legacy <code>ALLOWED_IP_LIST</code> / <code>BLOCKED_IP_LIST</code> still work, but new designs should use rules and should not mix the two.</p>
+<pre><code>CREATE NETWORK RULE sec.net.corp_vpn   TYPE = IPV4 MODE = INGRESS VALUE_LIST = ('203.0.113.0/24');
+CREATE NETWORK RULE sec.net.bad_host   TYPE = IPV4 MODE = INGRESS VALUE_LIST = ('203.0.113.99');
+CREATE NETWORK POLICY corp_only
+  ALLOWED_NETWORK_RULE_LIST = ('sec.net.corp_vpn')
+  BLOCKED_NETWORK_RULE_LIST = ('sec.net.bad_host');
+
+ALTER ACCOUNT SET NETWORK_POLICY = corp_only;     -- account level
+ALTER USER etl_svc SET NETWORK_POLICY = etl_only; -- user level overrides account
+SELECT CURRENT_IP_ADDRESS();                      -- check before you activate</code></pre>
+<h3>Evaluation rules to memorize</h3>
+<ul>
+<li>Allowing identifiers of a type implicitly blocks every other identifier of that type.</li>
+<li>If the same address is in both lists, <b>block wins</b>.</li>
+<li>Private endpoint rules (AWSVPCEID, AZURELINKID) take precedence over IP rules for private traffic, and have no effect on public traffic. To allow only one VPC endpoint, allow the VPCE rule <i>and</i> block <code>0.0.0.0/0</code>.</li>
+<li>Precedence: a policy on a <b>security integration</b> beats a <b>user</b> policy, which beats the <b>account</b> policy. Only one policy is applied, the most specific.</li>
+<li>Lockout protection: activation fails if your own current IP or endpoint would be blocked. An empty policy allows no IPv4 addresses. Only Snowflake Support can set <code>MINS_TO_BYPASS_NETWORK_POLICY</code>.</li>
+<li>Internal stages on AWS are only protected after <code>ENFORCE_NETWORK_RULES_FOR_INTERNAL_STAGES = TRUE</code>. After that, legacy IP lists are ignored for stage access, so recreate them as IPV4 rules or drivers can get 403 errors on result downloads. Azure internal stages cannot be restricted by network rules; use Azure Private Link instead. A policy attached only to a security integration does not protect stages.</li>
+<li>Identifier limits: on Standard and Enterprise, 10 IPv4 ranges per rule and 7 VPCE IDs per policy; on Business Critical and higher, about 250 IPv4 ranges and about 200 VPCE IDs per policy, and up to 50 policies (Support can raise the policy cap).</li>
+</ul>
+<h3>Privileges</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Action</th><th>Needs</th></tr></thead><tbody>
+<tr><td>Create a network rule</td><td><code>CREATE NETWORK RULE</code> on the schema (ACCOUNTADMIN, SECURITYADMIN and schema owner have it)</td></tr>
+<tr><td>Create a network policy</td><td>Global <code>CREATE NETWORK POLICY</code>, or SECURITYADMIN and above</td></tr>
+<tr><td>Activate on the account</td><td>Global <code>ATTACH POLICY</code>, or SECURITYADMIN and above</td></tr>
+<tr><td>Activate on a user</td><td>OWNERSHIP on the user plus USAGE on the policy</td></tr>
+<tr><td>Alter or drop a rule</td><td>OWNERSHIP on the rule</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>Network policies are inbound only. Know the three-level precedence (integration, user, account), that block beats allow, that VPCE-only access needs an explicit block of all public IPs, and that internal stage protection is an opt-in parameter on AWS. A common design: an account policy for people, a stricter user policy for each service user, and a policy on the SCIM integration that admits the IdP's IPs.</div>
+</div></section>
+
+<section class="band" id="private-connectivity"><div class="wrap">
+<h2>Private connectivity</h2>
+<p>Private connectivity keeps traffic between your network and Snowflake on the cloud provider's backbone instead of the public internet. It requires <b>Business Critical Edition or higher</b> and adds charges. There are two directions.</p>
+<div class="grid"><div>
+<h3>Inbound (to Snowflake)</h3>
+<ul>
+<li>AWS PrivateLink, Azure Private Link, Google Cloud Private Service Connect.</li>
+<li>On AWS: as ACCOUNTADMIN call <code>SYSTEM$AUTHORIZE_PRIVATELINK</code> with your AWS account ID and a federated token, then <code>SYSTEM$GET_PRIVATELINK_CONFIG</code> for the endpoint service and the host names. Verify with <code>SYSTEM$GET_PRIVATELINK</code>; undo with <code>SYSTEM$REVOKE_PRIVATELINK</code>.</li>
+<li>You create the VPC endpoint (in at least two availability zones) and DNS CNAMEs for the <code>.privatelink.snowflakecomputing.com</code> host names, including the OCSP cache host.</li>
+<li>Internal stages use a separate path: an S3 interface or gateway endpoint on AWS, or a stage private endpoint on Azure.</li>
+</ul>
+</div><div>
+<h3>Outbound (from Snowflake)</h3>
+<ul>
+<li>Lets Snowflake reach cloud services privately for external access integrations, external functions, external stages and tables, external volumes, catalog integrations, Iceberg REST catalogs and Snowpipe.</li>
+<li>Self-service: provision an endpoint (<code>SYSTEM$PROVISION_PRIVATELINK_ENDPOINT</code>), authorize it on the cloud side, then use its URL in the feature's configuration.</li>
+<li>Billed per endpoint and per GB processed (service types <code>OUTBOUND_PRIVATELINK_ENDPOINT</code> and <code>OUTBOUND_PRIVATELINK_DATA_PROCESSED</code>).</li>
+<li>Default limit of five endpoints per account, one per cloud service; deprovisioned endpoints count for seven days.</li>
+</ul>
+</div></div>
+<h3>Private connectivity does not block public access</h3>
+<p>This is the most tested point. Turning on PrivateLink adds a private path; the public endpoint still works. You have two ways to close it:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Approach</th><th>How</th><th>Granularity</th></tr></thead><tbody>
+<tr><td>Network policy</td><td>Allow VPCE / LinkID rules, block <code>0.0.0.0/0</code></td><td>Per account, user or integration; can allow some public IPs (for example a SaaS tool)</td></tr>
+<tr><td>PrivateLink-only enforcement</td><td><code>SELECT SYSTEM$ENFORCE_PRIVATELINK_ACCESS_ONLY();</code> as ACCOUNTADMIN</td><td>All or nothing for all service endpoints in the account</td></tr>
+</tbody></table></div>
+<p>After enforcement, public requests get a generic "account not found" page that does not reveal whether the account exists. Public access to internal stage buckets is <b>not</b> affected. Any SaaS tool without private connectivity stops working, and SCIM provisioning from an IdP that calls over the internet will fail. <code>SYSTEM$DISABLE_PRIVATELINK_ACCESS_ONLY</code> reverses it; to stop admins from reversing it, ask Snowflake Support to restrict the function. Blocking private endpoints with network rules is not yet supported on Google Cloud.</p>
+<h3>Reaching private sources and allowlisting Snowflake</h3>
+<ul>
+<li><b>Data Connectivity Proxy (DCP)</b> reaches sources that no cloud private endpoint can, such as on-premises databases. An agent in your network opens one outbound connection on port 443 and Snowflake tunnels requests through it, so no inbound firewall port is needed. It is available on Standard, Enterprise and Business Critical.</li>
+<li><b>Stable egress IPs</b>: <code>SYSTEM$GET_SNOWFLAKE_EGRESS_IP_RANGES</code> returns CIDR ranges that you can allowlist on your own firewall for external access, Git integration and similar features (AWS Commercial and Azure).</li>
+</ul>
+<div class="key"><b>Exam angles</b>"No traffic over the public internet" means Business Critical plus private connectivity <i>and</i> a public block (network policy or PrivateLink-only enforcement). If SCIM or a SaaS BI tool must still connect publicly, choose a network policy, not enforcement. Remember internal stages need their own private path.</div>
+</div></section>
+
+<section class="band" id="egress-exfiltration"><div class="wrap">
+<h2>External access and data exfiltration controls</h2>
+<p>Data exfiltration means data leaving the account to a place the company does not control: an attacker's bucket, a personal stage, an arbitrary web API, or a consumer account. Snowflake gives you controls at each exit.</p>
+
+<h3>External network access</h3>
+<p>By default UDFs and stored procedures cannot reach the internet. An <span class="hi">external access integration (EAI)</span> opens specific doors:</p>
+<div class="flow"><div><b>1</b><span>EGRESS network rule lists hosts</span></div><i>→</i><div class="o"><b>2</b><span>Secret holds credentials</span></div><i>→</i><div><b>3</b><span>EAI ties rules and secrets</span></div><i>→</i><div class="o"><b>4</b><span>UDF or procedure references the EAI</span></div></div>
+<pre><code>CREATE NETWORK RULE sec.net.crm_api MODE = EGRESS TYPE = HOST_PORT
+  VALUE_LIST = ('api.crm.example.com');
+CREATE SECRET sec.net.crm_key TYPE = GENERIC_STRING SECRET_STRING = '...';
+CREATE EXTERNAL ACCESS INTEGRATION crm_eai
+  ALLOWED_NETWORK_RULES = (sec.net.crm_api)
+  ALLOWED_AUTHENTICATION_SECRETS = (sec.net.crm_key)
+  ENABLED = TRUE;
+
+CREATE FUNCTION enrich(id STRING) RETURNS VARIANT LANGUAGE PYTHON
+  RUNTIME_VERSION = '3.11' HANDLER = 'run'
+  EXTERNAL_ACCESS_INTEGRATIONS = (crm_eai)
+  SECRETS = ('cred' = sec.net.crm_key)
+  AS '...';</code></pre>
+<ul>
+<li>Creating the EAI needs <code>CREATE INTEGRATION</code> on the account, USAGE on the secrets, and ownership of the network rules in the role hierarchy. Using it in a function needs USAGE on the EAI and READ on the secret.</li>
+<li>An EGRESS rule allows any path and method on the listed hosts, so list exact hosts, not wildcards.</li>
+<li>Use <code>TYPE = PRIVATE_HOST_PORT</code> (which must use <code>MODE = EGRESS</code>) with outbound private connectivity. To route through DCP, use <code>TYPE = HOST_PORT</code> with <code>MODE = DATA_CONNECTIVITY_PROXY_EGRESS</code>; ordinary EGRESS rules are not applied to DCP.</li>
+<li>Snowpark Container Services services use EAIs the same way for outbound calls.</li>
+</ul>
+
+<h3>Stage and unload controls</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter</th><th>Level</th><th>Effect when TRUE</th></tr></thead><tbody>
+<tr><td><code>REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION</code></td><td>Account</td><td>New external stages must use a storage integration, not embedded keys or tokens</td></tr>
+<tr><td><code>REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_OPERATION</code></td><td>Account</td><td>Loads and unloads must go through a named external stage that uses a storage integration</td></tr>
+<tr><td><code>PREVENT_UNLOAD_TO_INLINE_URL</code></td><td>Account or user (only ACCOUNTADMIN sets it)</td><td>Blocks <code>COPY INTO 's3://...' CREDENTIALS=(...)</code>; unloads must target a stage</td></tr>
+<tr><td><code>PREVENT_UNLOAD_TO_INTERNAL_STAGES</code></td><td>Account or user</td><td>Blocks unloading to any internal stage, including user and table stages, so data cannot be pulled out with GET</td></tr>
+</tbody></table></div>
+<p>These work together with the storage integration's <code>STORAGE_ALLOWED_LOCATIONS</code> list (see the chapter "Access control and data governance"). With all of them on, the only place data can be unloaded to is a bucket that an administrator approved in an integration.</p>
+<h3>Other exits to think about</h3>
+<ul>
+<li><b>Sharing.</b> Limit who holds CREATE SHARE and listing privileges. A Business Critical provider cannot share to a lower-edition consumer unless <code>SHARE_RESTRICTIONS</code> is turned off on the share. See the chapter "Data sharing and the Marketplace".</li>
+<li><b>Replication.</b> Replication and failover need ORGADMIN-enabled accounts, so unexpected targets are visible.</li>
+<li><b>Query results.</b> Masking and row access policies limit what can leave in the first place.</li>
+<li><b>Monitoring.</b> <code>ACCOUNT_USAGE.QUERY_HISTORY</code> and <code>ACCESS_HISTORY</code> show large unloads and who read sensitive columns. Trust Center scanners flag risky settings.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Stop users unloading to a bucket they name in the SQL" is <code>PREVENT_UNLOAD_TO_INLINE_URL</code>. "Stop users creating stages with their own keys" is <code>REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION</code>. "A UDF must call only one API" is an EAI with a narrow EGRESS rule. Network policies are the wrong answer for any outbound question.</div>
+</div></section>
+
+<section class="band" id="provisioning"><div class="wrap">
+<h2>User, role and grant provisioning</h2>
+<p>At scale, users and roles should come from the company's identity provider (IdP), not from hand-written CREATE USER statements. Snowflake supports <b>SCIM 2.0</b> (System for Cross-domain Identity Management), a REST standard that lets an IdP create, update and disable users and groups in Snowflake.</p>
+<h3>How SCIM maps to Snowflake</h3>
+<ul>
+<li>IdP users become Snowflake users. Deactivating the user in the IdP sets <code>DISABLED = TRUE</code> in Snowflake.</li>
+<li>IdP groups become Snowflake roles (same name), and group membership becomes role grants to users.</li>
+<li>Privileges on objects are <b>not</b> provisioned by SCIM. You still grant privileges to roles with SQL, Terraform or another tool, usually by granting SCIM-created functional roles to access roles you manage in Snowflake.</li>
+<li>Supported clients: Okta (<code>SCIM_CLIENT = 'OKTA'</code>), Microsoft Entra ID (<code>'AZURE'</code>) and custom (<code>'GENERIC'</code>).</li>
+</ul>
+<pre><code>USE ROLE ACCOUNTADMIN;
+CREATE ROLE IF NOT EXISTS okta_provisioner;
+GRANT CREATE USER ON ACCOUNT TO ROLE okta_provisioner;
+GRANT CREATE ROLE ON ACCOUNT TO ROLE okta_provisioner;
+GRANT ROLE okta_provisioner TO ROLE accountadmin;
+CREATE SECURITY INTEGRATION okta_provisioning
+  TYPE = SCIM
+  SCIM_CLIENT = 'OKTA'
+  RUN_AS_ROLE = 'OKTA_PROVISIONER'
+  NETWORK_POLICY = 'okta_scim_only';   -- optional integration-level policy (quoted name)</code></pre>
+<h3>Rules and gotchas</h3>
+<ul>
+<li>The provisioner role (<code>OKTA_PROVISIONER</code>, <code>AAD_PROVISIONER</code> or <code>GENERIC_SCIM_PROVISIONER</code>) must <b>own</b> the users and roles it manages. If someone transfers ownership away, IdP changes stop syncing.</li>
+<li>Existing users can be brought under SCIM by transferring ownership to the provisioner role. With Okta, existing roles cannot; create roles in the IdP first and push them.</li>
+<li>SCIM requests authenticate with a bearer token: a programmatic access token or External OAuth token for a <code>TYPE = SERVICE</code> user, or a legacy SCIM access token.</li>
+<li>The network policy must admit the IdP's IP addresses. With PrivateLink-only enforcement, an IdP that calls over the internet is blocked.</li>
+<li>Okta password sync creates a Snowflake password, which gives users a way around SSO. Turn off <code>SYNC_PASSWORD</code> if all logins must use SSO.</li>
+<li>Audit SCIM calls in the <code>REST_EVENT_HISTORY</code> table function.</li>
+</ul>
+<h3>User types</h3>
+<p>The <code>TYPE</code> property decides which authentication rules apply, so set it during provisioning:</p>
+<div class="tw"><table class="stack"><thead><tr><th>TYPE</th><th>Meaning</th><th>Authentication</th></tr></thead><tbody>
+<tr><td><code>PERSON</code> (or NULL)</td><td>A human</td><td>SSO, or password plus MFA</td></tr>
+<tr><td><code>SERVICE</code></td><td>An application</td><td>No password, no MFA. Key pair, OAuth, WIF or PAT</td></tr>
+<tr><td><code>SERVICE_AGENT</code></td><td>An AI agent with its own identity</td><td>Like SERVICE</td></tr>
+<tr><td><code>LEGACY_SERVICE</code></td><td>Transitional service user that still uses a password</td><td>Being retired; see the MFA section</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>SCIM provisions users, roles and user-to-role grants, never object privileges. The provisioner role must own what it manages. If a question says "IdP changes stopped syncing", look for an ownership change. Infrastructure as code (Terraform) is the usual answer for object privileges; see the chapter "Development lifecycle, tools and AI architecture".</div>
+</div></section>
+
+<section class="band" id="human-auth"><div class="wrap">
+<h2>Security integrations, authentication policies, SSO and MFA</h2>
+<p>A <span class="hi">security integration</span> is an account-level object that connects Snowflake to an outside identity service. Types you need to know: <code>SAML2</code> (SAML SSO), <code>OIDC</code> (OpenID Connect SSO), <code>OAUTH</code> (Snowflake OAuth for partner or custom apps), <code>EXTERNAL_OAUTH</code> (tokens from Okta, Entra ID, Ping and similar) and <code>SCIM</code>. Creating one needs <code>CREATE INTEGRATION</code> on the account (ACCOUNTADMIN by default). Security integrations can replicate to other accounts through failover groups.</p>
+
+<h3>Authentication policies</h3>
+<p>An authentication policy is a schema-level object that says <i>how</i> a user may sign in. It can restrict:</p>
+<ul>
+<li><code>CLIENT_TYPES</code>: for example only <code>SNOWFLAKE_UI</code>, or only drivers. Client policies can also set a minimum driver version.</li>
+<li><code>AUTHENTICATION_METHODS</code>: <code>PASSWORD</code>, <code>SAML</code>, <code>OIDC</code>, <code>OAUTH</code>, <code>KEYPAIR</code>, <code>PROGRAMMATIC_ACCESS_TOKEN</code>, <code>WORKLOAD_IDENTITY</code>.</li>
+<li><code>SECURITY_INTEGRATIONS</code>: which IdPs a user may choose when there are several.</li>
+<li><code>MFA_ENROLLMENT</code>, <code>MFA_POLICY</code> (allowed MFA methods, and whether to enforce Snowflake MFA after SSO), <code>PAT_POLICY</code> and <code>WORKLOAD_IDENTITY_POLICY</code>.</li>
+</ul>
+<pre><code>CREATE AUTHENTICATION POLICY sec.pol.people_sso
+  CLIENT_TYPES = ('SNOWFLAKE_UI', 'DRIVERS')
+  AUTHENTICATION_METHODS = ('SAML')
+  SECURITY_INTEGRATIONS = ('OKTA_SSO');
+
+ALTER ACCOUNT SET AUTHENTICATION POLICY sec.pol.people_sso;
+ALTER ACCOUNT SET AUTHENTICATION POLICY sec.pol.svc_keypair FOR ALL SERVICE USERS;
+ALTER USER breakglass_admin SET AUTHENTICATION POLICY sec.pol.admin_fallback;</code></pre>
+<ul>
+<li>A user-level policy overrides the account-level policy. You can also target all users of one type with <code>FOR ALL SERVICE USERS</code> or <code>FOR ALL PERSON USERS</code>.</li>
+<li>Setting a policy needs SECURITYADMIN or <code>APPLY AUTHENTICATION POLICY</code> on the account or user. Creating one needs <code>CREATE AUTHENTICATION POLICY</code> on the schema.</li>
+<li>Keep a less restrictive policy on a break-glass admin in case the IdP fails.</li>
+<li><code>POLICY_REFERENCES</code> lists where a policy is attached.</li>
+</ul>
+<div class="key"><b>Policy evaluation order</b>Network policy first, then authentication policy, then password policy (local passwords only), then session policy. If the network policy blocks the request, nothing else is checked.</div>
+
+<h3>Federated authentication and SSO</h3>
+<p>In federated authentication Snowflake is the <b>service provider</b> and an external <b>identity provider</b> checks the credentials. Snowflake supports two protocols:</p>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>SAML 2.0</th><th>OIDC</th></tr></thead><tbody>
+<tr><td>Integration</td><td><code>TYPE = SAML2</code></td><td><code>TYPE = OIDC</code></td></tr>
+<tr><td>Token</td><td>XML assertion, X.509 certificate</td><td>JWT, client ID and secret, Authorization Code with PKCE</td></tr>
+<tr><td>Providers</td><td>Okta and Entra ID native; most SAML IdPs via a custom app</td><td>Managed Google and Microsoft, or any custom OIDC IdP</td></tr>
+<tr><td>Status</td><td>Generally available</td><td>Preview (available to all accounts)</td></tr>
+<tr><td>Drivers</td><td><code>authenticator=externalbrowser</code></td><td><code>authenticator=OAUTH_AUTHORIZATION_CODE</code> (externalbrowser is SAML only)</td></tr>
+<tr><td>Client Redirect</td><td>Supported (<code>SAML2_SNOWFLAKE_OTHER_ACS_URLS</code>)</td><td>Not for custom providers</td></tr>
+</tbody></table></div>
+<pre><code>CREATE SECURITY INTEGRATION okta_sso
+  TYPE = SAML2
+  ENABLED = TRUE
+  METADATA_URL = 'https://example.okta.com/app/abc/sso/saml/metadata'
+  SAML2_SNOWFLAKE_ISSUER_URL = 'https://myorg-prod.privatelink.snowflakecomputing.com'
+  SAML2_SNOWFLAKE_ACS_URL    = 'https://myorg-prod.privatelink.snowflakecomputing.com/fed/login';</code></pre>
+<ul>
+<li>Using <code>METADATA_URL</code> lets you refresh the IdP certificate with <code>ALTER SECURITY INTEGRATION ... REFRESH METADATA_URL</code>.</li>
+<li>Several IdPs can coexist; use the authentication policy and the integration's <code>ALLOWED_USER_DOMAINS</code> / <code>ALLOWED_EMAIL_PATTERNS</code> to route users. With <code>ENABLE_IDENTIFIER_FIRST_LOGIN</code>, Snowsight asks for the username first and shows only the options allowed for that user.</li>
+<li>Caching SSO tokens for drivers needs <code>ALLOW_ID_TOKEN = TRUE</code> (default FALSE).</li>
+</ul>
+<h3>OAuth</h3>
+<p><b>Snowflake OAuth</b> makes Snowflake the authorization server; it uses the code grant flow and needs a browser, so it fits interactive partner tools. <b>External OAuth</b> accepts tokens issued by your own authorization server; it suits programmatic clients and any flow the server supports. Both use <code>authenticator = oauth</code> in drivers. Privileged roles (ACCOUNTADMIN, ORGADMIN, GLOBALORGADMIN, SECURITYADMIN) are blocked from OAuth sessions by default; see <code>OAUTH_ADD_PRIVILEGED_ROLES_TO_BLOCKED_LIST</code> and its External OAuth equivalent.</p>
+
+<h3>Multi-factor authentication</h3>
+<p>Snowflake MFA is a second factor for <b>password</b> users. Allowed methods are passkeys (recommended), authenticator apps (TOTP) and Duo. Duo enrollments do not replicate; the others do. SSO users are not prompted for Snowflake MFA unless the policy sets <code>ENFORCE_MFA_ON_EXTERNAL_AUTHENTICATION = 'ALL'</code>, because the IdP is expected to do MFA.</p>
+<pre><code>CREATE AUTHENTICATION POLICY sec.pol.mfa_required
+  CLIENT_TYPES = ('SNOWFLAKE_UI', 'DRIVERS', 'SNOWSQL', 'SNOWFLAKE_CLI')
+  MFA_ENROLLMENT = 'REQUIRED'                 -- requires SNOWFLAKE_UI in CLIENT_TYPES
+  MFA_POLICY = (ALLOWED_METHODS = ('PASSKEY', 'TOTP'),
+                ENFORCE_MFA_ON_EXTERNAL_AUTHENTICATION = 'NONE');
+
+ALTER USER joe ENROLL MFA;                     -- lost device: prompt to add a new method
+ALTER USER joe SET MINS_TO_BYPASS_MFA = 30;    -- temporary bypass
+ALTER USER breakglass ADD MFA METHOD OTP COUNT = 5;  -- one-time codes for a vault</code></pre>
+<p><b>The end of single-factor passwords.</b> Snowflake has been retiring password-only sign-in in phases through 2025 and 2026: Phase 1 (about September 2025 to January 2026), mandatory MFA for Snowsight password users; Phase 2 (May to July 2026), all new human users need MFA and no new <code>LEGACY_SERVICE</code> users can be created; Phase 3 (rolling out from August to October 2026), password-only sign-in is blocked for everyone, and remaining <code>LEGACY_SERVICE</code> users are converted to <code>SERVICE</code>. Reader accounts, trial accounts and Snowflake Postgres are exempt. The Strong Authentication Hub in Snowsight shows each account's dates. Enforcement dates vary by account, so for an exam, remember the end state: <span class="hi">humans use SSO or password plus MFA; services never use passwords</span>. Client MFA token caching needs <code>ALLOW_CLIENT_MFA_CACHING = TRUE</code> (account level) and the <code>username_password_mfa</code> authenticator; a cached token lasts up to four hours.</p>
+<div class="key"><b>Exam angles</b>"Only Snowsight via Okta for analysts, but a BI service uses key pair" means two authentication policies: one on the account and one for service users (or per user). Remember that the user level overrides the account level, that the network policy is checked first, and that MFA enrollment can only happen in Snowsight. OIDC cannot use externalbrowser.</div>
+</div></section>
+
+<section class="band" id="programmatic-auth"><div class="wrap">
+<h2>Programmatic authentication: key pair, WIF and PATs</h2>
+<p>Service users cannot use passwords, so architects must pick a non-interactive method for every pipeline, app and tool. Privileges: to set any of these on a user other than yourself, you need OWNERSHIP or the <code>MODIFY PROGRAMMATIC AUTHENTICATION METHODS</code> privilege on that user, which lets a team manage its own service user's credentials without owning the user.</p>
+
+<h3>Key-pair authentication</h3>
+<ul>
+<li>You generate an RSA key pair of at least 2048 bits (encrypted PKCS#8 with AES-256 recommended). The client signs a JWT with the private key, and Snowflake checks it against the public key stored on the user. The private key and its passphrase never leave the client.</li>
+<li>Recommended: <b>named key pairs</b> (<code>ALTER USER ... ADD KEY PAIR</code>), which support role restriction, expiry and <code>ROTATE KEY PAIR</code> with a grace period (24 hours by default, set by <code>EXPIRE_ROTATED_KEY_PAIR_AFTER_HOURS</code>).</li>
+<li>Older approach: <code>RSA_PUBLIC_KEY</code> and <code>RSA_PUBLIC_KEY_2</code>. Two slots let you rotate without downtime: load the new key into the free slot, move clients, then unset the old one.</li>
+<li>RSA is supported everywhere. ECDSA keys are supported in the Python driver and in newer driver releases (check the docs).</li>
+</ul>
+<pre><code>ALTER USER etl_svc ADD KEY PAIR etl_2026 PUBLIC_KEY = 'MIIBIjANBgkqh...';
+ALTER USER etl_svc ROTATE KEY PAIR etl_2026 PUBLIC_KEY = 'MIIBIjANBgkqh...';
+-- legacy slots
+ALTER USER etl_svc SET RSA_PUBLIC_KEY_2 = 'MIIBIjANBgkqh...';
+ALTER USER etl_svc UNSET RSA_PUBLIC_KEY;</code></pre>
+
+<h3>Workload Identity Federation (WIF)</h3>
+<p>WIF lets a workload prove its identity with its cloud's native identity (an AWS IAM role, a Microsoft Entra managed identity, a Google service account) or any OIDC issuer (for example GitHub Actions or a Kubernetes cluster). The driver fetches a short-lived attestation from the platform and sends it to Snowflake. <span class="hi">No long-lived secret is stored anywhere</span>, which is why WIF is the preferred method for workloads running in a cloud.</p>
+<pre><code>CREATE USER lambda_loader
+  TYPE = SERVICE
+  DEFAULT_ROLE = loader_role
+  WORKLOAD_IDENTITY = (
+    TYPE = AWS
+    ARN  = 'arn:aws:iam::123456789012:role/snowflake-loader');
+-- client: authenticator='WORKLOAD_IDENTITY'
+
+CREATE AUTHENTICATION POLICY sec.pol.wif_azure_only
+  WORKLOAD_IDENTITY_POLICY = (
+    ALLOWED_PROVIDERS = (AZURE)
+    ALLOWED_AZURE_ISSUERS = ('https://login.microsoftonline.com/&lt;tenant-id&gt;/v2.0'));</code></pre>
+<ul>
+<li>Only <code>SERVICE</code> or <code>SERVICE_AGENT</code> users. A user can have up to 10 workload identities by default (<code>ADD WORKLOAD IDENTITY</code>). The default one is named <code>DEFAULT</code>.</li>
+<li>Each identity (issuer plus subject, or AWS role) must be unique in the account, even across users.</li>
+<li>To avoid one Snowflake user per workload, use impersonation chains (AWS, Google Cloud) or a custom <code>sub</code> claim in GitHub or GitLab so many pipelines map to one user.</li>
+<li>Needs recent driver versions. Not available for Azure sovereign clouds. Audit in <code>LOGIN_HISTORY</code> and <code>CREDENTIALS</code>.</li>
+</ul>
+
+<h3>Programmatic access tokens (PATs)</h3>
+<p>A PAT is a Snowflake-issued token that can replace a password in drivers and tools such as Tableau or Power BI, and authenticate REST APIs, the SQL API, SCIM, Snowpark Container Services endpoints and the Horizon Catalog endpoint.</p>
+<pre><code>ALTER USER bi_svc ADD PAT bi_token
+  ROLE_RESTRICTION = 'BI_READER'   -- required for service users by default
+  DAYS_TO_EXPIRY = 30;
+ALTER USER bi_svc ROTATE PAT bi_token EXPIRE_ROTATED_TOKEN_AFTER_HOURS = 24;
+ALTER USER bi_svc REMOVE PAT bi_token;
+SHOW USER PROGRAMMATIC ACCESS TOKENS FOR USER bi_svc;</code></pre>
+<ul>
+<li>The secret is shown <b>once</b>, at creation. Expiry cannot be changed afterwards; rotate or recreate it instead.</li>
+<li>Default expiry is 15 days and the maximum is 365. Change them with <code>PAT_POLICY</code> (<code>DEFAULT_EXPIRY_IN_DAYS</code>, <code>MAX_EXPIRY_IN_DAYS</code>). Lowering the maximum invalidates existing longer-lived tokens.</li>
+<li><b>Network policy requirement:</b> by default a service user (<code>SERVICE</code> or <code>LEGACY_SERVICE</code>) must be subject to a network policy to create or use a PAT, and a person needs one to use it. <code>SERVICE_AGENT</code> users need no network policy. <code>PAT_POLICY = (NETWORK_POLICY_EVALUATION = ENFORCED_REQUIRED | ENFORCED_NOT_REQUIRED | NOT_ENFORCED)</code> changes that.</li>
+<li>With a role restriction, the session uses only that role (no secondary roles). If the role is revoked or dropped, the token stops working. <code>BLOCKED_ROLES_LIST</code> in the PAT policy stops tokens restricted to roles such as ACCOUNTADMIN.</li>
+<li>If an authentication policy lists methods, it must include <code>PROGRAMMATIC_ACCESS_TOKEN</code>.</li>
+<li>People can manage PATs for themselves with no extra privilege.</li>
+<li>A user can hold at most 15 PATs, including disabled ones. You cannot modify, rotate or revoke a PAT in a session that itself authenticated with a PAT for the same user.</li>
+</ul>
+
+<h3>Choosing a method</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Scenario</th><th>Best fit</th><th>Why</th></tr></thead><tbody>
+<tr><td>Employees in Snowsight and BI tools</td><td>SAML or OIDC SSO (plus IdP MFA)</td><td>Central joiner and leaver control</td></tr>
+<tr><td>Password users who cannot use SSO</td><td>Password plus Snowflake MFA (passkey)</td><td>Required once single-factor passwords end</td></tr>
+<tr><td>Job running in AWS, Azure, Google Cloud or GitHub Actions</td><td>WIF</td><td>No stored secret, short-lived credentials</td></tr>
+<tr><td>On-premises ETL tool or connector</td><td>Key pair</td><td>Strong, widely supported, rotatable</td></tr>
+<tr><td>Tool that only has a password field, or REST calls</td><td>PAT with role restriction and network policy</td><td>Drop-in password replacement, scoped and expiring</td></tr>
+<tr><td>Custom app acting for signed-in users</td><td>Snowflake OAuth or External OAuth</td><td>Delegated, token-based user identity</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>"Eliminate long-lived credentials for a cloud workload" is WIF. "Third-party tool accepts only a username and password, and passwords are being retired" is a PAT. A PAT that fails for a service user often means no network policy applies to it. Key-pair rotation without downtime uses a second key slot or a named-key grace period.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A bank on Enterprise Edition must be able to make its Snowflake data unreadable at any time by revoking a key it controls. What must change?</summary><p>It needs Tri-Secret Secure, which requires Business Critical Edition. Enterprise only offers periodic rekeying, which still uses Snowflake-managed keys. After upgrading, the admin registers a CMK, applies the generated key policy, waits 72 hours and calls SYSTEM$ACTIVATE_CMK_INFO.</p></details>
+<details><summary>An admin registers a new CMK and immediately calls SYSTEM$ACTIVATE_CMK_INFO. It fails. Why, and what should they also avoid doing with the old key?</summary><p>Self-service TSS enforces a 72-hour wait after registration, and emails admins so that an unexpected change can be spotted. After activation, Snowflake keeps using the old CMK until rekeying finishes. Access to the old key must stay in place until the completion email arrives.</p></details>
+<details><summary>A company enables AWS PrivateLink but a penetration test still reaches the login page from the internet. What is missing?</summary><p>PrivateLink adds a private path but does not close the public one. Either activate a network policy that allows the VPCE ID and blocks 0.0.0.0/0, or call SYSTEM$ENFORCE_PRIVATELINK_ACCESS_ONLY. Use the network policy if some public callers, such as an IdP sending SCIM calls, must still get in.</p></details>
+<details><summary>An account policy allows the corporate range. A user-level policy on ETL_SVC allows only a NAT IP. ETL_SVC connects from the corporate range. Is it allowed?</summary><p>No. The most specific policy wins: a user-level policy replaces the account-level one rather than adding to it. Only the NAT IP is allowed for that user. A policy on a security integration would in turn override both.</p></details>
+<details><summary>Security wants to stop analysts from running COPY INTO an S3 URL with credentials typed into the statement, and from creating stages with their own access keys. Which settings?</summary><p>Set PREVENT_UNLOAD_TO_INLINE_URL to block ad hoc unloads to URLs, and REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION (plus ..._FOR_STAGE_OPERATION) so that stages must use an admin-controlled storage integration. The integration's allowed locations then limit where data can go.</p></details>
+<details><summary>A Python UDF must call one partner API with an API key. Network policies are already in place. What else is needed?</summary><p>Network policies only control inbound traffic. Create an EGRESS network rule for the API host, a secret for the key, and an external access integration that allows both. Then reference the integration and secret in the UDF. The UDF owner needs USAGE on the integration and READ on the secret.</p></details>
+<details><summary>After an admin transfers ownership of several roles to SYSADMIN, group changes in Okta no longer appear in Snowflake. Why?</summary><p>SCIM can only manage users and roles owned by its provisioner role (OKTA_PROVISIONER). Moving ownership breaks the sync. Transfer ownership back. Remember that SCIM never manages object privileges, only users, roles and role membership.</p></details>
+<details><summary>A GitHub Actions pipeline currently stores a private key as a repository secret. The goal is to have no stored Snowflake credential. What do you recommend?</summary><p>Workload Identity Federation with GitHub's OIDC issuer. Create a TYPE = SERVICE user whose WORKLOAD_IDENTITY matches the issuer and subject, and use authenticator WORKLOAD_IDENTITY in the driver. A custom sub claim lets several repositories share one service user.</p></details>
+<details><summary>A BI tool that only accepts a username and password must connect as service user BI_SVC. The PAT cannot be generated. What are the likely causes?</summary><p>By default a service user must be subject to a network policy and must give a ROLE_RESTRICTION to get a PAT. Also, if an authentication policy lists methods, PROGRAMMATIC_ACCESS_TOKEN must be one of them. Fix those, or adjust PAT_POLICY on purpose.</p></details>
+<details><summary>Analysts use Okta SAML, but auditors want Snowflake's own MFA as well, for ACCOUNTADMIN users only. How?</summary><p>Create an authentication policy with MFA_ENROLLMENT = 'REQUIRED' and MFA_POLICY ENFORCE_MFA_ON_EXTERNAL_AUTHENTICATION = 'ALL', and set it on the admin users. User-level policies override the account policy. By default Snowflake trusts the IdP for MFA on SSO logins.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-encryption-manage">Understanding encryption key management in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-encryption-end-to-end">Understanding end-to-end encryption in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-encryption-tss-self-serve">Tri-Secret Secure self-service in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-encryption-tss-self-serve-private">Tri-Secret Secure self-service with private connectivity</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-encryption-tss">Tri-Secret Secure in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/network-policies">Controlling network traffic with network policies</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/network-rules">Network rules</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/admin-security-privatelink">AWS PrivateLink and Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-disable-public-access-privatelink">Enforcement of privatelink-only access</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/private-connectivity-outbound">Private connectivity for outbound network traffic</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-connectivity-proxy">Data Connectivity Proxy</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/egress-ip/network-egress">Securing ingress of Snowflake requests with egress IP addresses</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/external-network-access/creating-using-external-network-access">Creating and using an external access integration</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/parameters">Parameters</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/scim-intro">Snowflake SCIM support</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/scim-okta">Okta SCIM integration with Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/scim-authentication">Authenticating SCIM API requests</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/admin-user-management">User management</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/authentication-policies">Authentication policies</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/admin-security-fed-auth-overview">Overview of federated authentication and SSO</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/admin-security-fed-auth-security-integration">Configuring SAML 2.0 federated authentication</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/admin-security-fed-auth-oidc">Configuring OpenID Connect (OIDC) federated authentication</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/oauth-intro">Introduction to OAuth</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-mfa">Multi-factor authentication (MFA)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-mfa-rollout">Planning for the deprecation of single-factor password sign-ins</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/key-pair-auth">Key-pair authentication and key-pair rotation</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/workload-identity-federation">Workload identity federation</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/programmatic-access-tokens">Using programmatic access tokens for authentication</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-network-rule">CREATE NETWORK RULE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-security-integration-scim">CREATE SECURITY INTEGRATION (SCIM)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-connectivity-proxy-setup">Set up Data Connectivity Proxy</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-encryption-tss-ssa">Tri-Secret Secure with secure share area accounts</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/2025_01/bcr-1841">Changes to the PREVENT_UNLOAD_TO_INLINE_URL and PREVENT_UNLOAD_TO_INTERNAL_STAGES parameters</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/access-control-governance/">← 2. Access control and data governance</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/data-models-tables/">4. Data models, table types and the object hierarchy →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

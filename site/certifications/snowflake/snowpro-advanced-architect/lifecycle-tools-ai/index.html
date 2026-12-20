@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Development lifecycle, tools and AI architecture · Architect study guide</title>
+<meta name="description" content="Environments and zones, DevOps and CI/CD, Workspaces, Snowflake CLI, Terraform, CoCo, Cortex AI services and MCP in an architecture, Streamlit, Snowpark, Snowpark Container Services and Native Apps.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-architect/lifecycle-tools-ai/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-architect/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Architect study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 6 of 11 · Domain 2 · 27%</p>
+<h1>Development lifecycle, tools and AI architecture</h1>
+<p class="lede">Environments and zones, DevOps and CI/CD, Workspaces, Snowflake CLI, Terraform, CoCo, Cortex AI services and MCP in an architecture, Streamlit, Snowpark, Snowpark Container Services and Native Apps.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#environments">Environments, zones and workload isolation</a><a href="#devops-cicd">DevOps, CI/CD, migration and rollback</a><a href="#workspaces-tools">Workspaces, CoCo and Snowflake Postgres</a><a href="#ai-services">ML functions and Cortex AI services in an architecture</a><a href="#mcp">MCP: Snowflake-managed servers and external connectors</a><a href="#streamlit-snowpark">Streamlit in Snowflake and Snowpark</a><a href="#spcs-native-apps">Snowpark Container Services and the Native App Framework</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="environments"><div class="wrap">
+<h2>Environments, zones and workload isolation</h2>
+<p>An architect's first lifecycle decision is where code and data live at each stage, and how workloads are kept from hurting each other. Snowflake gives you three levels to separate things: <span class="hi">accounts</span>, <span class="hi">databases and schemas</span>, and <span class="hi">compute</span> (warehouses, compute pools). Choosing between separate accounts and one account is covered in the chapter "Accounts, organizations and parameters". This section covers the layout inside that choice.</p>
+
+<h3>Storage directory structure for the data lake</h3>
+<p>When raw files land in cloud storage before loading (an external stage), the folder layout decides how cheaply you can find files later. A good layout puts the most common filter first, usually source system and then date, for example <code>s3://corp-lake/raw/crm/orders/2026/12/19/</code>. This lets <code>COPY INTO ... PATTERN</code>, directory tables and external or Iceberg table partitions skip whole folders instead of listing every file. Keep raw, curated and published data under different prefixes so you can grant storage access and set lifecycle rules per zone.</p>
+
+<h3>Zones (warehouse layers)</h3>
+<p>Zones are logical layers that data moves through. The names vary, but the pattern is the same as the medallion design in the chapter "Data models, table types and the object hierarchy".</p>
+<div class="tw"><table class="stack"><thead><tr><th>Zone</th><th>Holds</th><th>Typical objects</th><th>Who reads it</th></tr></thead><tbody>
+<tr><td>Landing / raw (bronze)</td><td>Data exactly as received, often VARIANT</td><td>Stages, transient tables, Snowpipe targets</td><td>Engineers only</td></tr>
+<tr><td>Curated / integrated (silver)</td><td>Cleaned, typed, de-duplicated, conformed keys</td><td>Standard tables, dynamic tables, streams and tasks</td><td>Engineers, data scientists</td></tr>
+<tr><td>Consumption / presentation (gold)</td><td>Business-ready marts, aggregates, semantic views</td><td>Star schemas, secure views, semantic views</td><td>Analysts, BI, AI agents, shares</td></tr>
+<tr><td>Sandbox</td><td>Personal or team experiments</td><td>Clones, scratch tables</td><td>The owning team</td></tr>
+</tbody></table></div>
+<p>A common pattern is one database per zone (<code>RAW_DB</code>, <code>CURATED_DB</code>, <code>ANALYTICS_DB</code>), with access roles per database. That makes grants, replication groups and data retention settings easy to apply per zone. Raw data can use transient tables to avoid Fail-safe storage cost if it can be reloaded from files.</p>
+
+<h3>Production, development and sandbox</h3>
+<ul>
+<li><b>Separate accounts per environment</b> (for example <code>ACME_DEV</code>, <code>ACME_PROD</code> in one organization): strongest isolation of users, roles, network policies and credits. Moving code between them needs CI/CD, and moving data needs replication or shares.</li>
+<li><b>Separate databases in one account</b> (<code>SALES_DEV</code>, <code>SALES_PROD</code>): cheaper to operate and allows zero-copy cloning of production into development in seconds. The risk is a role that can see both.</li>
+<li><b>Sandboxes</b> are usually zero-copy clones of production schemas or databases. A clone costs nothing until data changes, but remember that masking policies stay attached to the cloned columns and that sensitive data copied into a less controlled place is still sensitive.</li>
+</ul>
+
+<h3>Workload isolation and ETL versus ELT</h3>
+<p>Give each workload its own warehouse: loading, transformation, BI, data science and AI apps. Because warehouses share storage but not compute, a heavy transformation job cannot slow a dashboard. Use multi-cluster warehouses for concurrency (many BI users) and larger sizes for heavy single queries. Sizing detail is in "Performance tuning and troubleshooting".</p>
+<p><b>ETL</b> transforms data before it reaches Snowflake (an external tool does the work). <b>ELT</b> loads raw data first and transforms it inside Snowflake with SQL, dynamic tables, Snowpark or dbt. Snowflake favours ELT: raw data stays available for reprocessing, transformation scales with warehouses, and lineage stays in one place. ETL still makes sense when data must be filtered or anonymised before it ever lands, or when an existing tool already owns the logic.</p>
+<div class="key"><b>Exam angles</b>Expect: "the BI team complains about slow dashboards during nightly loads" (separate warehouses, not a bigger shared one); "developers need production-like data quickly and cheaply" (zero-copy clone); "raw data must be reprocessable when business rules change" (ELT with a retained raw zone); "external table queries scan too many files" (partition-friendly folder layout).</div>
+</div></section>
+
+<section class="band" id="devops-cicd"><div class="wrap">
+<h2>DevOps, CI/CD, migration and rollback</h2>
+<p>DevOps means treating database objects as code: definitions live in Git, changes are reviewed in pull requests, and a pipeline deploys them the same way to every environment. DataOps adds the data side: automated tests and data quality checks after each deployment. Snowflake documents a clear model: define the desired state in version-controlled files, <span class="hi">plan</span> the change (a dry run), then <span class="hi">deploy</span> it from a CI/CD trigger.</p>
+
+<h3>Git in Snowflake</h3>
+<p>There are two ways to bring Git into Snowflake. A <b>Git workspace</b> (in Snowsight Workspaces) is an editable, per-user working copy where you commit, push, pull and switch branches; it belongs to one user and cannot be shared. A <b>Git repository clone</b> is a schema-level object, owned by a role, that holds a <span class="hi">read-only</span> copy of all branches, tags and commits. Code runs from the version at the last fetch, so a pipeline must fetch before it deploys. Supported hosts include GitHub, GitLab, Bitbucket, Azure DevOps and AWS CodeCommit.</p>
+<pre><code>CREATE API INTEGRATION git_api
+  API_PROVIDER = git_https_api
+  API_ALLOWED_PREFIXES = ('https://github.com/acme')
+  ALLOWED_AUTHENTICATION_SECRETS = (ops.secrets.gh_token)
+  ENABLED = TRUE;
+
+CREATE GIT REPOSITORY ops.code.platform_repo
+  API_INTEGRATION = git_api
+  GIT_CREDENTIALS = ops.secrets.gh_token
+  ORIGIN = 'https://github.com/acme/platform.git';
+
+ALTER GIT REPOSITORY ops.code.platform_repo FETCH;
+
+-- Run a templated script from the main branch
+EXECUTE IMMEDIATE FROM @ops.code.platform_repo/branches/main/deploy/objects.sql
+  USING (env =&gt; 'PROD');</code></pre>
+<p>Files in the clone can also be handler code for procedures, UDFs and Streamlit apps. A Git repository object is not required for CI/CD: a runner can check out the code itself and deploy with the Snowflake CLI.</p>
+
+<h3>Declarative versus imperative changes</h3>
+<p>Imperative scripts say how to change things (<code>ALTER TABLE ... ADD COLUMN</code>) and must run in order, once. Declarative definitions say what should exist and let a tool compute the difference. Snowflake offers declarative options at three levels:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Option</th><th>What it does</th><th>Best for</th></tr></thead><tbody>
+<tr><td><code>CREATE OR ALTER</code></td><td>Creates the object or alters it in place to match the statement, keeping data</td><td>Simple scripts that must be safely re-runnable</td></tr>
+<tr><td>DCM Projects (Database Change Management)</td><td><code>DEFINE</code> statements plus a <code>manifest.yml</code>; Snowflake sorts by dependency, plans and deploys creates, alters and drops</td><td>Objects inside databases; Snowflake's recommended option for those</td></tr>
+<tr><td>Snowflake Terraform provider</td><td>Client-side plan and apply with a state file; issues SQL you can see in query history</td><td>Account-level objects and non-Snowflake infrastructure (cloud buckets, IAM) in one config</td></tr>
+</tbody></table></div>
+<pre><code>-- sources/definitions/infra.sql in a DCM project
+{% for team in teams %}
+DEFINE DATABASE {{team.name}}_DB;
+DEFINE WAREHOUSE {{team.name}}_WH
+  WITH warehouse_size = '{{team.wh_size}}' auto_suspend = 300;
+{% endfor %}
+
+-- Dry run, then apply
+EXECUTE DCM PROJECT ops.code.platform PLAN   USING CONFIGURATION PROD FROM '@ops.code.platform_repo/branches/main/dcm/';
+EXECUTE DCM PROJECT ops.code.platform DEPLOY USING CONFIGURATION PROD FROM '@ops.code.platform_repo/branches/main/dcm/';</code></pre>
+<p>DCM gotchas: each target environment needs its own DCM project object; removing a definition <span class="hi">drops</span> the object on the next deploy (so deleting a table definition deletes the table); grants made outside DCM are left alone; some object types and the inline <code>EXECUTE DCM PLAN FROM BEGIN ... END</code> form are (preview). The deploying role must own the objects or hold their owner role. Use one tool per object: never let Terraform and DCM both manage the same warehouse.</p>
+<p>Terraform notes: the provider is the open-source <code>snowflakedb/snowflake</code> provider; Snowflake supports only the latest version from 2.0.0 onward. Preview resources are off by default and must be listed in <code>preview_features_enabled</code>. The state file lives wherever you run Terraform, so protect it like a credential.</p>
+
+<h3>Snowflake CLI</h3>
+<p>The Snowflake CLI (<code>snow</code>) is the open-source, preferred command-line client for new work. SnowSQL is legacy: it gets no new features and is supported (1.5.x) until April 16, 2028. Connections are defined in <code>config.toml</code> and chosen with <code>-c</code>/<code>--connection</code>. Project definitions live in <code>snowflake.yml</code>. Main command groups:</p>
+<ul>
+<li><code>snow connection</code> (add, test and set default connections), <code>snow sql</code> (run queries or files), <code>snow stage</code> (PUT, GET, list), <code>snow object</code> (list, describe, create, drop objects), <code>snow helpers</code> (includes tools to import SnowSQL connection settings when migrating).</li>
+<li><code>snow git</code> (set up and fetch repository clones), <code>snow dcm</code> (subcommands include <code>create</code>, <code>plan</code>, <code>deploy</code>, <code>test</code>, <code>list-deployments</code>; most accept <code>--target</code> to pick a target from <code>manifest.yml</code>, for example <code>snow dcm deploy --target PROD</code>).</li>
+<li><code>snow dbt</code> (deploy and execute dbt Projects on Snowflake), <code>snow streamlit</code>, <code>snow snowpark</code>, <code>snow notebook</code>, <code>snow spcs</code> (image registry, image repositories, compute pools, services). Newer groups include <code>snow cortex</code>, <code>snow postgres</code> and <code>snow logs</code>.</li>
+<li><code>snow app</code> for Native Apps: <code>run</code> (dev install), <code>deploy</code>, <code>version create</code>, <code>publish</code> (adds an existing version and patch to a release channel and updates its release directive; <code>--create-version</code> creates it first), plus <code>release-channel</code>, <code>release-directive</code>, <code>validate</code> and <code>teardown</code>.</li>
+</ul>
+<p>For CI/CD, authenticate with workload identity federation (OIDC): the runner presents a short-lived token from GitHub, Azure DevOps or GitLab, so no long-lived secret sits in the CI system. Use a separate service user per environment. Snowflake offers first-party GitHub Actions and an Azure DevOps extension (both generally available) and a GitLab CI/CD component (public preview).</p>
+
+<div class="flow"><div><b>Pull request</b><span>Lint, build, run DCM/Terraform plan, post plan for review</span></div><i>→</i><div class="o"><b>Merge</b><span>Deploy to DEV/TEST with that environment's service user</span></div><i>→</i><div><b>Verify</b><span>Refresh derived data, run data quality checks</span></div><i>→</i><div class="o"><b>Promote</b><span>Same artifact deployed to PROD with approval</span></div></div>
+
+<h3>Migration</h3>
+<p>Migrating from another platform has three streams: code (DDL, views, procedures, ETL jobs), data (bulk history plus ongoing change), and validation. <b>SnowConvert AI</b> is Snowflake's free migration tool: it assesses and converts code from sources such as Teradata, Oracle, SQL Server and Redshift, and includes a migration assistant and data validation. Check the docs for the current list of sources. Data moves by unloading to cloud storage and using <code>COPY INTO</code>, or through Openflow and partner tools (see "Loading, unloading and the connector ecosystem"). Run old and new systems in parallel and compare row counts and aggregates before cutover.</p>
+
+<h3>Deployment and rollback</h3>
+<p>Rollback has two halves: code and data.</p>
+<ul>
+<li><b>Code:</b> revert the commit in Git and redeploy. With declarative tools the previous definition becomes the desired state again. But a declarative revert of a dropped table recreates an empty table; it does not bring back data.</li>
+<li><b>Data:</b> use Time Travel (<code>AT</code>/<code>BEFORE</code>, <code>UNDROP</code>) or a clone taken just before deployment. Detail is in "Recovery, replication and business continuity".</li>
+<li><b>Blue/green:</b> build the new version in a separate schema or clone, test it, then switch atomically with <code>ALTER SCHEMA new SWAP WITH live</code> (tables support <code>SWAP WITH</code> too). Rolling back is a second swap.</li>
+</ul>
+<pre><code>-- Pre-deploy safety net
+CREATE SCHEMA analytics.mart_backup_20261219 CLONE analytics.mart;
+-- ... deploy ...
+-- Roll back if checks fail
+ALTER SCHEMA analytics.mart SWAP WITH analytics.mart_backup_20261219;</code></pre>
+<div class="key"><b>Exam angles</b>Plan before deploy; one tool per object; DCM for in-database objects, Terraform for account-level and cloud resources; OIDC workload identity for pipelines instead of stored passwords or keys; the Git repository clone is read-only and needs <code>FETCH</code>; rolling back code does not roll back data, so pair it with clones or Time Travel; blue/green with <code>SWAP WITH</code>.</div>
+</div></section>
+
+<section class="band" id="workspaces-tools"><div class="wrap">
+<h2>Workspaces, CoCo and Snowflake Postgres</h2>
+
+<h3>Workspaces</h3>
+<p>Workspaces is the Snowsight file-based editor for SQL, Python, notebooks, dbt projects and Streamlit code. It has replaced legacy worksheets. There are three kinds:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>Where stored</th><th>Owned by</th><th>Sharing and collaboration</th></tr></thead><tbody>
+<tr><td>Private ("My Workspace" plus others)</td><td>The user's internal personal database (cannot hold tables or views)</td><td>The user, not a role</td><td>Not shared; individual files can be copied to a shared workspace</td></tr>
+<tr><td>Git-synced (Git workspace)</td><td>Personal database, synced to a remote repository</td><td>The user</td><td>Collaboration happens through Git branches and pull requests</td></tr>
+<tr><td>Shared</td><td>A schema object in a standard database and schema</td><td>One role</td><td>READ, WRITE (includes READ) and OWNERSHIP grants to roles; edits are private drafts until published; publish history and restore</td></tr>
+</tbody></table></div>
+<p>Creating a shared workspace needs USAGE on the database plus USAGE and <code>CREATE WORKSPACE</code> on the schema (or ownership of the schema). Roles it is shared with need USAGE on the database. Access to workspace files gives <span class="hi">no access to data or compute</span>: code always runs with the viewer's own role and warehouse.</p>
+<pre><code>CREATE WORKSPACE dev_db.team.finance_ws;
+GRANT WRITE ON WORKSPACE dev_db.team.finance_ws TO ROLE finance_engineer;
+GRANT READ  ON WORKSPACE dev_db.team.finance_ws TO ROLE finance_analyst;
+-- Files are addressable for PUT/GET/LIST:
+LIST 'snow://workspace/dev_db.team.finance_ws/versions/head/';</code></pre>
+
+<h3>Workspace replication (multi-region DR)</h3>
+<p>Workspaces can be replicated with replication and failover groups (generally available):</p>
+<ul>
+<li>Shared workspaces replicate when their database is in the group.</li>
+<li>Private workspaces replicate with their users, so the group must include the <code>USERS</code> object type. User-owned workspaces, failover and failback need Business Critical edition or higher.</li>
+<li>Workspaces in a <code>LOCAL</code> schema never replicate.</li>
+<li>In the secondary account, replicated workspaces are <span class="hi">read-only</span> (files run but cannot be edited) until a failover group is promoted. Query results and selected role/warehouse context are not replicated. Git integration must be reconfigured after failover. Existing user workspaces in the secondary can be lost on the first refresh.</li>
+</ul>
+
+<h3>Snowflake CoCo (formerly Cortex Code)</h3>
+<p>CoCo is Snowflake's agentic AI coding assistant; it was renamed from Cortex Code with no change in function. It understands your schemas, RBAC and Snowflake practices and can write and change SQL, Python, dbt and Streamlit code, answer admin questions and build agents. Surfaces: Snowsight (in Workspaces and admin pages), a desktop app, and a CLI (all GA), plus Excel/Google Sheets add-ins and an Agent SDK (preview). The CLI and desktop support MCP servers, skills, plugins and hooks, and the CLI implements the Agent Client Protocol so IDEs can embed it.</p>
+<ul>
+<li><b>Access:</b> the role needs <code>SNOWFLAKE.CORTEX_USER</code> or the least-privilege <code>SNOWFLAKE.CORTEX_AGENT_USER</code> database role (accounts also need <code>SNOWFLAKE.COPILOT_USER</code> until behaviour change BCR-2445 reaches them, after which it has no effect on CoCo). <code>CORTEX_USER</code> is granted to PUBLIC by default; revoke it from PUBLIC to restrict AI access.</li>
+<li><b>Security model:</b> CoCo runs as your <span class="hi">active role</span> and can only do what that role can. Changes appear in a diff view you approve. Restricted Session Scope limits what a chat may touch and cannot be relaxed once set.</li>
+<li><b>Cost:</b> billed by tokens. In Snowsight, <code>CORTEX_CODE_SNOWSIGHT_DAILY_EST_CREDIT_LIMIT_PER_USER</code> caps daily spend; setting it to 0 at account level turns CoCo off, and a user-level value overrides the account value. Automatic model routing adds a small routing fee. Warehouse costs for the SQL it runs are extra. Cross-region inference may be required.</li>
+</ul>
+
+<h3>Snowflake Postgres</h3>
+<p>Snowflake Postgres runs fully managed PostgreSQL instances (versions 16 to 19) inside Snowflake, each on a dedicated VM with attached disks. Standard Postgres drivers, ORMs and tools work unchanged, so it suits lift-and-shift of existing Postgres apps and high-concurrency transactional workloads. It is available on AWS and Azure (not Google Cloud); check the docs for status and regions.</p>
+<pre><code>CREATE POSTGRES INSTANCE app_pg
+  COMPUTE_FAMILY = 'STANDARD_S'
+  STORAGE_SIZE_GB = 100
+  AUTHENTICATION_AUTHORITY = POSTGRES
+  NETWORK_POLICY = 'app_pg_policy'
+  HIGH_AVAILABILITY = TRUE;</code></pre>
+<p>Key facts: <code>CREATE POSTGRES INSTANCE</code> is an account-level privilege (ACCOUNTADMIN by default). The output returns the passwords for the <code>snowflake_admin</code> and <code>application</code> users once only; they cannot be retrieved later. Without a network policy the instance accepts no connections. High availability adds a standby in another availability zone and is not available on burstable sizes. Storage (10 to 65,535 GB) is billed separately from compute. Connectivity supports private link and built-in PgBouncer pooling.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Choose</th></tr></thead><tbody>
+<tr><td>Existing Postgres app, extensions, Postgres wire protocol</td><td>Snowflake Postgres</td></tr>
+<tr><td>Row-level OLTP lookups next to analytics in Snowflake SQL, same RBAC and tables</td><td>Hybrid tables</td></tr>
+<tr><td>Analytics and transformation at scale</td><td>Standard or Iceberg tables</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>Shared workspace access never grants data access; secondary-account workspaces are read-only until failover; private workspaces replicate only with USERS; CoCo uses the caller's active role and a per-user daily credit parameter; Snowflake Postgres credentials appear once and need a network policy before anyone can connect.</div>
+</div></section>
+
+<section class="band" id="ai-services"><div class="wrap">
+<h2>ML functions and Cortex AI services in an architecture</h2>
+<p>Snowflake's built-in AI and ML features run where the data is, under Snowflake RBAC and governance, so no data leaves for an outside model host. The architect's job is to pick the right layer for each requirement.</p>
+
+<h3>Snowflake ML functions</h3>
+<p>ML functions give SQL users automated models with no ML expertise. Snowflake picks and tunes the algorithm.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Function class</th><th>Purpose</th><th>Needs time series?</th></tr></thead><tbody>
+<tr><td><code>SNOWFLAKE.ML.FORECAST</code></td><td>Predict future values of a metric</td><td>Yes</td></tr>
+<tr><td><code>SNOWFLAKE.ML.ANOMALY_DETECTION</code></td><td>Flag values outside expected ranges</td><td>Yes</td></tr>
+<tr><td><code>SNOWFLAKE.ML.CLASSIFICATION</code></td><td>Sort rows into two or more classes</td><td>No</td></tr>
+<tr><td><code>SNOWFLAKE.ML.TOP_INSIGHTS</code> (formerly Contribution Explorer)</td><td>Find dimensions that drive unexpected metric changes</td><td>No</td></tr>
+</tbody></table></div>
+<pre><code>CREATE SNOWFLAKE.ML.FORECAST sales_fc(
+  INPUT_DATA =&gt; TABLE(analytics.mart.daily_sales_v),
+  TIMESTAMP_COLNAME =&gt; 'sale_date',
+  TARGET_COLNAME =&gt; 'revenue');
+CALL sales_fc!FORECAST(FORECASTING_PERIODS =&gt; 30);</code></pre>
+<p>Creating a model needs the matching privilege on the schema (for example <code>CREATE SNOWFLAKE.ML.FORECAST</code>). A trained model is a schema-level object: it is immutable (retrain to use new data), has no versioning, cannot be cloned or shared across roles or accounts, and is skipped when you clone its schema or database. Manage models with <code>SHOW SNOWFLAKE.ML.FORECAST</code> and <code>DROP SNOWFLAKE.ML.FORECAST</code>; to use results as a table, call <code>SELECT * FROM TABLE(sales_fc!FORECAST(FORECASTING_PERIODS =&gt; 30))</code>. Training and inference use your warehouse; trained model objects consume storage you cannot delete separately, so drop unused models. AUTOCOMMIT must be on. For custom models, the wider Snowflake ML stack (notebooks on Container Runtime, Feature Store, Model Registry, model serving on SPCS) is the step up.</p>
+
+<h3>Cortex AI services</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Service</th><th>What it does</th><th>Architectural role and cost drivers</th></tr></thead><tbody>
+<tr><td>Cortex AI Functions (<code>AI_COMPLETE</code>, <code>AI_CLASSIFY</code>, <code>AI_EXTRACT</code>, <code>AI_FILTER</code>, <code>AI_AGG</code>, <code>AI_SENTIMENT</code>, <code>AI_EMBED</code>, <code>AI_PARSE_DOCUMENT</code>, <code>AI_TRANSCRIBE</code>, <code>AI_REDACT</code>, <code>AI_SUMMARIZE_AGG</code>, <code>AI_SIMILARITY</code>, <code>AI_TRANSLATE</code> and others; some are preview)</td><td>Call LLMs row by row inside SQL</td><td>Batch enrichment in pipelines and dynamic tables. Billed per token. The <code>AI_*</code> functions supersede the legacy <code>SNOWFLAKE.CORTEX.*</code> functions (for example <code>SNOWFLAKE.CORTEX.COMPLETE</code> becomes <code>AI_COMPLETE</code>). Document AI has been decommissioned (BCR-2156): its UI and <code>!PREDICT</code> method are replaced by <code>AI_EXTRACT</code>, which can still run legacy Document AI models.</td></tr>
+<tr><td>Cortex Search</td><td>Managed hybrid search (vector plus keyword plus semantic reranking) over text</td><td>Retrieval layer for RAG and agents. Costs: warehouse for refresh, embedding tokens on changed rows, serving per GB-month of index (charged even with no queries), storage.</td></tr>
+<tr><td>Cortex Analyst</td><td>Natural-language questions to SQL over structured data</td><td>Uses semantic views (older YAML semantic models still exist) to map business terms to tables. Generated SQL runs with the caller's role on a warehouse.</td></tr>
+<tr><td>Cortex Agents</td><td>Orchestrate planning and tool calls across Analyst, Search, custom tools (procedures, UDFs), code execution, web search and MCP connectors</td><td>The front door for conversational apps. Schema-level <code>AGENT</code> object; threads keep conversation state. Costs: orchestration tokens plus each tool's cost.</td></tr>
+<tr><td>Snowflake CoWork (formerly Snowflake Intelligence)</td><td>Ready-made conversational app for business users over agents</td><td>No front-end to build; inherits row access and masking policies.</td></tr>
+</tbody></table></div>
+<pre><code>CREATE CORTEX SEARCH SERVICE support.kb.tickets_search
+  ON body
+  ATTRIBUTES product, region
+  WAREHOUSE = search_wh
+  TARGET_LAG = '1 hour'
+  AS SELECT ticket_id, body, product, region FROM support.kb.tickets;</code></pre>
+<p>Cortex Search requirements: change tracking on the source, <code>SNOWFLAKE.CORTEX_USER</code> or <code>SNOWFLAKE.CORTEX_EMBED_USER</code> plus <code>CREATE CORTEX SEARCH SERVICE</code> on the schema to create, USAGE on the service, its database and schema to query. Limits to remember: no cloning, query rate limits (20 queries per second per service by default; clients must back off on HTTP 429), source tables cannot be dropped or modified while the service runs, and indexing suspends after five consecutive refresh failures until resumed manually. Chunks of around 512 tokens or less usually retrieve best.</p>
+<p>A typical governed AI architecture: curated tables and documents feed a semantic view (for Analyst) and a Cortex Search service (for text). One Cortex Agent uses both as tools. Users reach the agent through CoWork, a Streamlit app, the REST API, or an MCP client. Every call runs under the user's role, so row access and masking policies apply end to end. Calling any agent needs <code>CORTEX_USER</code> or <code>CORTEX_AGENT_USER</code>, USAGE on the agent, and privileges on each tool's objects.</p>
+<div class="key"><b>Exam angles</b>Structured questions go to Analyst with a semantic view; unstructured text goes to Search; a mix goes to an Agent with both tools. Bulk row-by-row enrichment is an AI Function, not an agent. Search bills serving even when idle. Revoke <code>CORTEX_USER</code> from PUBLIC to restrict AI use. ML functions are for automated forecasting and anomaly detection without data scientists. Cost detail is in "Designing for cost".</div>
+</div></section>
+
+<section class="band" id="mcp"><div class="wrap">
+<h2>MCP: Snowflake-managed servers and external connectors</h2>
+<p>The Model Context Protocol (MCP) is an open standard that lets an AI client discover and call tools on a server. Snowflake uses it in both directions.</p>
+<div class="grid"><div>
+<h3>Inbound: Snowflake-managed MCP server</h3>
+<p>Outside AI clients (Claude, ChatGPT, Cursor, any remote HTTP MCP client) call tools hosted in Snowflake. No infrastructure to run.</p>
+<ul>
+<li>Object: <code>CREATE MCP SERVER ... FROM SPECIFICATION</code> (YAML). No ALTER: replace it, then re-grant, because replace drops grants.</li>
+<li>Tool types: <code>CORTEX_AGENT_RUN</code>, <code>CORTEX_SEARCH_SERVICE_QUERY</code>, <code>CORTEX_ANALYST_MESSAGE</code> (semantic views only), <code>SYSTEM_EXECUTE_SQL</code> (optionally read-only), <code>GENERIC</code> (UDFs and procedures), <code>CODING_AGENT</code>.</li>
+<li>Endpoint: <code>https://&lt;account_url&gt;/api/v2/databases/&lt;db&gt;/schemas/&lt;schema&gt;/mcp-servers/&lt;name&gt;</code> (hyphens, not underscores, in the host).</li>
+<li>Auth: OAuth (recommended; Snowflake OAuth or External OAuth) or a PAT restricted to a least-privileged role.</li>
+</ul>
+</div><div>
+<h3>Outbound: external MCP connectors</h3>
+<p>Cortex Agents and CoWork call tools hosted by other vendors.</p>
+<ul>
+<li>Objects: an API integration with <code>API_PROVIDER = external_mcp</code> holding OAuth settings, then <code>CREATE EXTERNAL MCP SERVER</code>, then add it to the agent.</li>
+<li>Prebuilt connectors listed in the docs include Atlassian (Jira, Confluence), GitHub, Glean, Linear and Salesforce. Google Workspace (Gmail, Drive, Calendar) appears as a custom setup. Slack is used as an example action but is not in the prebuilt list; check the docs for the current list.</li>
+<li>Each user connects with their own OAuth consent, so the agent acts with that user's rights in the outside system.</li>
+<li>Snowflake states external MCP servers are not provided, maintained or verified by Snowflake.</li>
+</ul>
+</div></div>
+<pre><code>CREATE MCP SERVER ai.tools.sales_mcp FROM SPECIFICATION $$
+tools:
+  - name: "sales-agent"
+    type: "CORTEX_AGENT_RUN"
+    identifier: "ai.agents.sales_agent"
+    description: "Answers governed questions about sales"
+$$;
+GRANT USAGE ON MCP SERVER ai.tools.sales_mcp TO ROLE sales_analyst;
+GRANT USAGE ON AGENT ai.agents.sales_agent TO ROLE sales_analyst;</code></pre>
+<h3>Privileges and limits</h3>
+<ul>
+<li>USAGE on the MCP server lets a client list and call tools, but <span class="hi">does not grant access to the tools' objects</span>. The role also needs USAGE on the agent or search service, SELECT on the semantic view, or USAGE on the procedure. The SQL tool also needs a Cortex database role and warehouse USAGE.</li>
+<li>Snowflake recommends exposing one Cortex Agent as the client-facing tool rather than raw SQL or Analyst tools, so orchestration and guardrails stay in Snowflake.</li>
+<li>Only the MCP tools capability is supported (no resources, prompts or sampling). Up to 50 tools per server; tool responses truncated at 250 KB; calls time out after 15 minutes.</li>
+<li>If network policies are on, allow the client vendor's outbound IP addresses.</li>
+<li>MCP server objects are <span class="hi">not replicated</span> in failover groups (their OAuth security integrations are), so recreate them in the DR account.</li>
+<li>External connector calls are traced in <code>SNOWFLAKE.LOCAL.AI_OBSERVABILITY_EVENTS</code>. Disabling the API integration immediately invalidates user tokens.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Let employees query Snowflake data from Claude or ChatGPT with existing governance" is the managed MCP server with OAuth. "Let a Snowflake agent create Jira tickets" is an external MCP connector with per-user OAuth. Granting USAGE on the server alone is never enough. Plan for MCP servers in DR because they do not replicate.</div>
+</div></section>
+
+<section class="band" id="streamlit-snowpark"><div class="wrap">
+<h2>Streamlit in Snowflake and Snowpark</h2>
+<h3>Streamlit in Snowflake</h3>
+<p>Streamlit is an open-source Python library for data apps. Streamlit in Snowflake hosts the app as a schema-level <code>STREAMLIT</code> object: code, environment and access are managed by Snowflake RBAC, and data never leaves the platform. You choose one of two runtimes.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Aspect</th><th>Warehouse runtime</th><th>Container runtime</th></tr></thead><tbody>
+<tr><td>Runs app code on</td><td>A virtual warehouse</td><td>A compute pool node (SPCS); queries still use a warehouse</td></tr>
+<tr><td>Process model</td><td>A separate temporary app instance per viewer</td><td>One persistent server shared by all viewers; full caching</td></tr>
+<tr><td>Startup</td><td>Slower for each viewer</td><td>Fast for viewers; slower to deploy</td></tr>
+<tr><td>Packages</td><td>Snowflake Conda channel (<code>environment.yml</code>)</td><td>PyPI or another index (<code>requirements.txt</code>/<code>pyproject.toml</code>); needs an external access integration</td></tr>
+<tr><td>Versions</td><td>Limited Streamlit and Python choices</td><td>Streamlit 1.50+ (any), Python 3.11</td></tr>
+<tr><td>Cost</td><td>Warehouse per second while viewers are active</td><td>Compute pool node; much cheaper per minute for frequently used apps</td></tr>
+<tr><td>Rights</td><td>Owner's rights only, with owner's-rights procedure limits</td><td>Owner's rights by default; restricted caller's rights supported</td></tr>
+</tbody></table></div>
+<pre><code>CREATE STREAMLIT apps.ui.sales_dash
+  FROM '@apps.ui.src/sales_dash'
+  MAIN_FILE = 'streamlit_app.py'
+  RUNTIME_NAME = 'SYSTEM$ST_CONTAINER_RUNTIME_PY3_11'
+  COMPUTE_POOL = streamlit_pool
+  QUERY_WAREHOUSE = bi_wh;
+GRANT USAGE ON STREAMLIT apps.ui.sales_dash TO ROLE sales_viewer;</code></pre>
+<p><b>Owner's rights</b> means every viewer sees data through the owner role's privileges, even privileges the owner did not receive WITH GRANT OPTION. Use a dedicated, narrowly scoped owner role. <b>Restricted caller's rights</b> (generally available since June 1, 2026; container runtime only; needs Streamlit 1.53.1 or later) lets the app run queries as the viewer, limited by caller grants that an admin defines. In code, <code>st.connection("snowflake")</code> is owner's rights and <code>st.connection("snowflake-callers-rights")</code> is caller's rights; both can be used in one app. Caller connections use the viewer's default role, and cached results must be scoped per session so one viewer's data is not shown to another. Apps created with the legacy <code>ROOT_LOCATION</code> clause can only use the warehouse runtime.</p>
+
+<h3>Snowpark</h3>
+<p>Snowpark is a set of libraries (Python, Java, Scala) for working with Snowflake data in code. The DataFrame API is lazy: operations build a query that runs in Snowflake only when you call an action such as <code>collect()</code> or <code>save_as_table()</code>, so data is not pulled to the client. Snowpark also lets you write UDFs, UDTFs and stored procedures in those languages, and pandas on Snowflake runs pandas-style code pushed down to Snowflake.</p>
+<pre><code>-- A Python stored procedure written with Snowpark
+CREATE OR REPLACE PROCEDURE ops.code.dedupe_orders()
+  RETURNS STRING LANGUAGE PYTHON RUNTIME_VERSION = '3.11'
+  PACKAGES = ('snowflake-snowpark-python') HANDLER = 'run'
+AS $$
+def run(session):
+    df = session.table("raw_db.crm.orders").drop_duplicates("order_id")
+    df.write.save_as_table("curated_db.crm.orders", mode="overwrite")
+    return "ok"
+$$;</code></pre>
+<p>Memory-hungry Snowpark work (large ML training in a procedure) fits Snowpark-optimized warehouses. Code that needs GPUs, long-running services or arbitrary languages belongs in Snowpark Container Services. Using Snowpark as a client API alongside connectors and drivers is covered in "Loading, unloading and the connector ecosystem".</p>
+<div class="key"><b>Exam angles</b>Need PyPI packages, shared caching and lower cost for a busy app: container runtime. Need per-viewer row security in an app: restricted caller's rights (container runtime) or row access policies keyed on the owner context. Owner's rights exposes everything the owner role can see. Snowpark pushes processing to Snowflake; it does not move data to the client.</div>
+</div></section>
+
+<section class="band" id="spcs-native-apps"><div class="wrap">
+<h2>Snowpark Container Services and the Native App Framework</h2>
+<h3>Snowpark Container Services (SPCS)</h3>
+<p>SPCS is a managed container platform inside Snowflake. You build an OCI image in any language, push it to a Snowflake <b>image repository</b>, and run it on a <b>compute pool</b> (a set of VM nodes of one instance family, CPU or GPU, with minimum and maximum node counts). Snowflake handles orchestration, and the containers reach Snowflake data under RBAC.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Workload form</th><th>Command</th><th>Behaviour</th></tr></thead><tbody>
+<tr><td>Service</td><td><code>CREATE SERVICE</code></td><td>Long-running (APIs, web UIs, model serving); containers restart if they exit</td></tr>
+<tr><td>Job service</td><td><code>EXECUTE JOB SERVICE</code></td><td>Runs to completion (batch, GPU training); can be scheduled from a task</td></tr>
+<tr><td>Service function</td><td><code>CREATE FUNCTION ... SERVICE = ... ENDPOINT = ...</code></td><td>Lets SQL send batches of rows to a service endpoint</td></tr>
+</tbody></table></div>
+<pre><code>CREATE COMPUTE POOL ml_pool
+  MIN_NODES = 1 MAX_NODES = 3
+  INSTANCE_FAMILY = GPU_NV_S
+  AUTO_SUSPEND_SECS = 600;
+
+CREATE SERVICE ml.serve.scoring_svc
+  IN COMPUTE POOL ml_pool
+  FROM @ml.serve.specs SPECIFICATION_FILE = 'scoring.yaml'
+  MIN_INSTANCES = 1 MAX_INSTANCES = 2
+  EXTERNAL_ACCESS_INTEGRATIONS = (pypi_eai);
+
+CREATE FUNCTION ml.serve.score(txt VARCHAR) RETURNS VARCHAR
+  SERVICE = ml.serve.scoring_svc ENDPOINT = api AS '/score';</code></pre>
+<ul>
+<li><b>Networking:</b> egress to the internet needs an external access integration; public ingress uses endpoints marked <code>public: true</code> in the spec, requires the service owner role to hold the account-level <code>BIND SERVICE ENDPOINT</code> privilege (originally held only by ACCOUNTADMIN; behaviour change BCR-2321, rolling out from May 18, 2026, grants it to PUBLIC automatically, so revoke it from PUBLIC with <code>REVOKE BIND SERVICE ENDPOINT ON ACCOUNT FROM ROLE PUBLIC</code> if you want to control who can expose endpoints), and users authenticate with Snowflake (browser login, PAT or key pair). Access to endpoints is granted through service roles, for example <code>GRANT SERVICE ROLE svc!all_endpoints_usage TO ROLE r</code>.</li>
+<li><b>Service privileges:</b> USAGE, MONITOR (logs, status), OPERATE (suspend, resume, upgrade), OWNERSHIP.</li>
+<li><b>Cost:</b> credits per node by instance family while the pool is IDLE, ACTIVE, STOPPING or RESIZING (not STARTING or SUSPENDED); plus storage for images, mounted stages and logs; plus data transfer. Use compute pool auto suspend. Queries the service issues run on warehouses and are billed separately.</li>
+<li>Logs and metrics go to the event table.</li>
+</ul>
+
+<h3>The Snowflake Native App Framework</h3>
+<p>A Native App packages data and logic in a provider account and installs it into consumer accounts, where it runs. The consumer never sees the provider's code unless the provider allows it, and the provider never sees consumer data unless the consumer grants access.</p>
+<ul>
+<li><b>Application package</b> (provider side): holds versions, patches, shared data content and the files on a stage.</li>
+<li><b>manifest.yml</b>: version info, the setup script location, the privileges and references the app requests, and configuration.</li>
+<li><b>Setup script</b>: SQL that runs at install and upgrade to create the app's objects. <b>Application roles</b> created there control what consumer roles can use inside the app.</li>
+<li><b>Consumer grants</b>: after install, the consumer grants requested privileges (for example <code>CREATE COMPUTE POOL</code>) and binds references to its own tables.</li>
+<li><b>Apps with containers</b> run SPCS services in the consumer account; images live in the provider's image repository. Query text, access history and query profiles from the app are hidden for IP protection.</li>
+<li><b>Streamlit</b> provides the app's user interface. <b>Event sharing</b>, enabled by the consumer, sends logs and traces to the provider for support.</li>
+<li><b>Cost:</b> the app runs on the consumer's warehouses and compute pools, so the consumer pays for compute; the provider can charge for the listing.</li>
+<li>Data-only apps can use declarative sharing; see "Data sharing and the Marketplace" for listings and distribution.</li>
+</ul>
+<h3>Release channels, versions and patches</h3>
+<p>Release channels are on by default for new application packages. <b>QA</b> is for accounts in the provider's own organization and skips the security scan. <b>ALPHA</b> can go to outside accounts and triggers the automated security scan. <b>DEFAULT</b> is production and must pass the scan. Each channel can hold two versions at once; each version can have up to 130 patches. Versions carry major changes; patches carry small fixes. Each needs its own manifest and setup script.</p>
+<pre><code>ALTER APPLICATION PACKAGE geo_pkg REGISTER VERSION v2 USING '@geo_pkg.code.stage/v2';
+ALTER APPLICATION PACKAGE geo_pkg MODIFY RELEASE CHANNEL DEFAULT ADD VERSION v2;
+ALTER APPLICATION PACKAGE geo_pkg MODIFY RELEASE CHANNEL DEFAULT
+  SET DEFAULT RELEASE DIRECTIVE VERSION = v2 PATCH = 0;
+-- Pilot customers only:
+ALTER APPLICATION PACKAGE geo_pkg MODIFY RELEASE CHANNEL DEFAULT
+  SET RELEASE DIRECTIVE pilot VERSION = v2 PATCH = 1 ACCOUNTS = (ACME.PROD1);</code></pre>
+<p>Changing a release directive starts automatic, queued upgrades of installed apps; consumers can also run <code>ALTER APPLICATION ... UPGRADE</code>. Dropping a version from a channel completes only after all consumers have moved off it. The docs do not clearly describe downgrading to an earlier version, so the safe rollback pattern is to ship a new patch that restores the previous behaviour, and to test in QA and ALPHA first. <code>snow app run</code>, <code>snow app version create</code> and <code>snow app publish</code> automate the cycle.</p>
+<div class="key"><b>Exam angles</b>GPU training or a custom API inside Snowflake: SPCS (job service or service). Calling a container model from SQL: service function. Public endpoint: BIND SERVICE ENDPOINT plus service roles. Selling an app that runs on customer data without seeing it: Native App, consumer pays compute. Testing with outside customers: ALPHA channel (security scan) or custom release directives; QA is internal only.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A team wants infrastructure for each business unit (database, warehouse, roles, grants) created from one template, previewed in pull requests and applied on merge. Account-level objects are few. What do you recommend?</summary><p>DCM Projects with Jinja templating, run by the Snowflake CLI from CI: <code>snow dcm plan</code> on the pull request and deploy on merge, authenticated with OIDC workload identity. DCM is Snowflake's recommended declarative tool for objects inside databases, and its plan step gives reviewers the changeset.</p></details>
+<details><summary>A developer removes a table's DEFINE statement from a DCM project by mistake, and the change is deployed. What happens and how do you recover?</summary><p>The next deploy drops the table, because DCM makes the account match the definitions. Restoring the definition recreates an empty table, so recover the data with <code>UNDROP</code> within the Time Travel retention period, then reconcile the DCM definition.</p></details>
+<details><summary>After failing over to a secondary account, analysts can open their shared workspace files but cannot edit them, and Git sync is broken. Is something misconfigured?</summary><p>Before promotion, replicated workspaces are read-only; edits become possible only after the failover group is promoted to primary. Git integration is not carried over and must be reconfigured manually in the new primary.</p></details>
+<details><summary>A shared workspace grants WRITE to role ANALYST. An analyst opens a file that queries a payroll table they have no SELECT on. What happens?</summary><p>The query fails. Workspace grants control access to files only; code always runs with the user's own role and warehouse, so data access needs separate grants.</p></details>
+<details><summary>Employees want to ask questions of governed Snowflake sales data from Claude Desktop, with row access policies still enforced. Which design fits best?</summary><p>A Snowflake-managed MCP server exposing a single Cortex Agent tool, with OAuth so each call runs as the signed-in user. Grant USAGE on the MCP server and on the agent and its tool objects, and allow the client vendor's IPs if network policies are on.</p></details>
+<details><summary>A Streamlit app needs a PyPI package not in the Snowflake Conda channel and is used all day by 200 people. Which runtime and what extra object?</summary><p>The container runtime: it installs from PyPI, shares one server and cache across viewers, and is cheaper per minute for heavy use. It needs a compute pool and an external access integration to reach the package index.</p></details>
+<details><summary>A Streamlit app must show each viewer only the rows their own role allows, without relying on the owner's privileges. What do you use?</summary><p>Restricted caller's rights on a container-runtime app, with caller grants defined by an admin and the <code>snowflake-callers-rights</code> connection, plus session-scoped caching. Warehouse-runtime apps run only with owner's rights.</p></details>
+<details><summary>A data science team needs to fine-tune a model on GPUs nightly and expose it to SQL users for scoring. Which Snowflake features?</summary><p>An SPCS job service on a GPU compute pool for training (scheduled from a task), and a long-running service with a service function for scoring from SQL. Enable compute pool auto suspend because nodes bill while idle.</p></details>
+<details><summary>A provider wants five outside customers to test version 3 of a Native App before general release. Which channel?</summary><p>ALPHA, which allows accounts outside the provider's organization and runs the automated security scan; QA is limited to the provider's organization. Alternatively, a custom release directive on DEFAULT can target named accounts after the version passes the scan.</p></details>
+<details><summary>An admin wants CoCo available only to two power users. What settings achieve this?</summary><p>Set <code>CORTEX_CODE_SNOWSIGHT_DAILY_EST_CREDIT_LIMIT_PER_USER = 0</code> at account level and a positive value on those two users, because the user-level value overrides the account value. Also make sure only their roles hold <code>CORTEX_USER</code> or <code>CORTEX_AGENT_USER</code> by revoking <code>CORTEX_USER</code> from PUBLIC.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/developer-guide/builders/devops">DevOps with Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dcm-projects/dcm-projects-overview">Snowflake DCM Projects</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/git/git-overview">Using a Git repository in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/terraform">Snowflake Terraform provider</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-cli/introduction/introduction">Introducing Snowflake CLI</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-cli/command-reference/overview">Snowflake CLI command reference</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-cli/command-reference/dcm-commands/overview">snow dcm commands</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-cli/command-reference/native-apps-commands/publish-app">snow app publish</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/execute-dcm-project">EXECUTE DCM PROJECT</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowsql">SnowSQL (legacy CLI client)</a></li>
+<li><a href="https://docs.snowflake.com/en/migrations/snowconvert-docs/general/about">SnowConvert AI - About</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/ui-snowsight/workspaces">Workspaces</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/ui-snowsight/workspaces-shared">Shared workspaces</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/ui-snowsight/workspaces-replication">Workspaces replication</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/ui-snowsight/workspaces-sql">Workspace operations using SQL</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/cortex-code/cortex-code">Overview of Snowflake CoCo</a></li>
+<li><a href="https://docs.snowflake.com/user-guide/cortex-code/cortex-code-snowsight">CoCo in Snowsight</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-postgres/about">Snowflake Postgres</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-postgres-instance">CREATE POSTGRES INSTANCE</a></li>
+<li><a href="https://docs.snowflake.com/en/guides-overview-ml-functions">Snowflake ML functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/ml-functions/forecasting">Time-series forecasting (Snowflake ML functions)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql">Snowflake Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/un-bundled/bcr-2156">Document AI decommission (BCR-2156)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-overview">Cortex Search overview</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents">Cortex Agents</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork">Overview of Snowflake CoWork</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp">Snowflake-managed MCP server</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp-connectors">MCP connectors</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/streamlit/about-streamlit">About Streamlit in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/streamlit/app-development/runtime-environments">Runtime environments for Streamlit apps</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/streamlit/object-management/owners-rights">Understanding owner's rights and Streamlit in Snowflake apps</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/streamlit/features/restricted-callers-rights">Restricted caller's rights and Streamlit in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-06-01-streamlit-restricted-callers-rights-ga">Restricted caller's rights GA release note (June 1, 2026)</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark-container-services/overview">Snowpark Container Services</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-services">Snowpark Container Services: Working with services</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark-container-services/service-network-communications">Service networking</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/un-bundled/bcr-2321">BIND SERVICE ENDPOINT granted to PUBLIC role (BCR-2321)</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark-container-services/accounts-orgs-usage-views">Snowpark Container Services costs</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/native-apps/native-apps-about">About the Snowflake Native App Framework</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/native-apps/release-channels-versions">About release channels, versions, and patches</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/native-apps/release-channels">Publish an app using release channels</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/data-sharing/">← 5. Data sharing and the Marketplace</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/recovery-dr/">7. Recovery, replication and business continuity →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

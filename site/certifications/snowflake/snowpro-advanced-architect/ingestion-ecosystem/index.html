@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loading, unloading and the connector ecosystem · Architect study guide</title>
+<meta name="description" content="Batch loading, Snowpipe, Snowpipe Streaming, Openflow, external and Iceberg tables, schema evolution, unloading, and the connectors, drivers, APIs and Snowpark.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-architect/ingestion-ecosystem/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-architect/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Architect study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 8 of 11 · Domain 3 · 20%</p>
+<h1>Loading, unloading and the connector ecosystem</h1>
+<p class="lede">Batch loading, Snowpipe, Snowpipe Streaming, Openflow, external and Iceberg tables, schema evolution, unloading, and the connectors, drivers, APIs and Snowpark.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#ingestion-patterns">Choosing an ingestion pattern</a><a href="#batch-loading">Batch loading with COPY INTO</a><a href="#continuous-loading">Snowpipe, Snowpipe Streaming and the Kafka connector</a><a href="#openflow-connectors">Openflow, native connectors and zero-copy integration</a><a href="#open-formats-targets">External tables, Iceberg tables and destination table types</a><a href="#schema-change">Schema detection, schema evolution and storage lifecycle</a><a href="#unloading">Unloading data</a><a href="#ecosystem-tools">Drivers, APIs, command-line tools and Snowpark</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="ingestion-patterns"><div class="wrap">
+<h2>Choosing an ingestion pattern</h2>
+<p>An architect's first loading question is not "which command?" but "what shape is the data in, and how fresh must it be?" Snowflake offers one path for each answer. Get the classification right and most scenario questions answer themselves.</p>
+
+<h3>Classify the source</h3>
+<ul>
+<li><b>Data at rest</b> is a set of files that already exist: nightly extracts, historical archives, partner drops in a bucket. It suits batch loading with <code>COPY INTO</code>, or querying in place with external or Iceberg tables.</li>
+<li><b>Data in motion</b> is a continuous flow of events: clickstreams, IoT telemetry, application logs, Kafka topics. It suits Snowpipe (if events land as files) or Snowpipe Streaming (if events arrive as rows).</li>
+<li><b>OLTP and RDBMS sources</b> (Oracle, SQL Server, PostgreSQL, MySQL) change constantly through inserts, updates and deletes. The usual pattern is an initial snapshot followed by change data capture (CDC): reading the database's change log and replaying changes. Openflow database connectors do this natively; partner tools such as Fivetran or Qlik do it too.</li>
+<li><b>API sources</b> (SaaS apps such as Salesforce, ServiceNow, Google Analytics, Workday) expose REST endpoints with rate limits and pagination. Use a prebuilt connector (Openflow or a Snowflake Native App connector) rather than writing polling code. If you must write code, a Python stored procedure with an external access integration can call the API, but you then own retries and state.</li>
+<li><b>External formats</b>: Snowflake loads delimited text (CSV/TSV), JSON, Avro, ORC, Parquet and XML. Semi-structured formats land in <code>VARIANT</code> columns or are mapped to typed columns. Unstructured files (PDF, images) stay in stages and are read through directory tables and functions.</li>
+</ul>
+
+<h3>Decision table</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Best fit</th><th>Typical latency</th><th>Compute</th></tr></thead><tbody>
+<tr><td>Large periodic file loads, full control of timing</td><td><code>COPY INTO</code> on a warehouse (often from a task)</td><td>Schedule-driven</td><td>Your warehouse</td></tr>
+<tr><td>Files arrive continuously in cloud storage</td><td>Snowpipe with auto-ingest</td><td>About a minute</td><td>Serverless, billed per GB</td></tr>
+<tr><td>Rows from apps, devices or Kafka, seconds matter</td><td>Snowpipe Streaming (high-performance)</td><td>About 5 to 10 seconds</td><td>Serverless, billed per uncompressed GB</td></tr>
+<tr><td>CDC from databases, or SaaS sources</td><td>Openflow connectors, Native App connectors, partner ETL</td><td>Minutes, near real time for CDC</td><td>Openflow runtime plus Snowflake ingestion</td></tr>
+<tr><td>Data must stay in a customer-owned lake and be read by other engines</td><td>Iceberg tables</td><td>Query time</td><td>Your warehouse</td></tr>
+<tr><td>Occasional queries on raw files without loading</td><td>External tables</td><td>Query time (slower)</td><td>Your warehouse plus refresh</td></tr>
+<tr><td>Data lives in another platform that offers zero-copy sharing</td><td>Zero-copy integration (Salesforce, SAP)</td><td>Query time</td><td>Your warehouse</td></tr>
+</tbody></table></div>
+
+<div class="key"><b>Exam angles</b>"Files" plus "near real time" points to Snowpipe. "Rows" or "no files" plus "seconds" points to Snowpipe Streaming. "Database CDC" or "SaaS without code" points to Openflow or a connector. "Other engines must read and write the same data" points to Iceberg. A distractor often offers a scheduled task running <code>COPY</code> every minute: it works, but wastes warehouse time compared with Snowpipe.</div>
+</div></section>
+
+<section class="band" id="batch-loading"><div class="wrap">
+<h2>Batch loading with COPY INTO</h2>
+<p><code>COPY INTO &lt;table&gt;</code> reads staged files and loads them with a user-managed warehouse. It is the workhorse for bulk and backfill loads, and the same engine sits underneath Snowpipe.</p>
+
+<div class="flow"><div><b>Step 1</b><span>Files land in a stage (internal via PUT, or external bucket)</span></div><i>→</i><div><b>Step 2</b><span>File format describes parsing</span></div><i>→</i><div><b>Step 3</b><span>COPY INTO runs on a warehouse</span></div><i>→</i><div class="o"><b>Step 4</b><span>Load metadata records each file for 64 days</span></div></div>
+
+<h3>Stages and integrations</h3>
+<ul>
+<li><b>Internal stages</b>: user (<code>@~</code>), table (<code>@%t</code>) and named stages. Upload with <code>PUT</code> from SnowSQL, Snowflake CLI or a driver. Snowflake encrypts and bills the storage.</li>
+<li><b>External stages</b> point at S3, Google Cloud Storage or Azure. Best practice is a <span class="hi">storage integration</span>, an account-level object holding a cloud IAM identity, so no secret keys appear in stage definitions. Creating one needs <code>CREATE INTEGRATION</code> (ACCOUNTADMIN by default). Network and governance controls on stages are covered in "Encryption, network and authentication".</li>
+</ul>
+
+<pre><code>CREATE STORAGE INTEGRATION s3_int
+  TYPE = EXTERNAL_STAGE
+  STORAGE_PROVIDER = 'S3'
+  ENABLED = TRUE
+  STORAGE_AWS_ROLE_ARN = 'arn:aws:iam::123456789012:role/snowflake-load'
+  STORAGE_ALLOWED_LOCATIONS = ('s3://acme-raw/orders/');
+
+CREATE STAGE raw.orders_stage
+  URL = 's3://acme-raw/orders/'
+  STORAGE_INTEGRATION = s3_int
+  FILE_FORMAT = (TYPE = PARQUET);
+
+COPY INTO raw.orders
+  FROM @raw.orders_stage
+  PATTERN = '.*2026/12/.*[.]parquet'
+  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
+  ON_ERROR = ABORT_STATEMENT;</code></pre>
+
+<h3>Options that matter</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Option</th><th>What it does</th><th>Default / note</th></tr></thead><tbody>
+<tr><td><code>ON_ERROR</code></td><td><code>ABORT_STATEMENT</code>, <code>CONTINUE</code>, <code>SKIP_FILE</code>, <code>SKIP_FILE_n</code>, <code>SKIP_FILE_n%</code></td><td><code>ABORT_STATEMENT</code> for COPY; <code>SKIP_FILE</code> for Snowpipe</td></tr>
+<tr><td><code>VALIDATION_MODE</code></td><td>Dry run: <code>RETURN_ERRORS</code>, <code>RETURN_ALL_ERRORS</code>, <code>RETURN_n_ROWS</code>; loads nothing</td><td>Not allowed with COPY transformations</td></tr>
+<tr><td><code>FORCE</code></td><td>Reload files even if load metadata says they were loaded</td><td><code>FALSE</code>; creates duplicates if misused</td></tr>
+<tr><td><code>LOAD_UNCERTAIN_FILES</code></td><td>Load files whose status is unknown because metadata expired (older than 64 days)</td><td><code>FALSE</code></td></tr>
+<tr><td><code>PURGE</code></td><td>Delete files from the stage after a successful load</td><td><code>FALSE</code></td></tr>
+<tr><td><code>MATCH_BY_COLUMN_NAME</code></td><td>Map file columns to table columns by name (Parquet, Avro, ORC, JSON, and CSV with <code>PARSE_HEADER</code>)</td><td><code>NONE</code>; required for schema evolution; cannot be combined with a COPY transformation (<code>SELECT</code>) or <code>VALIDATION_MODE</code></td></tr>
+<tr><td><code>FILES</code> / <code>PATTERN</code></td><td>Target an explicit list (up to 1,000 names) or a regex</td><td>Explicit lists are the fastest</td></tr>
+</tbody></table></div>
+
+<p><b>COPY transformations.</b> A <code>SELECT</code> over the stage (<code>FROM (SELECT $1:id::NUMBER, METADATA$FILENAME FROM @stage)</code>) can reorder, omit, cast and add metadata columns such as <code>METADATA$FILENAME</code> and <code>METADATA$FILE_ROW_NUMBER</code>. It cannot filter with <code>WHERE</code>, use <code>FLATTEN</code>, join, aggregate (<code>GROUP BY</code>), or use <code>ORDER BY</code>/<code>LIMIT</code>; <code>DISTINCT</code> is only partly supported. Do heavy transformation after loading (see "Transforming data").</p>
+
+<p><b>Privileges.</b> The loading role needs <code>USAGE</code> on the database, schema, file format and external stage (or <code>READ</code> on an internal stage), plus <code>INSERT</code> on the target table. When a named external stage uses a storage integration, it is the stage owner (not the role running COPY) that needs <code>USAGE</code> on the integration.</p>
+
+<p><b>Performance and cost.</b> Each warehouse thread loads one file at a time, so many files of 100 to 250 MB compressed parallelize best. One huge file uses one thread; millions of tiny files add per-file overhead. A larger warehouse helps only if there are enough files. You pay for warehouse time, including idle time before auto-suspend.</p>
+
+<h3>Backfill, incremental and full loads</h3>
+<ul>
+<li><b>Load metadata</b> lives with the table for 64 days and makes COPY idempotent: rerunning the same command skips loaded files. Beyond 64 days, use <code>LOAD_UNCERTAIN_FILES = TRUE</code> or <code>FORCE = TRUE</code> with care.</li>
+<li><b>Backfill</b>: load history on a separate, larger warehouse with explicit paths, often per date partition, while the live pipeline continues. For Snowpipe, <code>ALTER PIPE ... REFRESH</code> queues only files staged in the last 7 days, so older history needs a COPY backfill. Avoid double-loading by keeping the backfill and live path ranges disjoint.</li>
+<li><b>Incremental vs full</b>: a full reload (truncate and load, or <code>INSERT OVERWRITE</code>, or <code>CREATE OR REPLACE</code>) is simple and self-correcting but costly at scale, and it breaks streams and resets Time Travel continuity on replace. Incremental loading (append new files, then <code>MERGE</code> from a stream) scales but needs a reliable watermark or CDC. Dynamic tables make this choice through <code>REFRESH_MODE</code> (<code>INCREMENTAL</code>, <code>FULL</code> or <code>AUTO</code>); their detail is in "Transforming data".</li>
+</ul>
+
+<h3>Data quality enforcement</h3>
+<ul>
+<li><b>At the door</b>: file format options (<code>NULL_IF</code>, <code>ERROR_ON_COLUMN_COUNT_MISMATCH</code>), <code>VALIDATION_MODE</code> before first loads, <code>ON_ERROR</code> policy, and the <code>VALIDATE()</code> table function to list rows rejected by a previous COPY. <code>COPY_HISTORY</code> and <code>LOAD_HISTORY</code> show per-file results.</li>
+<li><b>In the table</b>: only <code>NOT NULL</code> is enforced on standard tables. Primary, unique and foreign keys are informational, so duplicates are possible. Hybrid tables do enforce primary, unique and foreign keys.</li>
+<li><b>After loading</b>: quarantine pattern (land raw, validate, route bad rows to an error table), and data metric functions for ongoing monitoring (covered in "Access control and data governance").</li>
+</ul>
+
+<div class="key"><b>Exam angles</b>A rerun that loads nothing usually means load metadata already recorded the files, not a bug. Files older than 64 days with unknown status need <code>LOAD_UNCERTAIN_FILES</code>. "Filter rows during COPY" is not possible. "Enforce uniqueness on load" requires a hybrid table or a <code>MERGE</code>/dedup step. Many mid-size files beat one giant file.</div>
+</div></section>
+
+<section class="band" id="continuous-loading"><div class="wrap">
+<h2>Snowpipe, Snowpipe Streaming and the Kafka connector</h2>
+
+<h3>Snowpipe: continuous file loading</h3>
+<p>A pipe is a named object wrapping one <code>COPY INTO</code> statement. Snowflake runs it on serverless compute whenever new files are announced. There is no warehouse to size.</p>
+<ul>
+<li><b>Auto-ingest</b> (<code>AUTO_INGEST = TRUE</code>): cloud event notifications announce new files. On S3, point the bucket's event notification at the SQS queue shown in the pipe's <code>notification_channel</code> (from <code>SHOW PIPES</code>). On Google Cloud and Azure, create a notification integration for Pub/Sub or Event Grid.</li>
+<li><b>REST API</b>: a client calls <code>insertFiles</code>, authenticating with key pair or workload identity federation; the calling role needs <code>OPERATE</code> on the pipe, and the pipe must not use <code>AUTO_INGEST = TRUE</code>. Use this when you cannot configure bucket events or files land in an internal stage.</li>
+<li><b>Deduplication</b>: the pipe keeps load history for 14 days and will not load the same file name again in that window, even if the file changes.</li>
+<li><b>Order</b>: files are not guaranteed to load in arrival order.</li>
+<li><b>Privileges</b>: the pipe owner role needs <code>OWNERSHIP</code> on the pipe, <code>USAGE</code> on database, schema, named file format and stage (<code>READ</code> for an internal stage), and <code>INSERT</code> on the table (older doc versions also listed <code>SELECT</code>), plus <code>USAGE</code> on any notification integration the pipe names. Pausing uses <code>ALTER PIPE ... SET PIPE_EXECUTION_PAUSED = TRUE</code>; checking state uses <code>SYSTEM$PIPE_STATUS</code>.</li>
+</ul>
+<pre><code>CREATE PIPE raw.orders_pipe
+  AUTO_INGEST = TRUE
+  AS
+  COPY INTO raw.orders
+  FROM @raw.orders_stage
+  FILE_FORMAT = (TYPE = PARQUET)
+  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;
+
+-- Load files staged in the last 7 days that were missed
+ALTER PIPE raw.orders_pipe REFRESH;</code></pre>
+<p><b>Cost.</b> Snowpipe moved from a compute-time model plus a per-1,000-files fee to a fixed number of credits per GB loaded. Business Critical and VPS accounts changed in August 2025, other editions in December 2025. Text files are measured uncompressed; Avro, ORC and Parquet at their stored size. Check the Service Consumption Table for the current rate. File count no longer adds a fee, but tiny files still increase latency. External table and directory table auto-refresh are still billed on compute time with per-file overhead.</p>
+
+<h3>Snowpipe Streaming: rows, not files</h3>
+<p>Snowpipe Streaming writes rows directly into tables through an SDK or REST API, with no staged files. It suits event producers and Kafka. There are two architectures.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Aspect</th><th>High-performance architecture</th><th>Classic architecture</th></tr></thead><tbody>
+<tr><td>Status</td><td>Recommended for all new work</td><td>Supported, planned for deprecation (formal announcement expected mid-2026, then an 18-month migration window)</td></tr>
+<tr><td>SDKs</td><td>Java, Python, C++, Node.js, plus REST endpoints</td><td>Java (<code>snowflake-ingest-java</code>)</td></tr>
+<tr><td>Server-side object</td><td>A <code>PIPE</code> object handles in-flight transformations, validation and pre-clustering; a default pipe exists for simple cases</td><td>No pipe; channels open directly on tables</td></tr>
+<tr><td>Billing</td><td>Throughput-based: credits per uncompressed GB ingested</td><td>Serverless compute for client ingestion plus background migration of data into native files</td></tr>
+<tr><td>Throughput and latency</td><td>Up to 20 GB/s per table; queryable in as little as 5 seconds</td><td>Lower ceiling; data first lands in an intermediate format then migrates</td></tr>
+</tbody></table></div>
+<p><b>Channels.</b> A channel is a logical stream into a table. <span class="hi">Named channels</span> give ordered, exactly-once ingestion within the channel and track progress with an <span class="hi">offset token</span>: the client stores its source position (for example a Kafka offset) with each batch, and after a restart asks Snowflake for the last committed token and resumes from there. <span class="hi">Elastic channels</span> (the suggested starting point for new apps) let producers write without managing channels, with at-least-once delivery and no ordering guarantee.</p>
+<p>Targets include standard tables and Snowflake-managed Iceberg tables (v2 and v3). Only inserts are supported, so updates and deletes must be applied downstream, typically by a stream plus <code>MERGE</code> or a dynamic table.</p>
+
+<h3>Snowflake Connector for Kafka</h3>
+<p>The Kafka connector runs inside a Kafka Connect cluster (not inside Snowflake) and sinks topics into tables.</p>
+<ul>
+<li><b>v4</b> (generally available, the latest version) is a rewrite that uses only high-performance Snowpipe Streaming: throughput-based pricing, exactly-once and ordered delivery, server-side validation and PIPE transformations. It needs Java 11 or later, a new connector class, and standard Kafka converters (the Snowflake-specific JSON and Avro converters were removed). It can pick up committed offsets from v3 streaming channels (<code>snowflake.streaming.classic.offset.migration</code>); the switchover must finish within Kafka's <code>offsets.retention.minutes</code> (default 7 days).</li>
+<li><b>v3</b> supports Snowpipe (file-based, the connector writes temp files to an internal stage) and classic Snowpipe Streaming. It is still officially supported, and Snowflake recommends upgrading to v4.</li>
+<li><b>Table shape</b>: by default two columns, <code>RECORD_METADATA</code> (topic, partition, offset, key, headers, timestamps) and <code>RECORD_CONTENT</code> (the payload). With schematization, columns follow the message schema and evolve. Unmapped topics create tables named after the topic.</li>
+<li>Alternative: Openflow's Kafka connector, which runs in an Openflow runtime rather than your Kafka Connect cluster.</li>
+</ul>
+
+<div class="key"><b>Exam angles</b>Files already in a bucket: Snowpipe. Rows with no landing zone: Snowpipe Streaming. Exactly-once with restart recovery: named channels with offset tokens. A new streaming design should not use the classic SDK. Snowpipe will not reload a modified file with the same name within 14 days. Updates and deletes never travel through Snowpipe Streaming directly.</div>
+</div></section>
+
+<section class="band" id="openflow-connectors"><div class="wrap">
+<h2>Openflow, native connectors and zero-copy integration</h2>
+
+<h3>Snowflake Openflow</h3>
+<p>Openflow is Snowflake's managed data integration service, built on Apache NiFi. It moves structured and unstructured data, batch or streaming, from many sources into Snowflake (and to other destinations). It replaces much of what teams used to build with external ETL tools or custom code.</p>
+<ul>
+<li><b>Deployment</b>: the place where flows run, holding one or more runtimes. Two options:
+  <ul>
+  <li><b>Snowflake deployment</b> on Snowpark Container Services, using a compute pool in your account. Data never leaves Snowflake's boundary. Billed through Snowflake for uptime and compute.</li>
+  <li><b>Bring Your Own Cloud (BYOC)</b>: the data plane runs in your own cloud VPC (GA on AWS), while Snowflake hosts the control plane. You pay your cloud provider for the infrastructure. Choose it when sources sit in private networks that should not be opened to Snowflake, or when data must be processed inside your network first.</li>
+  </ul></li>
+<li><b>Runtime</b>: a NiFi environment that hosts pipelines. Use several to separate teams, projects or dev/test/prod.</li>
+<li><b>Connector</b>: a prebuilt flow deployed to a runtime. Families include databases with CDC (MySQL, PostgreSQL, SQL Server, Oracle, MongoDB), streaming (Kafka, Kinesis), files and documents (SharePoint, Google Drive, Box), and SaaS (Salesforce, Workday, HubSpot, Jira, Slack and more). You can also build custom flows from NiFi processors. Check the docs for the current list.</li>
+<li><b>Access</b>: ACCOUNTADMIN grants the privileges to create deployments and runtimes; Openflow supports finer-grained roles after that. Openflow is not enabled automatically in trial accounts.</li>
+</ul>
+<p>Openflow connectors write into Snowflake mostly through Snowpipe Streaming, so destination ingestion costs apply in addition to runtime cost.</p>
+
+<h3>Native App connectors</h3>
+<p>Some Snowflake connectors are delivered as Snowflake Native Apps installed from the Marketplace. They run inside your account, use a warehouse you assign, and write to a destination database the app owns.</p>
+<ul>
+<li><b>Snowflake Connector for ServiceNow V2</b>: pulls ServiceNow tables through ServiceNow's APIs. It does an initial historical load, then incremental updates on a schedule you control. V1 is deprecated. Limits include no government or Google Cloud regions, no instance behind a VPN, and manual steps for failover replication.</li>
+<li><b>Snowflake Connector for Google Analytics Raw Data</b>: loads event-level GA4 data. It reads from the BigQuery export of a GA4 property (you must link the property to a Google Cloud project first). The app must own every object in its destination schema, so a managed access schema or future ownership grants break it. A separate Aggregate Data connector handles report-level data.</li>
+</ul>
+<p>Cost for these connectors is the warehouse time they use plus storage. A missing ingestion window usually traces back to a suspended warehouse or expired OAuth credentials on the source side.</p>
+
+<h3>Zero-copy integration</h3>
+<p>Zero-copy integrations let data in another platform appear in Snowflake without ETL, and the reverse. Data is queried where it lives.</p>
+<ul>
+<li><b>Salesforce Data Cloud to Snowflake</b>: you create a zero-copy connector in Snowflake and get an enrollment code; the Salesforce admin creates a Data Share Target with it and links data shares. Each share appears as a schema in a read-only catalog-linked database, with each object as a view. New shares are discovered every few minutes. Cross-cloud and cross-region are supported.</li>
+<li><b>SAP Business Data Cloud</b>: SAP BDC Connect for Snowflake shares SAP data products into an existing Snowflake account without copying; the link is bidirectional. SAP Snowflake is a separate offering sold inside SAP BDC.</li>
+</ul>
+
+<div class="key"><b>Exam angles</b>"Database CDC with no external tool" or "SharePoint files for an AI app": Openflow. "Sources inside a private network, data must not cross it unprocessed": Openflow BYOC. "Salesforce data must be fresh without pipelines": zero-copy, not a nightly extract. A Native App connector failing after someone set future ownership grants on its schema is a classic troubleshooting scenario.</div>
+</div></section>
+
+<section class="band" id="open-formats-targets"><div class="wrap">
+<h2>External tables, Iceberg tables and destination table types</h2>
+<p>Not all data needs to be copied into Snowflake storage. The table design itself is covered in "Data models, table types and the object hierarchy"; this section looks at each type as an ingestion target.</p>
+
+<h3>External tables</h3>
+<p>An external table is read-only metadata over files in an external stage. Each row exposes a <code>VALUE</code> variant plus <code>METADATA$FILENAME</code>; you define virtual columns and partition columns derived from the path.</p>
+<pre><code>CREATE EXTERNAL TABLE lake.events_ext (
+  event_date DATE AS TO_DATE(SPLIT_PART(METADATA$FILENAME, '/', 2)),
+  user_id    STRING AS (VALUE:user_id::STRING)
+)
+PARTITION BY (event_date)
+LOCATION = @lake.events_stage
+AUTO_REFRESH = TRUE
+FILE_FORMAT = (TYPE = PARQUET);</code></pre>
+<ul>
+<li>Metadata refresh comes from cloud event notifications (<code>AUTO_REFRESH</code>) or manual <code>ALTER EXTERNAL TABLE ... REFRESH</code>. Refresh is billed on compute time with per-file overhead.</li>
+<li>Queries are slower than native tables. Partition pruning on path columns is the main tuning lever; a materialized view over an external table can speed hot queries.</li>
+<li>No DML, no Time Travel, no clustering. For new lake designs, Iceberg tables usually win.</li>
+</ul>
+
+<h3>Iceberg tables: managed and unmanaged</h3>
+<p>Apache Iceberg tables store Parquet data plus Iceberg metadata, so Snowflake and other engines (Spark, Trino, Flink) can share one copy.</p>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Snowflake-managed (Snowflake as catalog)</th><th>Externally managed (external catalog)</th></tr></thead><tbody>
+<tr><td>Catalog</td><td>Snowflake</td><td>AWS Glue, Iceberg REST catalogs (including Snowflake Open Catalog), or metadata files in storage, via a catalog integration</td></tr>
+<tr><td>Writes from Snowflake</td><td>Full DML, Snowpipe, Snowpipe Streaming</td><td>Supported for v2/v3 tables through REST and Glue catalogs; autocommit only, no multi-statement transactions</td></tr>
+<tr><td>Maintenance</td><td>Snowflake compacts and expires snapshots</td><td>Owner engine's responsibility</td></tr>
+<tr><td>Replication, platform features</td><td>Supported</td><td>Limited</td></tr>
+<tr><td>Freshness</td><td>Immediate</td><td>Automated refresh polls the catalog; DDL-only schema changes need manual refresh</td></tr>
+<tr><td>External engine reads</td><td>Through Horizon Catalog's Iceberg REST endpoint</td><td>Native to the external catalog</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>External volume</b>: an account-level object with the IAM identity for your bucket. Your cloud provider bills storage, and there is no Snowflake Fail-safe. Alternatively, <code>EXTERNAL_VOLUME = SNOWFLAKE_MANAGED</code> stores files in Snowflake storage with Fail-safe.</li>
+<li><b>Catalog-linked databases</b> auto-discover and sync all namespaces and tables from a remote REST or Glue catalog, with read and write. They cannot be cloned or replicated.</li>
+<li><b>Direct formats</b>: Delta Direct reads Delta Lake tables as Iceberg; Parquet Direct is in preview.</li>
+<li>An externally managed table can be converted to Snowflake-managed to gain full platform support.</li>
+<li>Iceberg auto-refresh has no per-file overhead, unlike external tables.</li>
+</ul>
+
+<h3>Dynamic, hybrid and interactive tables as targets</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>Ingestion role</th><th>Watch out for</th></tr></thead><tbody>
+<tr><td>Dynamic table</td><td>Declarative pipeline stage: a query plus <code>TARGET_LAG</code>; refreshes incrementally or fully from loaded raw tables</td><td>Not a loader itself; design detail in "Transforming data"</td></tr>
+<tr><td>Hybrid table</td><td>Operational (OLTP-style) data with enforced primary keys and fast single-row lookups; load bulk data with CTAS or <code>COPY</code> into an empty table for best speed</td><td>Not for large analytic scans or high-volume streaming</td></tr>
+<tr><td>Interactive table</td><td>Serves sub-second, high-concurrency queries on an interactive warehouse; built with <code>CREATE INTERACTIVE TABLE ... CLUSTER BY ... AS SELECT</code>, with optional <code>TARGET_LAG</code> (minimum 60 seconds) for auto-refresh from a source table</td><td>No UPDATE or DELETE (only INSERT OVERWRITE), no streams, no Fail-safe; queries over 5 seconds on the interactive warehouse are re-run on a fallback standard warehouse. The docs page does not label its release status: check before relying on it.</td></tr>
+</tbody></table></div>
+
+<div class="key"><b>Exam angles</b>"Spark and Snowflake must both write the same tables, Snowflake should manage compaction": Snowflake-managed Iceberg exposed to Spark through Horizon. "Glue stays the catalog of record": externally managed Iceberg, possibly a catalog-linked database. "Legacy external table, slow refresh bills": move to Iceberg. Interactive tables are typically built and refreshed from a source table (CTAS plus TARGET_LAG) rather than loaded directly by a pipe.</div>
+</div></section>
+
+<section class="band" id="schema-change"><div class="wrap">
+<h2>Schema detection, schema evolution and storage lifecycle</h2>
+
+<h3>Schema detection</h3>
+<p><code>INFER_SCHEMA</code> reads Parquet, Avro, ORC, JSON or CSV files in a stage and returns column names and types. <code>CREATE TABLE ... USING TEMPLATE</code> builds a table from that result. Review the inferred types before relying on them, because later evolution never changes an existing column's type.</p>
+<pre><code>CREATE TABLE raw.orders
+  USING TEMPLATE (
+    SELECT ARRAY_AGG(OBJECT_CONSTRUCT(*))
+    FROM TABLE(INFER_SCHEMA(
+      LOCATION =&gt; '@raw.orders_stage',
+      FILE_FORMAT =&gt; 'parquet_ff')))
+  ENABLE_SCHEMA_EVOLUTION = TRUE;</code></pre>
+
+<h3>Table schema evolution</h3>
+<p>With <code>ENABLE_SCHEMA_EVOLUTION = TRUE</code>, loads automatically add new columns found in files and drop <code>NOT NULL</code> from columns missing in new files.</p>
+<ul>
+<li><b>Requirements</b>: <code>MATCH_BY_COLUMN_NAME</code> in the COPY; the loading role (for Snowpipe, the pipe owner) has <code>EVOLVE SCHEMA</code> or <code>OWNERSHIP</code> on the table; for CSV with headers, <code>ERROR_ON_COLUMN_COUNT_MISMATCH = FALSE</code>.</li>
+<li><b>Limits</b>: a COPY adds at most 100 columns or makes one schema change per operation by default (Snowpipe has no one-change limit). Type changes and renames never happen automatically.</li>
+<li><b>Support</b>: COPY and Snowpipe fully; high-performance Snowpipe Streaming for standard and managed Iceberg tables (no structured nested columns, top-level only for Iceberg); the Kafka connector with schematization. Not applied to <code>INSERT</code> or tasks.</li>
+<li><b>Nested data</b>: with <code>INFER_NESTED_TYPES</code>, nested fields can become structured columns and gain new fields. Managed Iceberg v2 cannot hold <code>VARIANT</code>; use v3.</li>
+<li>Changes are recorded in the <code>SchemaEvolutionRecord</code> field (visible in <code>DESCRIBE TABLE</code>, <code>SHOW COLUMNS</code>, <code>INFORMATION_SCHEMA.COLUMNS</code>).</li>
+</ul>
+
+<h3>Designing for data source changes</h3>
+<ul>
+<li><b>Additive changes</b> (new fields): schema evolution, or land into a <code>VARIANT</code> column and project later. The variant landing zone is the most tolerant pattern.</li>
+<li><b>Breaking changes</b> (type change, rename): stop the pipe, add a new column or new table version, backfill, then switch consumers through a view. Views shield downstream users from physical change.</li>
+<li><b>Location changes</b> (new bucket, account move): recreate the stage or pipe; note that a recreated pipe loses its 14-day load history, so files may reload unless paths are controlled.</li>
+<li><b>Source system replacement</b>: run old and new pipelines in parallel and reconcile counts before cutover.</li>
+</ul>
+
+<h3>Storage lifecycle policies</h3>
+<p>A storage lifecycle policy is a schema-level object that archives or expires table rows by a rule, usually age. Snowflake applies it daily on shared serverless compute (the first run usually happens within minutes of attaching it). The policy body is a SQL expression returning <code>BOOLEAN</code> over the columns named in <code>ON (...)</code>. It works on standard, transient, dynamic and non-auto-refresh interactive tables.</p>
+<pre><code>CREATE STORAGE LIFECYCLE POLICY gov.archive_old_events
+  AS (event_ts TIMESTAMP_NTZ)
+  RETURNS BOOLEAN -&gt; event_ts &lt; DATEADD(DAY, -365, CURRENT_TIMESTAMP())
+  ARCHIVE_TIER = COOL
+  ARCHIVE_FOR_DAYS = 730;
+
+ALTER TABLE raw.events ADD STORAGE LIFECYCLE POLICY gov.archive_old_events ON (event_ts);
+-- or at creation: CREATE TABLE ... WITH STORAGE LIFECYCLE POLICY gov.archive_old_events ON (event_ts);
+-- detach:        ALTER TABLE raw.events DROP STORAGE LIFECYCLE POLICY;
+
+-- Bring back only what you need, before it expires (WHERE is required)
+CREATE TABLE restore.events_2025_q1
+  FROM ARCHIVE OF raw.events AS e
+  WHERE e.event_ts BETWEEN '2025-01-01' AND '2025-03-31';</code></pre>
+<ul>
+<li><b>Tiers</b>: COOL (fast retrieval, minimum 90 days) and COLD (about a quarter of COOL's storage price, minimum 180 days, retrieval up to 48 hours, not on Azure). The tier is fixed for the table's life.</li>
+<li>Without an archive tier, matching rows are simply deleted. Archived rows cannot be queried; restore them into a new table. <code>SYSTEM$GET_TABLE_ARCHIVE_METADATA</code> shows what is archived without retrieval cost.</li>
+<li>Gotchas: archived data is not replicated; UPDATE, DELETE and MERGE are blocked while the policy runs (INSERT and COPY continue); deleting early still bills the minimum period; creating a policy needs <code>CREATE STORAGE LIFECYCLE POLICY</code> on the schema; attaching one needs <code>OWNERSHIP</code> of the table or the account-level <code>APPLY STORAGE LIFECYCLE POLICY</code> privilege; detaching needs <code>OWNERSHIP</code> of the table; restoring with <code>FROM ARCHIVE OF</code> needs <code>OWNERSHIP</code> of the source table. A table can have only one policy, and the policy's tier (COOL or COLD) cannot be altered: create a new policy instead.</li>
+</ul>
+
+<div class="key"><b>Exam angles</b>Schema evolution silently does nothing if <code>MATCH_BY_COLUMN_NAME</code> is missing or the pipe owner lacks <code>EVOLVE SCHEMA</code>. It never widens a type. "Keep seven years for compliance but rarely read anything older than one" fits a lifecycle policy with COLD archive. "Must read archived rows within minutes" rules out COLD.</div>
+</div></section>
+
+<section class="band" id="unloading"><div class="wrap">
+<h2>Unloading data</h2>
+<p><code>COPY INTO &lt;location&gt;</code> writes the result of a table or query to files in an internal stage, external stage or (if allowed) a direct cloud URL. Then <code>GET</code> downloads from internal stages; cloud tools read external ones.</p>
+<pre><code>COPY INTO @exports.partner_stage/orders/
+  FROM (SELECT order_id, region, amount, order_date FROM sales.orders
+        WHERE order_date &gt;= '2026-12-01')
+  PARTITION BY ('region=' || region)
+  FILE_FORMAT = (TYPE = PARQUET)
+  MAX_FILE_SIZE = 268435456   -- 256 MB
+  HEADER = TRUE;</code></pre>
+<ul>
+<li><b>Formats</b>: CSV/TSV and other delimited text, JSON (newline-delimited; only from a single <code>VARIANT</code> column, so build each row with <code>OBJECT_CONSTRUCT</code> in the query), and Parquet. These are the only <code>TYPE</code> values COPY INTO &lt;location&gt; accepts, so XML, Avro and ORC cannot be unloaded.</li>
+<li><b>File sizing</b>: output is split across parallel threads; default <code>MAX_FILE_SIZE</code> is 16 MB (16777216 bytes), a target rather than an exact size; the maximum is 5 GB for S3, Google Cloud Storage and Azure stages. <code>SINGLE = TRUE</code> writes one file; the 16 MB default still applies, so raise <code>MAX_FILE_SIZE</code> (up to 5 GB) for a large single file. Names start with <code>data_</code> unless you add a prefix.</li>
+<li><b>PARTITION BY</b> writes Hive-style folders for data lake consumers. <code>OVERWRITE = TRUE</code> replaces existing files with the same names (it does not delete others); <code>INCLUDE_QUERY_ID = TRUE</code> makes names unique per run. With <code>PARTITION BY</code>, <code>INCLUDE_QUERY_ID</code> is forced to TRUE and <code>OVERWRITE</code> and <code>SINGLE</code> are not allowed. For Parquet, <code>HEADER = TRUE</code> keeps the real column names (otherwise col1, col2...).</li>
+<li><b>Security</b>: <code>PREVENT_UNLOAD_TO_INLINE_URL</code> and <code>REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_OPERATION</code> stop exfiltration to ad-hoc buckets (see "Encryption, network and authentication").</li>
+<li><b>Cost</b>: warehouse time plus cloud egress if the bucket is in another region or cloud.</li>
+</ul>
+<p><b>Alternatives to unloading.</b> If the consumer has a Snowflake account, secure data sharing gives live data with no files (see "Data sharing and the Marketplace"). If the consumer runs Spark or Trino on a lake, write a Snowflake-managed Iceberg table they read through Horizon instead of exporting Parquet copies.</p>
+<div class="key"><b>Exam angles</b>"One file for a legacy tool": <code>SINGLE = TRUE</code>, raise <code>MAX_FILE_SIZE</code> and mind the 5 GB cap. "Partner needs XML": not possible natively. "Avoid copies going stale": share or Iceberg, not unload. "Data must not be unloaded to personal buckets": the account parameters above.</div>
+</div></section>
+
+<section class="band" id="ecosystem-tools"><div class="wrap">
+<h2>Drivers, APIs, command-line tools and Snowpark</h2>
+
+<h3>Drivers and connectors</h3>
+<ul>
+<li><b>Drivers</b>: JDBC, ODBC, .NET, Go, Node.js and PHP PDO, plus the <b>Snowflake Connector for Python</b> (with pandas support through <code>write_pandas</code>) and the SQLAlchemy dialect. BI and ETL tools connect through these. Keep drivers current: authentication features such as key pair, OAuth, workload identity federation and programmatic access tokens depend on driver versions.</li>
+<li><b>Snowflake Connector for Spark</b> (<code>spark-snowflake</code>): lets a Spark cluster you run (Databricks, EMR, Dataproc) read and write Snowflake tables. It pushes filters and many operations down to Snowflake as SQL and moves bulk data through an internal stage. Compute is split: Spark cluster plus Snowflake warehouse.</li>
+</ul>
+
+<h3>API endpoints and network allowlisting</h3>
+<ul>
+<li><b>SQL API</b> (<code>/api/v2/statements</code>): a REST interface to submit statements, check status, cancel, and fetch results in partitions. Suits languages without a driver or serverless functions. Authenticate with OAuth, key pair (JWT) or a programmatic access token. It does not support <code>PUT</code>/<code>GET</code>; transactions, <code>USE</code> and session variables work only in multi-statement requests. Network policies apply.</li>
+<li><b><code>SYSTEM$ALLOWLIST()</code></b> returns JSON with the host names and ports clients must reach: account and Snowsight hosts, stage buckets, OCSP and CRL endpoints, client redirect hosts, telemetry and others (including Openflow). Feed it to a corporate firewall or to SnowCD, the connectivity diagnostic tool. Add every entry returned, not only documented types. <code>SYSTEM$ALLOWLIST_PRIVATELINK()</code> returns the private connectivity equivalents.</li>
+</ul>
+<pre><code>SELECT t.value:type::STRING AS type,
+       t.value:host::STRING AS host,
+       t.value:port::NUMBER AS port
+FROM TABLE(FLATTEN(INPUT =&gt; PARSE_JSON(SYSTEM$ALLOWLIST()))) t;</code></pre>
+
+<h3>SnowSQL and Snowflake CLI</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>SnowSQL</th><th>Snowflake CLI (<code>snow</code>)</th></tr></thead><tbody>
+<tr><td>Purpose</td><td>Legacy interactive SQL shell and batch script runner</td><td>Developer tool for SQL plus project workflows</td></tr>
+<tr><td>Strengths</td><td>Running scripts, <code>PUT</code>/<code>GET</code>, variables</td><td><code>snow sql</code>, stage commands, deploying Streamlit apps, Native Apps, Snowpark functions and procedures, SPCS services, notebooks, Git integration; scriptable in CI/CD</td></tr>
+<tr><td>Direction</td><td>Officially a legacy client: still supported (1.5.x until 16 April 2028; older minor versions end earlier) but receives no new features</td><td>Preferred client for new installs and new work; all new features go here. <code>snow helpers import-snowsql-connections</code> migrates SnowSQL connections</td></tr>
+</tbody></table></div>
+<p>Snowflake CLI's role in CI/CD pipelines is covered in "Development lifecycle, tools and AI architecture".</p>
+
+<h3>Snowpark</h3>
+<p>Snowpark is a set of libraries for Python, Java and Scala that build DataFrame operations lazily and translate them to SQL that runs on a Snowflake warehouse. Data does not leave Snowflake. User code such as UDFs, UDTFs and stored procedures runs in secure sandboxes on the warehouse; Python uses packages from the Anaconda channel or artifact repositories. Snowpark-optimized warehouses give more memory per node for ML training.</p>
+<ul>
+<li><b>Python</b>: widest adoption, pandas on Snowflake (the Snowpark pandas API) and ML integration.</li>
+<li><b>Java and Scala</b>: same DataFrame model for JVM teams; Scala suits teams migrating Spark Scala logic by hand.</li>
+</ul>
+
+<h3>Snowpark Connect for Apache Spark</h3>
+<p>Snowpark Connect runs existing PySpark, Spark SQL, Scala or Java Spark DataFrame code on Snowflake compute with little or no rewrite. It uses the Spark Connect protocol (Spark 3.4 and later), which splits a thin client from the server; Snowflake plays the server. There is no Spark cluster to manage, and governance stays in Snowflake. Develop interactively in Snowflake Notebooks, VS Code or IntelliJ, or submit batch jobs with the Snowpark Submit CLI (orchestrated by Airflow, for example). Check the troubleshooting page for unsupported Spark APIs before planning a migration.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Option</th><th>Code you write</th><th>Where compute runs</th><th>Pick it when</th></tr></thead><tbody>
+<tr><td>Spark connector</td><td>Spark</td><td>Your Spark cluster plus Snowflake</td><td>You keep a Spark platform and exchange data with Snowflake</td></tr>
+<tr><td>Snowpark Connect</td><td>Existing Spark DataFrame code</td><td>Snowflake warehouse</td><td>You want to retire Spark clusters without rewriting</td></tr>
+<tr><td>Snowpark API</td><td>Snowpark DataFrames</td><td>Snowflake warehouse</td><td>New code, or full access to Snowflake-specific features</td></tr>
+</tbody></table></div>
+
+<div class="key"><b>Exam angles</b>"Firewall blocks client connections": run <code>SYSTEM$ALLOWLIST</code> and SnowCD. "Serverless function must run SQL without a driver": SQL API. "Upload local files from the API": not possible, use a driver or CLI with <code>PUT</code>. "Move hundreds of PySpark jobs off a cluster quickly": Snowpark Connect, not the Spark connector.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>IoT devices send JSON events through a gateway service. The business wants rows queryable within 10 seconds, and there is no cloud bucket in the design. What do you recommend?</summary><p>Snowpipe Streaming with the high-performance architecture, writing rows through the SDK or REST API. Snowpipe needs files in a stage and typically runs at minute-level latency, and the classic streaming SDK should not be used for new work.</p></details>
+<details><summary>A team reruns last week's COPY INTO after fixing a downstream bug, and it reports zero files loaded. The files are still in the stage. Why, and how should they reload?</summary><p>COPY load metadata remembers loaded files for 64 days and skips them. They should truncate or delete the affected rows first and then use <code>FORCE = TRUE</code>, otherwise forcing creates duplicates.</p></details>
+<details><summary>A Kafka pipeline must deliver exactly once, in partition order, and recover cleanly after connector restarts. Which version of the Kafka connector and which mechanism make that possible?</summary><p>Kafka connector v4, which uses only high-performance Snowpipe Streaming with named channels. Each channel stores an offset token, so after a restart the connector resumes from the last committed Kafka offset.</p></details>
+<details><summary>New columns appear in Parquet files, but the Snowpipe target table never gains them, even though ENABLE_SCHEMA_EVOLUTION is TRUE. Name two likely causes.</summary><p>The pipe's COPY statement may lack <code>MATCH_BY_COLUMN_NAME</code>, or the role that owns the pipe lacks <code>EVOLVE SCHEMA</code> (or <code>OWNERSHIP</code>) on the table. Both are required for evolution during loads.</p></details>
+<details><summary>A company must load CDC from on-premises SQL Server without buying an ETL tool, and security forbids opening the database to the internet. What fits?</summary><p>Openflow with its SQL Server connector on a BYOC deployment inside the company's network. The data plane runs where it can reach the database, while Snowflake manages the control plane.</p></details>
+<details><summary>Data engineers run Spark on EMR and want to write tables that Snowflake analysts also query, with Snowflake handling compaction and replication. Which table design fits?</summary><p>Snowflake-managed Iceberg tables on an external volume, with Spark reading and writing through the Horizon Catalog Iceberg REST endpoint. Externally managed tables would leave maintenance to the external engine and give limited replication support.</p></details>
+<details><summary>Regulators require seven years of event retention, but analysts only query the last 12 months and can wait two days for older data. How do you cut storage cost?</summary><p>Attach a storage lifecycle policy that archives rows older than a year to the COLD tier, retained for the remaining period. COLD is the cheapest tier and its retrieval delay of up to 48 hours is acceptable; restore with <code>CREATE TABLE ... FROM ARCHIVE OF</code>.</p></details>
+<details><summary>A partner needs daily order data as one XML file. What do you tell them?</summary><p>Snowflake cannot unload XML; supported unload formats are delimited text, JSON and Parquet. Offer Parquet or CSV with <code>SINGLE = TRUE</code> and a raised <code>MAX_FILE_SIZE</code> (up to 5 GB), or secure data sharing if the partner has a Snowflake account.</p></details>
+<details><summary>Corporate firewall rules block a new JDBC application from connecting and from uploading files with PUT. What is the systematic fix?</summary><p>Run <code>SYSTEM$ALLOWLIST()</code> (or the PrivateLink variant) and allow every host and port it returns, including stage and OCSP hosts, then verify with SnowCD. Allowing only the account URL misses the stage bucket used by PUT.</p></details>
+<details><summary>Salesforce Data Cloud customer profiles must be joined with Snowflake sales data and stay current, with no pipelines to maintain. What approach fits?</summary><p>The Salesforce Data Cloud zero-copy connector. Shared objects appear as views in a read-only catalog-linked database and are queried in place, so there is no ETL or stale copy.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-overview">Overview of data loading</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/copy-into-table">COPY INTO &lt;table&gt;</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-transform">Transforming data during a load</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro">Snowpipe</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-billing">Snowpipe costs</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview">Snowpipe Streaming overview</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-high-performance-overview">Snowpipe Streaming key concepts (high-performance architecture)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-classic-overview">Snowpipe Streaming classic architecture</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/kafka-connector/index">Snowflake Connector for Kafka</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/kafka-connector/migrate-v3-to-v4">Migrate from Kafka connector v3 to v4</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-integration/openflow/about">About Snowflake Openflow</a></li>
+<li><a href="https://docs.snowflake.com/en/connectors/servicenow/about">About the Snowflake Connector for ServiceNow</a></li>
+<li><a href="https://docs.snowflake.com/en/connectors/google/gard/gard-connector-about">About the Snowflake Connector for Google Analytics Raw Data</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-integration/zero-copy/about-salesforce-datacloud">About Salesforce Data Cloud and Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-integration/zero-copy/about-sap-snowflake">About Snowflake and SAP Zero-Copy Integration</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-external-intro">Introduction to external tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-iceberg">Apache Iceberg tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/interactive">Interactive tables and interactive warehouses</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-schema-evolution">Table schema evolution</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/infer_schema">INFER_SCHEMA</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/storage-management/storage-lifecycle-policies">Storage lifecycle policies</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-storage-lifecycle-policy">CREATE STORAGE LIFECYCLE POLICY</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/storage-management/storage-lifecycle-policies-create-manage">Create and manage storage lifecycle policies</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/storage-management/storage-lifecycle-policies-retrieving-archived-data">Retrieve archived data</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-unload-overview">Overview of data unloading</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/copy-into-location">COPY INTO &lt;location&gt;</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-unload-considerations">Data unloading considerations</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/sql-api/intro">Snowflake SQL API</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/system_allowlist">SYSTEM$ALLOWLIST</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-cli/index">Snowflake CLI</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowsql">SnowSQL (legacy CLI client)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowsql-migrate">Migrating from SnowSQL to Snowflake CLI</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/spark-connector">Snowflake Connector for Spark</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark/index">Snowpark API</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark-connect/snowpark-connect-overview">Snowpark Connect for Apache Spark</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/recovery-dr/">← 7. Recovery, replication and business continuity</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/transformation/">9. Transforming data →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

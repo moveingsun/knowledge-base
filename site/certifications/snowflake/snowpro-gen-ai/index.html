@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SnowPro Specialty: Gen AI primer</title>
-<meta name="description" content="A primer for the SnowPro Specialty Gen AI exam (GES-C03): which Cortex feature fits, AI functions, Cortex Search, Cortex Analyst, Cortex Agents, document processing, fine-tuning, governance and cost, and a self-check.">
+<title>SnowPro Specialty: Gen AI study guide (GES-C03)</title>
+<meta name="description" content="A complete study guide for the SnowPro Specialty Gen AI exam, GES-C03: choosing Cortex AI features, AI functions, Cortex Search and RAG, document processing, Cortex Analyst, CoWork, CoCo, Cortex Agents, governance, cost and AI Observability.">
 <link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-gen-ai/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,6 +61,7 @@ section.band:nth-of-type(even) details{background:var(--bg)}
 summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
 details[open] summary{border-bottom:1px solid var(--line)}
 details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
 footer{font-size:13px;color:var(--mut)}
 footer a{color:var(--ort)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
@@ -71,214 +72,76 @@ footer a{color:var(--ort)}
 
 <header class="band"><div class="wrap">
 <a href="/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Knowledge base</a>
-<h1>SnowPro Specialty: Gen AI primer</h1>
-<p class="lede">The Gen AI specialty tests Snowflake Cortex AI: which feature fits a use case, how to call it, how to govern it and what it costs. The current version is GES-C03, which replaces GES-C02 (GES-C02 had replaced GES-C01). It leans further into production apps and agents. Exam facts checked against learn.snowflake.com on Dec 19, 2026; Cortex changes fast, so check function names in the docs.</p>
-<a class="back" href="/certifications/snowflake/snowpro-core/">Start with the SnowPro Core cheat sheet</a>
+<h1>SnowPro Specialty: Gen AI study guide (GES-C03)</h1>
+<p class="lede">A complete, chapter-by-chapter guide to the GES-C03 exam, written from Snowflake documentation so it can be your only study material. Work through the chapters in order, do each chapter&#x27;s check-yourself questions, then practise on the test site.</p>
 </div></header>
 
 <nav class="bar" aria-label="Sections"><div class="wrap">
-<a href="#glance">Exam at a glance</a><a href="#map">Which feature</a><a href="#functions">AI functions</a><a href="#search">Cortex Search</a><a href="#analyst">Cortex Analyst</a><a href="#agents">Agents and CoWork</a><a href="#docs">Documents</a><a href="#tune">Models and tuning</a><a href="#gov">Governance and cost</a><a href="#quiz">Self-check</a>
+<a href="#glance">The exam at a glance</a><a href="#domains">Domains and weights</a><a href="#chapters">Chapters</a><a href="#plan">How to study with this guide</a>
 </div></nav>
 
 <section class="band" id="glance"><div class="wrap">
-<h2>1 · Exam at a glance</h2>
+<h2>The exam at a glance</h2>
 <div class="grid">
 <div>
 <div class="tw"><table class="stack"><thead><tr><th>Item</th><th>Detail</th></tr></thead><tbody>
-<tr><td>Exam code</td><td>GES-C03 (replacing GES-C02; GES-C01 before that)</td></tr>
-<tr><td>Cost</td><td>$225 per attempt, the Specialty price on Snowflake's certification FAQ</td></tr>
-<tr><td>Format</td><td>Third-party guides for earlier versions list 55 questions in 85 minutes; the official page doesn't state it</td></tr>
-<tr><td>Passing score</td><td>750 on a 0 to 1000 scale (third-party guides)</td></tr>
-<tr><td>Recommended experience</td><td>1+ year of Gen AI work with Snowflake in an enterprise; Python helps; SQL and data engineering assumed</td></tr>
+<tr><td>Exam code</td><td>GES-C03. It replaces GES-C02, which replaced GES-C01.</td></tr>
+<tr><td>Dates</td><td>GES-C03 opens on January 20, 2027. GES-C02 retires on February 28, 2027, so you can sit either version until then.</td></tr>
+<tr><td>Format</td><td>55 questions in 90 minutes, according to Snowflake's transition FAQ</td></tr>
+<tr><td>Question style</td><td>Scenario-based multiple choice: you pick the feature, setting or design that fits a stated need</td></tr>
+<tr><td>Passing score</td><td>Not published for this version. Earlier versions used 750 on a 0 to 1000 scale.</td></tr>
+<tr><td>Who it is for</td><td>At least a year of hands-on Gen AI work in Snowflake, comfortable with SQL and data engineering. Python helps.</td></tr>
 </tbody></table></div>
 </div>
 <div>
-<div class="key"><b>What the official overview tests</b>Pick the right Cortex AI capability for a use case. Build production apps and pipelines with Cortex AI functions, Cortex Search, Cortex Analyst, CoWork and document processing. Design agentic workflows with Cortex Agents. Govern, monitor and optimize: model access, RBAC, cost and observability.</div>
-<div class="key"><b>Names move</b>Older material says <code>SNOWFLAKE.CORTEX.COMPLETE</code>, <code>CLASSIFY_TEXT</code> and Document AI. Current docs lead with the <code>AI_*</code> functions such as <code>AI_COMPLETE</code>, <code>AI_CLASSIFY</code> and <code>AI_EXTRACT</code>. Know both.</div>
+<div class="key"><b>What changed in C03</b>The exam follows the life of an AI application: choose, build, run as agents, then govern and measure. Expect questions on teams of agents working together, connecting agents to outside tools over MCP, CoWork for business users and CoCo for developers, safety guardrails and redaction, spending limits, quality evaluations, which identity an agent acts as, and what to do when a model is retired. Hosting your own models in Snowpark Container Services is no longer tested here.</div>
+<div class="key"><b>Names move fast</b>Snowflake Intelligence is now Snowflake CoWork. Cortex Code is now Snowflake CoCo. <code>SNOWFLAKE.CORTEX.COMPLETE</code> became <code>AI_COMPLETE</code>, and Document AI gave way to <code>AI_EXTRACT</code> and <code>AI_PARSE_DOCUMENT</code>. Questions may use either the old or the new name, so each chapter gives both.</div>
 </div>
 </div>
 </div></section>
 
-<section class="band" id="map"><div class="wrap">
-<h2>2 · Which Cortex feature fits</h2>
-<div class="tw"><table class="stack"><thead><tr><th>Use case</th><th>Feature</th></tr></thead><tbody>
-<tr><td>Run an LLM over every row in a table: summarize, classify, translate, score sentiment</td><td>AI functions in SQL</td></tr>
-<tr><td>Answer questions from documents or text, with sources (RAG)</td><td>Cortex Search, plus <code>AI_COMPLETE</code> to write the answer</td></tr>
-<tr><td>Business users ask questions of structured tables in plain English</td><td>Cortex Analyst on a semantic view or semantic model</td></tr>
-<tr><td>One assistant that decides whether to query tables, search documents or call a tool</td><td>Cortex Agents (the engine behind Snowflake CoWork)</td></tr>
-<tr><td>Pull fields out of PDFs, invoices or forms</td><td><code>AI_EXTRACT</code>, <code>AI_PARSE_DOCUMENT</code> (Document AI in older material)</td></tr>
-<tr><td>A smaller model that does one narrow task as well as a big one</td><td>Fine-tuning</td></tr>
-<tr><td>Similarity search you build yourself</td><td><code>VECTOR</code> data type, <code>AI_EMBED</code>, vector similarity functions</td></tr>
+<section class="band" id="domains"><div class="wrap">
+<h2>Domains and weights</h2>
+<p>Spend your time in proportion to the weights. Domain 2 is the largest, so it gets three chapters.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Domain</th><th>Weight</th><th>About</th><th>Chapters</th></tr></thead><tbody>
+<tr><td>1. Evaluate Cortex AI capabilities</td><td>24%</td><td>Picking the right feature and model, configuration trade-offs, the model lifecycle</td><td>1</td></tr>
+<tr><td>2. Build AI applications and pipelines</td><td>31%</td><td>AI functions, retrieval and documents, Cortex Analyst, user interfaces, pipelines</td><td>2, 3, 4</td></tr>
+<tr><td>3. Agentic AI workflows</td><td>23%</td><td>Building, orchestrating, tuning and troubleshooting Cortex Agents</td><td>5</td></tr>
+<tr><td>4. Governance, cost and observability</td><td>22%</td><td>Access control, safety, cost management and quality evaluation</td><td>6, 7</td></tr>
 </tbody></table></div>
 </div></section>
 
-<section class="band" id="functions"><div class="wrap">
-<h2>3 · AI functions</h2>
+<section class="band" id="chapters"><div class="wrap">
+<h2>Chapters</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Chapter</th><th>Exam domain</th><th>What you learn</th></tr></thead><tbody><tr><td>1. <a href="/certifications/snowflake/snowpro-gen-ai/choosing-cortex-ai/">Choosing the right Cortex AI capability</a></td><td>Domain 1 · 24%</td><td>Which Cortex feature fits which job, how to pick a model, RAG vs fine-tuning vs prompting, cross-region inference, access patterns, MCP, and the model lifecycle.</td></tr><tr><td>2. <a href="/certifications/snowflake/snowpro-gen-ai/ai-functions/">Cortex AI functions in production</a></td><td>Domain 2 · 31%</td><td>AI_COMPLETE and the task-specific AI functions, structured output, helper functions, vector similarity, composing functions, and building reliable, affordable AI pipelines.</td></tr><tr><td>3. <a href="/certifications/snowflake/snowpro-gen-ai/search-rag-documents/">Cortex Search, RAG and document processing</a></td><td>Domain 2 · 31%</td><td>Building Cortex Search services, chunking and embeddings, retrieval quality and hallucination control, multimodal content, and AI_PARSE_DOCUMENT and AI_EXTRACT pipelines.</td></tr><tr><td>4. <a href="/certifications/snowflake/snowpro-gen-ai/analyst-cowork-coco/">Cortex Analyst, CoWork and CoCo</a></td><td>Domain 2 · 31%</td><td>Semantic views for Cortex Analyst, accuracy tuning and verified queries, authentication patterns, multi-turn chat, Snowflake CoWork for business users and Snowflake CoCo for developers.</td></tr><tr><td>5. <a href="/certifications/snowflake/snowpro-gen-ai/agents/">Cortex Agents and agentic workflows</a></td><td>Domain 3 · 23%</td><td>Building Cortex Agents, configuring tools including MCP connectors, multi-agent orchestration, context and memory, instructions, Analytical Search, troubleshooting and production readiness.</td></tr><tr><td>6. <a href="/certifications/snowflake/snowpro-gen-ai/governance/">Governance, access and AI safety</a></td><td>Domain 4 · 22%</td><td>Privileges and roles for Cortex, model access control, semantic view promotion, cross-region inference, Cortex AI Guardrails, AI_REDACT, Agent Identity, MCP governance and prompt-injection defences.</td></tr><tr><td>7. <a href="/certifications/snowflake/snowpro-gen-ai/cost-observability/">Cost control and AI Observability</a></td><td>Domain 4 · 22%</td><td>How each Cortex service is billed, AI Cost Controls, tracking usage, sizing and Provisioned Throughput, and evaluating quality with AI Observability, TruLens and agent evaluations.</td></tr></tbody></table></div>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap">
+<h2>How to study with this guide</h2>
+<div class="flow"><div><b>Week 1</b><span>Chapters 1 to 3</span></div><i>→</i><div><b>Week 2</b><span>Chapters 4 to 5</span></div><i>→</i><div><b>Week 3</b><span>Chapters 6 to 7</span></div><i>→</i><div class="o"><b>Week 4</b><span>Practice and review</span></div></div>
 <div class="grid">
 <div>
-<div class="tw"><table class="stack"><thead><tr><th>Function</th><th>Does</th></tr></thead><tbody>
-<tr><td><code>AI_COMPLETE</code></td><td>General prompt to a chosen model; also takes images with multimodal models</td></tr>
-<tr><td><code>AI_CLASSIFY</code></td><td>Puts text (or images) into categories you list</td></tr>
-<tr><td><code>AI_FILTER</code></td><td>Returns TRUE or FALSE for a natural-language condition, for use in WHERE or JOIN</td></tr>
-<tr><td><code>AI_AGG</code>, <code>AI_SUMMARIZE_AGG</code></td><td>Aggregate across many rows, past the context window of one call</td></tr>
-<tr><td><code>AI_SENTIMENT</code></td><td>Sentiment, overall or per aspect you name</td></tr>
-<tr><td><code>AI_TRANSLATE</code></td><td>Translation between supported languages</td></tr>
-<tr><td><code>AI_EXTRACT</code></td><td>Pulls named fields from text or files</td></tr>
-<tr><td><code>AI_REDACT</code></td><td>Removes personal information from text</td></tr>
-<tr><td><code>AI_EMBED</code></td><td>Vector embeddings for text or images</td></tr>
-<tr><td><code>AI_TRANSCRIBE</code></td><td>Speech in audio files to text</td></tr>
-</tbody></table></div>
+<h3>For each chapter</h3>
+<ul>
+<li>Read it once straight through for the shape of the topic.</li>
+<li>Run the SQL examples in a trial account. If your region lacks a model, turn on cross-region inference (chapter 1). Hands-on use is what makes scenario questions easy.</li>
+<li>Answer the check-yourself questions before opening them. Re-read any section you missed.</li>
+<li>Read the "Exam angles" callouts again the day before the exam.</li>
+</ul>
 </div>
 <div>
-<h3>Calling <code>AI_COMPLETE</code></h3>
-<pre><code>SELECT AI_COMPLETE(
-  model  =&gt; 'claude-sonnet-4-5',
-  prompt =&gt; 'Summarize: ' || review_text,
-  model_parameters =&gt; {'temperature': 0, 'max_tokens': 200},
-  response_format  =&gt; {'type': 'json', 'schema': {...}}
-) FROM reviews;</code></pre>
+<h3>How the questions think</h3>
 <ul>
-<li><b>Temperature</b> near 0 gives consistent answers; higher gives variety. <b>max_tokens</b> caps output length and cost.</li>
-<li><b>Structured output:</b> pass a JSON schema in <code>response_format</code> so every row returns the same shape.</li>
-<li><b>Guardrails:</b> the <code>guardrails</code> option filters unsafe output with Cortex Guard.</li>
-<li>A prompt longer than the model's context window fails. Chunk long text first (for example with <code>SPLIT_TEXT_RECURSIVE_CHARACTER</code>) and summarize the pieces.</li>
-<li>Outside SQL, the same models are available through the Cortex REST API and the Python libraries.</li>
+<li>Most questions describe a need and ask for the best fit. Look for the constraint that decides it: least effort, lowest cost, freshest data, strict governance, or lowest latency.</li>
+<li>Prefer the managed, built-in option unless the scenario rules it out. A task-specific AI function usually beats a hand-written prompt, and Cortex Search usually beats a vector pipeline you build yourself.</li>
+<li>Watch for governance traps. Agents and AI functions run with the caller's privileges, and masking and row access policies still apply.</li>
 </ul>
-<p class="c">Model names in the example change over time; the docs list what each region offers.</p>
 </div>
 </div>
+<div class="key"><b>Prerequisite knowledge</b>This guide assumes SnowPro Core knowledge: warehouses, roles and grants, stages, streams and tasks. If those feel shaky, start with the <a href="/certifications/snowflake/snowpro-core/">SnowPro Core cheat sheet</a>.</div>
 </div></section>
 
-<section class="band" id="search"><div class="wrap">
-<h2>4 · Cortex Search</h2>
-<p class="big">A managed search service over text: hybrid vector and keyword search with reranking, kept fresh automatically.</p>
-<div class="grid">
-<div>
-<pre><code>CREATE CORTEX SEARCH SERVICE support_search
-  ON chunk_text
-  ATTRIBUTES product, region
-  WAREHOUSE = search_wh
-  TARGET_LAG = '1 hour'
-AS SELECT chunk_text, product, region, doc_url
-   FROM support_chunks;</code></pre>
-</div>
-<div>
-<ul>
-<li><code>ON</code> names the column searched. <code>ATTRIBUTES</code> are columns you can filter on at query time.</li>
-<li><code>TARGET_LAG</code> and the warehouse work like a dynamic table: the service refreshes as the source changes.</li>
-<li>Query it from SQL with <code>SEARCH_PREVIEW</code>, from Python, or over REST. Pass the top results to <code>AI_COMPLETE</code> as context for a RAG answer.</li>
-<li>Chunk documents first. Smaller chunks of a few hundred tokens usually retrieve better than whole documents.</li>
-<li>Costs: the warehouse for refreshes, serving per GB indexed, and embedding tokens.</li>
-</ul>
-</div>
-</div>
-</div></section>
 
-<section class="band" id="analyst"><div class="wrap">
-<h2>5 · Cortex Analyst</h2>
-<p class="big">Text to SQL over your tables, made reliable by a semantic layer that defines what the business words mean.</p>
-<div class="grid">
-<div>
-<ul>
-<li><b>Semantic view</b> (a schema object) or <b>semantic model</b> (a YAML file on a stage): tables, dimensions, time dimensions, facts, metrics, relationships and synonyms.</li>
-<li><b>Verified queries</b> are question-and-SQL pairs you approve. Analyst reuses them for similar questions, which raises accuracy.</li>
-<li><b>Custom instructions</b> add business rules, such as "fiscal year starts in February".</li>
-<li>For high-cardinality text columns, connect the dimension to a Cortex Search service so Analyst can match user wording to real values without listing them all.</li>
-</ul>
-</div>
-<div>
-<ul>
-<li>Called through a REST API, or as a tool inside Cortex Agents. The generated SQL runs with the caller's role, so normal grants and policies apply.</li>
-<li>Multi-turn: send the conversation history and Analyst rewrites the follow-up question into a standalone one before generating SQL.</li>
-<li>If a question is ambiguous or outside the model, Analyst asks for clarification or suggests questions rather than guessing.</li>
-</ul>
-</div>
-</div>
-</div></section>
-
-<section class="band" id="agents"><div class="wrap">
-<h2>6 · Cortex Agents and Snowflake CoWork</h2>
-<div class="flow">
-<div><b>1</b><span>Plan</span><br>The agent reads the request and picks tools.</div><i>→</i>
-<div><b>2</b><span>Use tools</span><br>Cortex Analyst for tables, Cortex Search for text, custom tools (procedures, functions) for actions.</div><i>→</i>
-<div><b>3</b><span>Reflect</span><br>Checks results, calls more tools if needed.</div><i>→</i>
-<div class="o"><b>4</b><span>Respond</span><br>Answer with citations and any charts.</div>
-</div>
-<ul>
-<li>An <b>agent object</b> stores its instructions, the model used for orchestration, and its tools, and is governed with grants like any other object.</li>
-<li><b>Snowflake CoWork</b> (formerly Snowflake Intelligence, GA November 2025) is the ready-made app where business users talk to agents. It adds Deep Research reports, saved artifacts and file uploads, and it inherits your row access and masking policies.</li>
-<li><b>Observability:</b> agent runs are traced so you can see each step, tool call and the tokens used, and evaluate answer quality.</li>
-<li>Each tool runs with the user's privileges, so an agent can't reveal data the user couldn't query.</li>
-</ul>
-</div></section>
-
-<section class="band" id="docs"><div class="wrap">
-<h2>7 · Documents</h2>
-<div class="grid">
-<div>
-<ul>
-<li><b><code>AI_PARSE_DOCUMENT</code></b> reads a staged PDF or image. OCR mode returns text; LAYOUT mode keeps structure such as tables, as Markdown.</li>
-<li><b><code>AI_EXTRACT</code></b> takes a file and a list of questions or fields and returns answers as JSON.</li>
-<li>Files are referenced with <code>TO_FILE('@stage', 'path')</code>. The stage needs a directory table and server-side encryption. See <a href="/certifications/snowflake/directory-tables/" style="color:var(--ort)">Directory tables</a>.</li>
-</ul>
-</div>
-<div>
-<div class="key"><b>Document AI in older questions</b>Document AI trained a model build in Snowsight and ran it with <code>&lt;model&gt;!PREDICT</code>. Setup needed the <code>SNOWFLAKE.DOCUMENT_INTELLIGENCE_CREATOR</code> database role and CREATE privileges for the model build in a schema. Current docs point new work to <code>AI_EXTRACT</code>.</div>
-</div>
-</div>
-</div></section>
-
-<section class="band" id="tune"><div class="wrap">
-<h2>8 · Models, fine-tuning and embeddings</h2>
-<ul>
-<li><b>Model choice:</b> large models reason better but cost more per token and respond more slowly. Use the smallest model that meets quality, and test on your own data.</li>
-<li><b>Fine-tuning:</b> <code>SNOWFLAKE.CORTEX.FINETUNE('CREATE', ...)</code> trains a supported base model on a query that returns <code>prompt</code> and <code>completion</code> columns. The result is a model object in a schema, called with <code>AI_COMPLETE</code> like any other model. Snowflake has announced fine-tuning's deprecation for Q1 2027, so expect fewer questions on it.</li>
-<li><b>Embeddings and vectors:</b> store <code>AI_EMBED</code> output in a <code>VECTOR(FLOAT, n)</code> column and compare with <code>VECTOR_COSINE_SIMILARITY</code> or similar functions. Cortex Search does this for you; build it yourself only when you need control.</li>
-<li><b>Your own models:</b> the Model Registry and Snowpark Container Services host models Cortex doesn't offer.</li>
-</ul>
-</div></section>
-
-<section class="band" id="gov"><div class="wrap">
-<h2>9 · Governance, cost and observability</h2>
-<div class="grid">
-<div>
-<h3>Access</h3>
-<ul>
-<li>The <code>SNOWFLAKE.CORTEX_USER</code> database role grants use of Cortex AI functions. It's granted to PUBLIC by default; revoke it and grant it to chosen roles to restrict access.</li>
-<li>The account parameter <code>CORTEX_MODELS_ALLOWLIST</code> limits which models anyone can call. Snowflake is deprecating it in favour of model-level RBAC, which grants individual models to roles through application roles. Older questions still use the allowlist.</li>
-<li><code>CORTEX_ENABLED_CROSS_REGION</code> lets requests run in another region when a model isn't offered locally. Off by default; turning it on is a data-residency decision.</li>
-<li>Prompts and responses aren't used to train models, and data stays inside Snowflake's governance boundary.</li>
-</ul>
-</div>
-<div>
-<h3>Cost</h3>
-<ul>
-<li>AI functions bill by tokens, input and output, at a rate that depends on the model. The warehouse running the query is billed separately; a larger warehouse doesn't make LLM calls faster.</li>
-<li>Track usage in Account Usage views such as <code>CORTEX_FUNCTIONS_USAGE_HISTORY</code> and <code>CORTEX_FUNCTIONS_QUERY_USAGE_HISTORY</code>, plus views for Search, Analyst and fine-tuning.</li>
-<li>Save money by picking a smaller model, trimming prompts, setting max_tokens, and running a function once into a table instead of in every dashboard query.</li>
-</ul>
-</div>
-</div>
-</div></section>
-
-<section class="band" id="quiz"><div class="wrap">
-<h2>Self-check</h2>
-<p>Answer in your head, then open each one.</p>
-<details><summary>1. Support wants answers from 20,000 PDF manuals, with links to the source. Which features?</summary><p>Parse and chunk the PDFs, index the chunks in a Cortex Search service, then pass the top results to AI_COMPLETE to write an answer that cites them.</p></details>
-<details><summary>2. Analysts want to ask "revenue by region last quarter" in plain English. What makes the answers trustworthy?</summary><p>Cortex Analyst on a well-defined semantic view or model, with verified queries for common questions.</p></details>
-<details><summary>3. Which columns must the FINETUNE training query return?</summary><p>prompt and completion.</p></details>
-<details><summary>4. How do you stop every role from calling Cortex functions?</summary><p>Revoke SNOWFLAKE.CORTEX_USER from PUBLIC and grant it only to the roles that need it. Limit which models each role can use with model-level RBAC (the older CORTEX_MODELS_ALLOWLIST does this account-wide).</p></details>
-<details><summary>5. A model isn't available in your region. What setting makes it usable, and what's the trade-off?</summary><p>CORTEX_ENABLED_CROSS_REGION. Requests are processed in another region, which may conflict with data-residency rules.</p></details>
-<details><summary>6. Every row must return the same JSON fields from AI_COMPLETE. How?</summary><p>Pass a JSON schema in response_format (structured output), and keep temperature low.</p></details>
-<details><summary>7. One document is too long for the model's context window. What do you do?</summary><p>Split it into chunks, process or summarize each chunk, then combine the results, or use an aggregate function such as AI_AGG.</p></details>
-<details><summary>8. Does a bigger warehouse make AI_COMPLETE calls faster or cheaper?</summary><p>No. Token costs depend on the model and the tokens; a small warehouse is usually enough.</p></details>
-<details><summary>9. A user asks an agent about salaries they can't see. What happens?</summary><p>The tools run with the user's privileges, so the query returns nothing they aren't allowed to read.</p></details>
-<details><summary>10. A dimension has thousands of distinct product names. How do you help Cortex Analyst match user wording?</summary><p>Link that dimension to a Cortex Search service in the semantic model rather than listing sample values.</p></details>
-</div></section>
-
-<footer class="band"><div class="wrap">
-<p>Sources: Snowflake's GES-C03 certification page and certification FAQ (learn.snowflake.com, read Dec 19, 2026); docs.snowflake.com on Cortex AI functions, Cortex Search, Cortex Analyst, Cortex Agents, document processing, fine-tuning and Cortex access control. Function names, models and parameters change often; the docs are authoritative. Related: <a href="/certifications/snowflake/snowpro-advanced-architect/">Architect primer</a>, <a href="/certifications/snowflake/directory-tables/">Directory tables</a>.</p>
-</div></footer>
-
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
 </body>
 </html>

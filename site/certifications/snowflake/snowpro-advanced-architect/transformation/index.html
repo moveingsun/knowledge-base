@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transforming data · Architect study guide</title>
+<meta name="description" content="Views vs tables, dynamic tables, streams and tasks, semi-structured and time-series queries, AI functions in pipelines, dbt Projects, stored procedures and UDFs.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-architect/transformation/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-architect/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Architect study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 9 of 11 · Domain 3 · 20%</p>
+<h1>Transforming data</h1>
+<p class="lede">Views vs tables, dynamic tables, streams and tasks, semi-structured and time-series queries, AI functions in pipelines, dbt Projects, stored procedures and UDFs.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#views-tables">Views, tables and staging layers</a><a href="#dynamic-tables">Dynamic tables</a><a href="#streams-tasks">Streams and tasks</a><a href="#semi-structured-time-series">Querying semi-structured and time-series data</a><a href="#ai-functions">AI functions in transformation pipelines</a><a href="#dbt-projects">dbt Projects on Snowflake</a><a href="#procedures-functions">Stored procedures and functions</a><a href="#choosing">Choosing a transformation approach</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="views-tables"><div class="wrap">
+<h2>Views, tables and staging layers</h2>
+<p>Every transformation design starts with one choice: do you store the result, or compute it each time someone asks? Snowflake gives you a range of answers. A standard view stores nothing. A materialized view stores the result of a single-table query and keeps it current. A dynamic table stores the result of almost any query and refreshes it to a freshness target. A table built by your own pipeline (streams and tasks, dbt, a stored procedure) stores whatever you write to it.</p>
+
+<h3>Standard views</h3>
+<p>A standard (non-materialized) view is a named query. Snowflake runs the query each time the view is referenced, so the result is always current, there is no storage cost and no refresh to manage. The cost is paid at read time: every query against the view pays the compute of the full definition. Repeated identical queries can still hit the result cache if the underlying data has not changed.</p>
+<ul>
+<li><b>Read-only.</b> You cannot run DML against a view. You can use a view inside a subquery of a DML statement that changes a base table.</li>
+<li><b>No ALTER of the definition.</b> To change the query you must <code>CREATE OR REPLACE VIEW</code>. Add <code>COPY GRANTS</code> to keep existing privileges (except OWNERSHIP); without it, explicit grants are lost.</li>
+<li><b>Owner's rights.</b> A user granted SELECT on a view can query it without privileges on the base tables. This is how views expose a subset of columns or rows.</li>
+<li><b>ORDER BY.</b> Allowed but not recommended. Sort in the query that reads the view.</li>
+<li><b>Recursive views.</b> Only non-materialized views can be recursive, and they need an explicit column list.</li>
+</ul>
+
+<h3>Views and data types</h3>
+<p>View definitions are static. When you create a view, the column list is fixed, including a <code>SELECT *</code>, which is expanded at creation time. Base table changes are not pushed to dependent views. If you drop a referenced column, or add, drop or reorder columns under a <code>SELECT *</code> view, queries against the view fail with a column error. Snowflake resolves the tables and columns a view references each time the view is queried, so restoring the dropped column (same name) makes the view work again without recreating it. The docs do not describe what happens when a base column's data type changes; since the view is not updated automatically, expect the change either to surface as query errors or to flow through to the view's output types (a view's column types come from its query, not from a declaration). The practical rule, which is good practice rather than a documented Snowflake rule: list columns explicitly in production views, cast to the types you promise consumers, and recreate views (<code>CREATE OR REPLACE ... COPY GRANTS</code>) as part of any schema-change deployment.</p>
+<p>Two other data-type interactions matter. Semi-structured paths read through a view return <code>VARIANT</code> unless the view casts them, so cast in the view (<code>v:amount::NUMBER(12,2)</code>) to give consumers typed columns and better pruning. And a stream on a view only works if the view uses projections, filters, inner or cross joins and UNION ALL; views with <code>GROUP BY</code>, <code>DISTINCT</code>, <code>QUALIFY</code>, <code>LIMIT</code>, correlated subqueries or subqueries outside FROM are not supported.</p>
+
+<h3>Materialized views</h3>
+<p>A materialized view (Enterprise Edition and above) precomputes a query over one table and Snowflake maintains it in the background with serverless compute. Queries always see current data, because Snowflake combines the materialized result with any not-yet-maintained changes. The optimizer can also rewrite queries against the base table to use the materialized view. Limits: a single source table, which cannot be another view (materialized or not), a dynamic table, a hybrid table or a UDTF; no joins, including self-joins; a restricted set of aggregates (such as SUM, COUNT, COUNT_IF, MIN, MAX, AVG, APPROX_COUNT_DISTINCT, STDDEV and VARIANCE), not nested and not combined with DISTINCT; GROUP BY keys must be in the SELECT list, and no ROLLUP, CUBE or GROUPING SETS; no window functions, HAVING, ORDER BY, LIMIT, nested subqueries or MINUS/EXCEPT/INTERSECT; no UDFs of any kind (including external functions); only deterministic functions (no CURRENT_TIMESTAMP); no Time Travel in the definition. Maintenance credits show under the Snowflake-provided MATERIALIZED_VIEW_MAINTENANCE warehouse, and resource monitors cannot cap them. You pay storage plus serverless maintenance credits every time the base table changes, whether or not anyone reads the view. Materialized views are a performance tool; the chapter "Performance tuning and troubleshooting" covers them in depth. For building pipelines, Snowflake now positions dynamic tables instead.</p>
+
+<h3>Comparing the options</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Option</th><th>Stores data</th><th>Freshness</th><th>Query scope</th><th>Main cost</th></tr></thead><tbody>
+<tr><td>Standard view</td><td>No</td><td>Always current</td><td>Any query</td><td>Compute on every read</td></tr>
+<tr><td>Secure view</td><td>No</td><td>Always current</td><td>Any query</td><td>Same, plus some lost optimizations</td></tr>
+<tr><td>Materialized view</td><td>Yes</td><td>Always current</td><td>One table, limited functions</td><td>Storage plus serverless maintenance on every base change</td></tr>
+<tr><td>Dynamic table</td><td>Yes</td><td>Within target lag (minimum 60 seconds)</td><td>Joins, aggregates, windows, most SQL</td><td>Warehouse compute per refresh plus storage</td></tr>
+<tr><td>Table built by a pipeline</td><td>Yes</td><td>Whatever you schedule</td><td>Anything, including procedural logic</td><td>Warehouse or serverless task compute plus storage, plus your engineering effort</td></tr>
+</tbody></table></div>
+
+<h3>Staging layers</h3>
+<p>Most pipelines land raw data in a staging (bronze) layer, clean and conform it in a silver layer, and publish business-ready gold tables or views. The data modelling side of this (medallion, data vault, star schema) is in the chapter "Data models, table types and the object hierarchy". For transformation design, the points are:</p>
+<ul>
+<li><b>Transient tables for staging.</b> Staging data can be reloaded from source, so transient tables (no Fail-safe, Time Travel of 0 or 1 day) cut storage cost. Temporary tables suit session-scoped scratch work inside a procedure.</li>
+<li><b>Keep raw data raw.</b> Land semi-structured data in a <code>VARIANT</code> column with load metadata, so you can reprocess when logic changes.</li>
+<li><b>Separate schemas per layer.</b> This lets you grant consumers access to gold only, and apply different retention per schema.</li>
+<li><b>Choose the mechanism per layer.</b> Declarative SQL layers suit dynamic tables. Layers that need procedural logic, external calls or exact control suit streams and tasks or stored procedures. Gold objects that only reshape a single table for consumers can often stay as views.</li>
+</ul>
+<div class="key"><b>Exam angles</b>A view that broke after a column was added to its base table is the <code>SELECT *</code> trap: recreate it with explicit columns. A requirement for "always current, no maintenance cost when nobody reads it" points to a standard view; "always current, fast reads on one large table" points to a materialized view; "multi-table result, minutes of staleness acceptable" points to a dynamic table. Transient tables are the cost answer for re-creatable staging data.</div>
+</div></section>
+
+<section class="band" id="dynamic-tables"><div class="wrap">
+<h2>Dynamic tables</h2>
+<p>A dynamic table is a table whose contents are defined by a query. You declare the result you want and a freshness goal, and Snowflake works out when to refresh and how to apply changes. Chains of dynamic tables form a pipeline that Snowflake orchestrates in dependency order, replacing much of the stream-and-task code that used to be hand-written.</p>
+
+<pre><code>CREATE OR REPLACE DYNAMIC TABLE silver.orders_enriched
+  TARGET_LAG = '15 minutes'
+  WAREHOUSE = transform_wh
+  REFRESH_MODE = ADAPTIVE
+AS
+SELECT o.order_id, o.order_ts, c.region, o.amount
+FROM bronze.orders o
+JOIN bronze.customers c ON o.customer_id = c.customer_id;</code></pre>
+
+<h3>Key parameters</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>TARGET_LAG</code></td><td>Maximum staleness relative to base tables. Minimum 60 seconds. A table's lag must be greater than or equal to the lag of any dynamic table it reads. <code>DOWNSTREAM</code> means "refresh only when a consumer that depends on me needs to refresh", which is typical for intermediate tables.</td></tr>
+<tr><td><code>WAREHOUSE</code></td><td>Required. The warehouse that runs refreshes. The creator needs USAGE on it.</td></tr>
+<tr><td><code>INITIALIZATION_WAREHOUSE</code></td><td>Optional larger warehouse for the first build and for reinitializations.</td></tr>
+<tr><td><code>REFRESH_MODE</code></td><td><code>AUTO</code> (default), <code>ADAPTIVE</code>, <code>INCREMENTAL</code>, <code>FULL</code>, <code>CUSTOM_INCREMENTAL</code>. Set at creation; cannot be changed with ALTER.</td></tr>
+<tr><td><code>INITIALIZE</code></td><td><code>ON_CREATE</code> (default) builds synchronously, and creation fails if that build fails. <code>ON_SCHEDULE</code> builds at the next scheduled refresh.</td></tr>
+<tr><td><code>SCHEDULER</code></td><td><code>DISABLE</code> turns off automatic refresh (TARGET_LAG cannot then be set), so you refresh manually with <code>ALTER DYNAMIC TABLE ... REFRESH</code> (for example from a task or an external orchestrator).</td></tr>
+<tr><td><code>FROZEN WHERE</code></td><td>Formerly <code>IMMUTABLE WHERE</code> (still accepted). Marks a region of rows, such as data older than a year, that refreshes never recompute. Combine with <code>BACKFILL FROM</code> to seed history from an existing table.</td></tr>
+<tr><td><code>CLUSTER BY</code>, <code>TRANSIENT</code></td><td>Same meaning as on ordinary tables. Transient dynamic tables skip Fail-safe storage.</td></tr>
+</tbody></table></div>
+<p>Privileges: CREATE DYNAMIC TABLE on the schema, SELECT on every source, USAGE on the warehouse. Refreshes run with the owner role's privileges. Change tracking must be enabled on all base objects; Snowflake tries to enable it at creation, which requires OWNERSHIP of those objects.</p>
+
+<h3>Refresh modes</h3>
+<ul>
+<li><b>FULL</b> re-runs the whole query each refresh. Use it for constructs that cannot be incrementalized, for sources that are reloaded wholesale, or when most rows change every time.</li>
+<li><b>INCREMENTAL</b> processes only changed source rows and merges the effect. Creation fails if the query contains anything unsupported. Docs suggest it pays off when a small share of the data (roughly under five percent) changes between refreshes.</li>
+<li><b>ADAPTIVE</b> refreshes incrementally by default but reinitializes (does a full rebuild) when that would be cheaper, for example after an <code>INSERT OVERWRITE</code> or a large bulk delete on a source. Docs now recommend it for incremental workloads. Check <code>DYNAMIC_TABLE_REFRESH_HISTORY</code> for <code>REFRESH_ACTION = 'REINITIALIZE'</code> and its reason.</li>
+<li><b>AUTO</b> is evaluated once, at creation. New tables resolve to ADAPTIVE or FULL (or CUSTOM_INCREMENTAL if a <code>REFRESH USING</code> clause is present). The result is locked: if later upstream changes break incremental support, refreshes fail rather than fall back to FULL. Older AUTO tables that resolved to INCREMENTAL stay INCREMENTAL. Use explicit modes in production and confirm with <code>SHOW DYNAMIC TABLES</code> (columns <code>refresh_mode</code> and <code>refresh_mode_reason</code>).</li>
+</ul>
+
+<h3>What incremental refresh supports</h3>
+<div class="grid"><div>
+<p><b>Incremental-friendly</b></p>
+<ul>
+<li>Deterministic SELECT, filters, projections, immutable scalar UDFs</li>
+<li>GROUP BY (not ROLLUP, CUBE, GROUPING SETS), DISTINCT</li>
+<li>Inner and cross joins; outer joins with equality predicates</li>
+<li>LATERAL FLATTEN</li>
+<li>UNION and UNION ALL, including BY NAME</li>
+<li>Most window functions, QUALIFY, PIVOT with a fixed list</li>
+<li>Cortex AI functions and approximate aggregates in the SELECT list</li>
+</ul>
+</div><div>
+<p><b>Forces FULL or is rejected</b></p>
+<ul>
+<li>Full only: EXCEPT, MINUS, INTERSECT, LIMIT/TOP, CONNECT BY, recursive CTEs, subqueries outside FROM, UNPIVOT, sequences, non-equality outer joins, UDTFs, session functions such as CURRENT_ROLE, RANDOM</li>
+<li>Not allowed in any mode: external functions, structured ARRAY/OBJECT/MAP types, ANY_VALUE, SAMPLE</li>
+</ul>
+</div></div>
+<p>Sources can be tables, views, other dynamic tables, Snowflake-managed and externally managed Iceberg tables, and Delta Direct tables. A dynamic table can itself be stored as an Iceberg table (a dynamic Iceberg table) when the output must be readable by external engines; see "Loading, unloading and the connector ecosystem" for Iceberg setup.</p>
+
+<h3>Custom incremental dynamic tables</h3>
+<p>Some logic cannot be written as a single SELECT: soft deletes, audit logs that never remove rows, running totals that should not rescan history, or AI enrichment that must run once per new row. Custom incrementalization lets you supply the DML yourself in a <code>REFRESH USING</code> clause while Snowflake still handles scheduling, dependency ordering and change intervals.</p>
+<pre><code>CREATE OR REPLACE DYNAMIC TABLE silver.ticket_sentiment (
+  ticket_id NUMBER, created_at TIMESTAMP_NTZ, body STRING, sentiment STRING)
+  TARGET_LAG = '5 minutes'
+  WAREHOUSE = transform_wh
+  BACKFILL FROM silver.ticket_sentiment_history   -- seed history by cloning
+  REFRESH USING (
+    INSERT INTO SELF
+    SELECT t.ticket_id, t.created_at, t.body,
+           AI_SENTIMENT(t.body):categories[0]:sentiment::STRING
+    FROM bronze.tickets CHANGES(INFORMATION =&gt; APPEND_ONLY) AS t
+  );</code></pre>
+<ul>
+<li>An explicit column list is required. Only one DML statement: <code>INSERT INTO SELF</code>, <code>MERGE INTO SELF</code>, or <code>INSERT OVERWRITE INTO SELF ... DELETING WHERE</code>.</li>
+<li>Source changes are read with the <code>CHANGES</code> clause, not stream objects. Snowflake fills in the interval boundaries. <code>INFORMATION =&gt; DEFAULT</code> gives inserts, updates and deletes with <code>METADATA$ACTION</code> and <code>METADATA$ISUPDATE</code>; <code>APPEND_ONLY</code> gives inserts only. The current contents are read with <code>FROM SELF</code>.</li>
+<li>Without <code>BACKFILL FROM</code>, the first refresh treats every existing source row as an insert, which can be slow and, with AI functions, expensive. <code>START AT</code> (TIMESTAMP, STATEMENT, STREAM or OFFSET) sets where later refreshes begin reading changes. Both are creation-only.</li>
+<li>Changes to the definition or TARGET_LAG go through <code>CREATE OR ALTER</code>. You cannot convert between SELECT-based and custom incremental definitions. There is no dbt materialization for this mode.</li>
+<li>Limits: no structured types, no table UDFs, no <code>FROZEN WHERE</code>, primary keys are not derived (add a RELY primary key constraint yourself). MERGE is nondeterministic if several source rows match one target row, so deduplicate with <code>QUALIFY ROW_NUMBER()</code>. Source retention must outlast the longest gap between refreshes.</li>
+</ul>
+
+<h3>Cost and operations</h3>
+<p>A refresh runs on the named warehouse and bills it like any query. Snowflake checks sources on a schedule driven by target lag; if nothing changed, the refresh is skipped and no warehouse time is used. Lower lag means more frequent refreshes and more cost. <code>DOWNSTREAM</code> on intermediate tables avoids refreshing them when no consumer needs fresh data. You can suspend and resume dynamic tables, and Snowflake suspends one after repeated failures. Monitor with <code>DYNAMIC_TABLE_REFRESH_HISTORY</code>, <code>DYNAMIC_TABLE_GRAPH_HISTORY</code> and the Snowsight graph view. Cost-tuning settings are covered in "Designing for cost".</p>
+<p>DML on a dynamic table is generally rejected, with two exceptions: rows inside a frozen region, and custom incremental tables, whose content is your DML. You cannot change a dynamic table's schema after creation; changing the query or refresh mode reinitializes it.</p>
+<div class="key"><b>Exam angles</b>Lag must be non-decreasing downstream: a 5-minute table cannot read a 10-minute table. AUTO is decided once at creation and never falls back, so a pipeline that "suddenly fails after an upstream view changed" is an AUTO/INCREMENTAL table that lost incremental support. External functions and structured types cannot appear in any dynamic table. If the logic needs MERGE semantics, deletes handled your way, or must not re-call an AI function on unchanged rows, use CUSTOM_INCREMENTAL. If it needs multi-statement procedural logic or external API calls, use streams and tasks.</div>
+</div></section>
+
+<section class="band" id="streams-tasks"><div class="wrap">
+<h2>Streams and tasks</h2>
+<p>Streams and tasks are the procedural pipeline toolkit. A stream captures what changed in a source; a task runs SQL or a procedure on a schedule or when data arrives. Together they implement change data capture (CDC) with exactly the logic you write.</p>
+
+<h3>Streams</h3>
+<p>A stream stores only an offset, a point in the source's change history. Querying it returns the rows changed between that offset and now, with three metadata columns: <code>METADATA$ACTION</code> (INSERT or DELETE), <code>METADATA$ISUPDATE</code> (TRUE when the row is half of an update, which appears as a DELETE plus INSERT pair) and <code>METADATA$ROW_ID</code>.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>Captures</th><th>Use on</th></tr></thead><tbody>
+<tr><td>Standard (delta)</td><td>Inserts, updates, deletes, netted between offsets (a row inserted then deleted does not appear)</td><td>Standard tables, views, dynamic tables, directory tables, Snowflake-managed Iceberg tables, externally managed V3 Iceberg tables</td></tr>
+<tr><td>Append-only</td><td>Inserts only; cheaper and simpler for ELT</td><td>Standard tables, views, dynamic tables, Snowflake-managed Iceberg tables</td></tr>
+<tr><td>Insert-only</td><td>Inserts only</td><td>External tables, externally managed Iceberg tables, Delta Direct tables (without partition columns)</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Offset advances only on consumption.</b> Selecting from a stream does not move it. Using it in a DML statement that commits (INSERT, MERGE, CTAS, COPY INTO a location) does. Inside a transaction every read sees the same rows (repeatable read).</li>
+<li><b>Staleness.</b> If the offset falls outside the source's data retention, the stream goes stale and must be recreated. For retention under 14 days, Snowflake extends retention for the stream up to <code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code> (default 14). Check <code>STALE_AFTER</code> in <code>SHOW STREAMS</code>.</li>
+<li><b>Streams on views</b> require change tracking on the view and its tables, and only allow projections, filters, inner and cross joins and UNION ALL.</li>
+<li><b>CHANGES clause.</b> A read-only alternative: <code>SELECT ... FROM t CHANGES(INFORMATION =&gt; DEFAULT) AT(...)</code> queries change tracking between two points without any offset to manage.</li>
+<li><b>Privileges.</b> SELECT on the stream and on the source, plus USAGE on database and schema. Cost is mainly the compute that reads the stream plus any extended retention storage.</li>
+</ul>
+
+<h3>Tasks</h3>
+<pre><code>CREATE OR REPLACE TASK silver.merge_orders
+  TARGET_COMPLETION_INTERVAL = '5 MINUTES'   -- serverless: no WAREHOUSE
+  WHEN SYSTEM$STREAM_HAS_DATA('bronze.orders_stream')
+AS
+MERGE INTO silver.orders t
+USING (SELECT * FROM bronze.orders_stream
+       QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY load_ts DESC) = 1) s
+ON t.order_id = s.order_id
+WHEN MATCHED AND s.METADATA$ACTION = 'DELETE' AND NOT s.METADATA$ISUPDATE THEN DELETE
+WHEN MATCHED AND s.METADATA$ACTION = 'INSERT' THEN UPDATE SET t.amount = s.amount
+WHEN NOT MATCHED AND s.METADATA$ACTION = 'INSERT' THEN
+  INSERT (order_id, amount) VALUES (s.order_id, s.amount);
+
+ALTER TASK silver.merge_orders RESUME;   -- tasks are created suspended</code></pre>
+<ul>
+<li><b>Compute.</b> Serverless tasks omit WAREHOUSE; Snowflake sizes compute between <code>SERVERLESS_TASK_MIN_STATEMENT_SIZE</code> (default XSMALL) and <code>SERVERLESS_TASK_MAX_STATEMENT_SIZE</code> (default XXLARGE), aiming at <code>TARGET_COMPLETION_INTERVAL</code>. User-managed tasks name a warehouse. Serverless suits short or irregular jobs that would leave a warehouse idle; user-managed suits a warehouse that is already busy, or jobs needing predictable sizing.</li>
+<li><b>Triggers.</b> <code>SCHEDULE</code> takes an interval (<code>'60 MINUTES'</code>) or <code>USING CRON ... timezone</code>. A <code>WHEN SYSTEM$STREAM_HAS_DATA(...)</code> condition without a schedule makes a triggered task that runs when the stream has data. Serverless triggered tasks need TARGET_COMPLETION_INTERVAL. The WHEN check costs only cloud services, so an empty stream does not start compute.</li>
+<li><b>Overlap.</b> By default only one run of a task (or graph) is active; a run that is due while the previous one is still going is skipped.</li>
+<li><b>Failures.</b> <code>SUSPEND_TASK_AFTER_NUM_FAILURES</code> suspends after consecutive failures; <code>TASK_AUTO_RETRY_ATTEMPTS</code> (off by default) retries.</li>
+<li><b>Privileges.</b> Creating a task needs USAGE on the database and USAGE plus CREATE TASK on the schema (plus EXECUTE MANAGED TASK for a serverless task, or USAGE on the warehouse for a user-managed one). Running it needs the owner role to hold the account-level EXECUTE TASK ("required to run any tasks the role owns"), plus EXECUTE MANAGED TASK for serverless, plus USAGE on the warehouse for user-managed. EXECUTE TASK and EXECUTE MANAGED TASK are separate global privileges: serverless needs both. OPERATE lets another role suspend and resume. Tasks run as a system service with the owner role's privileges unless <code>EXECUTE AS USER</code> is set.</li>
+</ul>
+
+<h3>Task graphs</h3>
+<p>A task graph has one root task holding the schedule, and child tasks linked with <code>AFTER</code>. Children of the same parent run in parallel; a task with several parents waits for all of them. Limits: 1,000 tasks per graph, 100 parents and 100 children per task. All tasks must share the same owner, database and schema.</p>
+<div class="flow"><div><b>Root</b><span>Schedule, CONFIG JSON</span></div><i>→</i><div class="o"><b>Children</b><span>AFTER root, run in parallel</span></div><i>→</i><div><b>Joins</b><span>AFTER several parents</span></div><i>→</i><div class="o"><b>Finalizer</b><span>FINALIZE = root, always last</span></div></div>
+<ul>
+<li><b>Finalizer.</b> <code>CREATE TASK ... FINALIZE = root_task</code> runs after every other task finishes or fails, for cleanup and notifications. One per root, no children.</li>
+<li><b>Passing values.</b> <code>SYSTEM$SET_RETURN_VALUE</code> in one task, <code>SYSTEM$GET_PREDECESSOR_RETURN_VALUE</code> in a child. Graph-wide settings live in the root's <code>CONFIG</code> and are read with <code>SYSTEM$GET_TASK_GRAPH_CONFIG</code>.</li>
+<li><b>Versioning.</b> Suspend the root before changing any task. Resuming or manually executing the root sets a new graph version; in-flight runs finish on the old one.</li>
+<li><b>Overlap policy.</b> The root's <code>OVERLAP_POLICY</code> is <code>NO_OVERLAP</code> (default), <code>ALLOW_CHILD_OVERLAP</code> or <code>ALLOW_ALL_OVERLAP</code>.</li>
+<li><b>Conditional branching (preview).</b> A child's WHEN can test <code>SYSTEM$PREDECESSORS_STATE</code> or <code>SYSTEM$TASK_COMPLETION_STATE</code>, for example to run only if a predecessor failed.</li>
+</ul>
+<p>Notifications from a pipeline use <code>SYSTEM$SEND_EMAIL</code> or <code>SYSTEM$SEND_SNOWFLAKE_NOTIFICATION</code> with a notification integration, typically called from the finalizer.</p>
+<div class="key"><b>Exam angles</b>A stream that "shows the same rows every run" is being read with SELECT but never consumed by committed DML. A stale stream means retention ran out before consumption; it must be recreated. Choose a triggered task over a 1-minute schedule when data arrives irregularly. A task that never runs was probably never resumed, or its owner lacks EXECUTE TASK. Changing a child task requires suspending the root.</div>
+</div></section>
+
+<section class="band" id="semi-structured-time-series"><div class="wrap">
+<h2>Querying semi-structured and time-series data</h2>
+
+<h3>Semi-structured: VARIANT, OBJECT, ARRAY</h3>
+<p>Semi-structured data (JSON, Avro, Parquet, ORC, XML) usually lands in a <code>VARIANT</code> column. Snowflake stores common paths in columnar form internally, so filtering on a path can still prune. You navigate with <code>:</code> and dot or bracket notation and cast with <code>::</code>; a path that does not exist returns NULL rather than an error.</p>
+
+<h3>FLATTEN</h3>
+<p><code>FLATTEN</code> is a table function that explodes an array or object into one row per element. It is normally used with <code>LATERAL</code> (implicit when you put it after a table in the FROM clause), so each output row keeps the columns of its parent row.</p>
+<pre><code>SELECT o.v:order_id::NUMBER          AS order_id,
+       li.index                      AS line_no,
+       li.value:sku::STRING          AS sku,
+       li.value:qty::NUMBER          AS qty
+FROM bronze.raw_orders o,
+     LATERAL FLATTEN(INPUT =&gt; o.v:lines, OUTER =&gt; TRUE) li;</code></pre>
+<ul>
+<li>Arguments: <code>INPUT</code> (required; VARIANT, OBJECT or ARRAY), <code>PATH</code> (default empty: flatten the outermost element), <code>OUTER</code> (default FALSE: rows whose array is empty or missing disappear; TRUE keeps one row with NULL KEY, INDEX and VALUE), <code>RECURSIVE</code> (default FALSE: only the element at PATH is expanded; TRUE expands all nested levels), <code>MODE</code> (<code>'OBJECT'</code>, <code>'ARRAY'</code> or <code>'BOTH'</code>, default <code>'BOTH'</code>).</li>
+<li>Output columns, in order: <code>SEQ</code> (unique per input record), <code>KEY</code> (object key, NULL for arrays), <code>PATH</code>, <code>INDEX</code> (array position, NULL for objects), <code>VALUE</code>, <code>THIS</code> (the element being flattened).</li>
+<li>Nested arrays need chained FLATTENs, each reading from the previous one's <code>VALUE</code>.</li>
+<li>LATERAL FLATTEN is supported in incremental dynamic tables; a general LATERAL join is not.</li>
+</ul>
+
+<h3>Structured ARRAY, OBJECT and MAP</h3>
+<p>Structured types declare the types inside the container: <code>ARRAY(NUMBER)</code>, <code>OBJECT(city VARCHAR, zip VARCHAR)</code>, <code>MAP(VARCHAR, NUMBER)</code>. They enforce shape, return typed values instead of VARIANT, and map directly to Iceberg <code>list</code>, <code>struct</code> and <code>map</code>, which is why they matter for Iceberg-based lakehouses.</p>
+<pre><code>CREATE TABLE silver.customers (
+  id NUMBER,
+  address OBJECT(street VARCHAR, city VARCHAR, zip VARCHAR),
+  tags ARRAY(VARCHAR),
+  scores MAP(VARCHAR, NUMBER)
+);
+INSERT INTO silver.customers
+SELECT v:id, v:address::OBJECT(street VARCHAR, city VARCHAR, zip VARCHAR),
+       v:tags::ARRAY(VARCHAR), v:scores::MAP(VARCHAR, NUMBER)
+FROM bronze.raw_customers;</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Aspect</th><th>Semi-structured (VARIANT, OBJECT, ARRAY)</th><th>Structured ARRAY/OBJECT/MAP</th></tr></thead><tbody>
+<tr><td>Schema</td><td>Any shape, any type per value</td><td>Declared element, field and value types</td></tr>
+<tr><td>Missing key</td><td>Returns NULL</td><td>Compile-time error for OBJECT fields</td></tr>
+<tr><td>Accessed value type</td><td>VARIANT, cast needed</td><td>Declared type</td></tr>
+<tr><td>Converting in</td><td>PARSE_JSON, constructors</td><td>CAST or <code>::</code> from VARIANT; fails on mismatch; TRY_CAST not supported</td></tr>
+<tr><td>Where usable</td><td>Everywhere</td><td>Standard and Iceberg tables, UDFs and procedures (not JavaScript); not dynamic, hybrid or external tables</td></tr>
+<tr><td>Best for</td><td>Raw landing, evolving schemas</td><td>Curated layers, Iceberg interoperability, strict contracts</td></tr>
+</tbody></table></div>
+<p>MAP keys must be VARCHAR or integer NUMBER and cannot be NULL. Structured values cannot be mixed with semi-structured ones in comparisons or constructors; use <code>ARRAY_CONSTRUCT_STRUCTURED</code>, <code>OBJECT_CONSTRUCT_KEEP_NULL_STRUCTURED</code> or <code>MAP_CONSTRUCT</code>. Functions such as <code>TYPEOF</code> and <code>IS_ARRAY</code> reject structured inputs. FLATTEN accepts structured values, but MAP key order is not guaranteed. Client drivers return structured values as semi-structured values.</p>
+
+<h3>ASOF JOIN for point-in-time lookups</h3>
+<p>Time-series questions often need "the most recent value at or before this moment": the price in force when a trade happened, the sensor calibration at the time of a reading, the customer tier on the order date. A range join on timestamps is slow and awkward. <code>ASOF JOIN</code> matches each left row to at most one right row, the closest one in the direction you choose.</p>
+<pre><code>SELECT t.symbol, t.trade_ts, t.qty, q.bid, q.ask, q.quote_ts
+FROM trades t
+ASOF JOIN quotes q
+  MATCH_CONDITION (t.trade_ts &gt;= q.quote_ts)   -- latest quote at or before trade
+  ON t.symbol = q.symbol;</code></pre>
+<ul>
+<li><code>MATCH_CONDITION</code> is required, uses <code>&gt;=</code>, <code>&lt;=</code>, <code>&gt;</code> or <code>&lt;</code> (not equality), and names the left table first. Columns can be date, time, timestamp types or NUMBER (such as epoch values).</li>
+<li><code>ON</code> (equality only, joined with AND) or <code>USING</code> partitions the match, for example by symbol.</li>
+<li>Unmatched left rows are kept with NULLs on the right, like a left outer join. Ties on the right are resolved non-deterministically, so deduplicate the right side if that matters.</li>
+<li>Not allowed with LATERAL, or self-referencing inside a recursive CTE.</li>
+</ul>
+
+<h3>Gap filling: RESAMPLE and interpolation (preview)</h3>
+<p>Sensor and event data has gaps. The <code>RESAMPLE</code> clause (preview) generates the missing rows on a regular grid, and the window functions <code>INTERPOLATE_FFILL</code>, <code>INTERPOLATE_BFILL</code> and <code>INTERPOLATE_LINEAR</code> (preview) fill values in them.</p>
+<pre><code>SELECT device_id, ts, is_gen,
+       INTERPOLATE_LINEAR(temp_c) OVER (PARTITION BY device_id ORDER BY ts) AS temp_c,
+       INTERPOLATE_FFILL(status)  OVER (PARTITION BY device_id ORDER BY ts) AS status
+FROM readings
+  RESAMPLE (USING ts INCREMENT BY INTERVAL '5 minutes'
+            PARTITION BY device_id
+            METADATA_COLUMNS IS_GENERATED() AS is_gen);</code></pre>
+<ul>
+<li><b>FFILL</b> carries the previous value forward (NULL if no earlier value). <b>BFILL</b> uses the next value. <b>LINEAR</b> interpolates between neighbours and works only on numeric values, ordered by a single numeric, DATE or TIMESTAMP expression.</li>
+<li>The functions require ORDER BY and reject explicit window frames. Use the same partition columns in RESAMPLE and in the interpolation's PARTITION BY.</li>
+<li>RESAMPLE works on one table (wrap joins in a subquery), runs before WHERE (filter in a subquery first), needs intervals of at least one second, and aligns buckets to 1970-01-01. Generated rows hold NULL in columns that are not partition keys.</li>
+<li>For aggregation into buckets without generating rows, <code>TIME_SLICE</code> and <code>DATE_TRUNC</code> remain the tools.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Rows missing after a FLATTEN are rows with empty arrays: set <code>OUTER =&gt; TRUE</code>. "Price in effect at the time of each transaction" is ASOF JOIN with <code>&gt;=</code>. Structured types are the answer for typed Iceberg columns and strict schemas, but cannot be used in dynamic tables. Linear interpolation of a text status column is impossible; use forward fill.</div>
+</div></section>
+
+<section class="band" id="ai-functions"><div class="wrap">
+<h2>AI functions in transformation pipelines</h2>
+<p>Cortex AI Functions run large language models inside Snowflake's security perimeter as ordinary SQL functions. In a pipeline they turn unstructured text, documents, images and audio into columns you can join and aggregate: sentiment scores, categories, extracted fields, translations, summaries and embeddings. The data does not leave Snowflake, and governance on the source tables still applies.</p>
+
+<h3>The functions and their old names</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Function</th><th>Pipeline use</th><th>Older name</th></tr></thead><tbody>
+<tr><td><code>AI_COMPLETE</code></td><td>Free-form generation with a chosen model, optionally with structured JSON output</td><td><code>SNOWFLAKE.CORTEX.COMPLETE</code></td></tr>
+<tr><td><code>AI_CLASSIFY</code></td><td>Assign text or images to your labels</td><td><code>CLASSIFY_TEXT</code></td></tr>
+<tr><td><code>AI_FILTER</code></td><td>Boolean test in WHERE or JOIN ("is this a complaint?")</td><td>none</td></tr>
+<tr><td><code>AI_SENTIMENT</code></td><td>Overall and per-aspect sentiment labels</td><td><code>SENTIMENT</code>, <code>ENTITY_SENTIMENT</code></td></tr>
+<tr><td><code>AI_EXTRACT</code></td><td>Pull fields, lists or tables from text or staged files</td><td><code>EXTRACT_ANSWER</code>; the successor to Document AI for most extraction</td></tr>
+<tr><td><code>AI_PARSE_DOCUMENT</code></td><td>OCR or layout-aware text from staged documents</td><td><code>PARSE_DOCUMENT</code></td></tr>
+<tr><td><code>AI_SUMMARIZE</code>, <code>AI_AGG</code>, <code>AI_SUMMARIZE_AGG</code></td><td>Summaries per row, or insights across many rows (not limited by the context window)</td><td><code>SUMMARIZE</code></td></tr>
+<tr><td><code>AI_TRANSLATE</code>, <code>AI_REDACT</code>, <code>AI_TRANSCRIBE</code></td><td>Translate, remove PII, transcribe audio and video</td><td><code>TRANSLATE</code></td></tr>
+<tr><td><code>AI_EMBED</code>, <code>AI_SIMILARITY</code></td><td>Vectors for search, clustering and matching</td><td><code>EMBED_TEXT_768</code>, <code>EMBED_TEXT_1024</code></td></tr>
+</tbody></table></div>
+<p>Some functions are in preview at any given time and models vary by region; check the docs for the current list. The Gen AI chapters of this site go deeper; here the focus is pipeline design.</p>
+
+<pre><code>CREATE OR REPLACE DYNAMIC TABLE gold.review_insights
+  TARGET_LAG = '1 hour'
+  WAREHOUSE = ai_wh            -- MEDIUM or smaller
+  REFRESH_MODE = INCREMENTAL
+AS
+SELECT r.review_id, r.product_id,
+       AI_SENTIMENT(r.body, ['price', 'quality'])           AS sentiment,
+       AI_CLASSIFY(r.body, ['defect', 'shipping', 'praise']):labels[0]::STRING AS topic,
+       AI_EXTRACT(text =&gt; r.body,
+                  responseFormat =&gt; {'order_no': 'What order number is mentioned?'}) AS fields
+FROM silver.reviews r;
+-- AI_FILTER is typically used in ad hoc queries or task-driven steps:
+-- SELECT * FROM silver.reviews WHERE AI_FILTER(PROMPT('Is this a complaint? {0}', body));</code></pre>
+
+<h3>Design considerations</h3>
+<ul>
+<li><b>Process each row once.</b> AI calls are billed per token, so re-running them on unchanged rows wastes money. Put AI calls in incremental dynamic tables (AI functions are supported in the SELECT list) or, for full control, in a custom incremental dynamic table or a stream-driven task that only touches new rows. Avoid FULL refresh mode for AI enrichment. ADAPTIVE mode is less likely to reinitialize when the definition contains AI functions.</li>
+<li><b>Store the output.</b> Materialize results in tables, not views, so downstream reads do not re-call the model.</li>
+<li><b>Cost model.</b> Charges are AI credits per million tokens, varying by model; generating functions bill input and output tokens. Prompts that Snowflake adds (for example label lists in AI_CLASSIFY) count as input for every row. AI_PARSE_DOCUMENT bills per page. The warehouse still bills while the query runs, and Snowflake recommends a warehouse no larger than MEDIUM because larger ones do not speed up AI functions. Track usage in <code>CORTEX_FUNCTIONS_USAGE_HISTORY</code> and <code>CORTEX_FUNCTIONS_QUERY_USAGE_HISTORY</code>.</li>
+<li><b>Throughput, not latency.</b> The SQL functions are tuned for batch processing over large tables. Interactive, low-latency use belongs on the REST APIs.</li>
+<li><b>Access.</b> A role needs both the account-level <code>USE AI FUNCTIONS</code> privilege and one of the <code>SNOWFLAKE.CORTEX_USER</code> or <code>SNOWFLAKE.AI_FUNCTIONS_USER</code> database roles. By default USE AI FUNCTIONS and CORTEX_USER are granted to PUBLIC, so every user can call the functions until an admin revokes them; AI_FUNCTIONS_USER is not granted to PUBLIC, and ACCOUNTADMIN grants it explicitly. AI_FUNCTIONS_USER is the narrower role: scalar AI functions only, not AI_AGG or AI_SUMMARIZE_AGG, and no access to Cortex services such as Cortex Agents or Cortex Analyst. To lock down, revoke USE AI FUNCTIONS (or CORTEX_USER) from PUBLIC and grant to specific roles. Model access is controlled with RBAC on model objects in <code>SNOWFLAKE.MODELS</code> (the older account parameter <code>CORTEX_MODELS_ALLOWLIST</code> is now described as legacy). Cross-region inference may be needed for some models or larger inputs.</li>
+<li><b>Quality and determinism.</b> Outputs can vary between runs and models. Prefer task-specific functions (AI_CLASSIFY, AI_EXTRACT) over AI_COMPLETE for stable, structured output; request structured JSON when using AI_COMPLETE; keep raw text so you can reprocess when you change model or prompt; test on a sample before running on full history.</li>
+<li><b>Errors.</b> Many functions accept an option to return error details instead of NULL; capture them in a column so failed rows can be retried.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"AI enrichment costs keep rising although only a few new rows arrive daily" means the logic re-processes everything: switch to incremental or custom incremental refresh, or a stream and task. Do not scale the warehouse up for AI functions. Questions may say <code>SNOWFLAKE.CORTEX.COMPLETE</code> or <code>SENTIMENT</code>; treat them as AI_COMPLETE and AI_SENTIMENT. External functions calling an outside LLM send data out of Snowflake and cannot appear in dynamic tables; Cortex functions do neither.</div>
+</div></section>
+
+<section class="band" id="dbt-projects"><div class="wrap">
+<h2>dbt Projects on Snowflake</h2>
+<p>dbt is an open-source framework where each model is a SELECT statement in a file, and dbt compiles the project, works out dependencies, builds tables, views, incremental models and dynamic tables, and runs tests. dbt Projects on Snowflake runs dbt Core (and dbt Fusion) natively inside Snowflake, so you do not need a separate dbt server or dbt Cloud account. Snowflake manages the runtime; you can pin a dbt version per project, per run, or set an account default with the <code>DEFAULT_DBT_VERSION</code> parameter.</p>
+
+<h3>How it fits together</h3>
+<div class="flow"><div><b>Develop</b><span>Workspace or local IDE, Git</span></div><i>→</i><div class="o"><b>Deploy</b><span>DBT PROJECT object</span></div><i>→</i><div><b>Run</b><span>EXECUTE DBT PROJECT</span></div><i>→</i><div class="o"><b>Schedule</b><span>Tasks or Airflow</span></div><i>→</i><div><b>Observe</b><span>Run history, logs, lineage</span></div></div>
+<ul>
+<li><b>DBT PROJECT object.</b> A schema-level object holding a versioned copy of the project files. Create it from a Snowsight Workspace, with <code>snow dbt deploy</code> in Snowflake CLI, or with <code>CREATE DBT PROJECT ... FROM</code> a workspace or a Git repository stage.</li>
+<li><b>Required files.</b> <code>dbt_project.yml</code>, models, and a <code>profiles.yml</code> or <code>dbt_projects_profiles.yml</code> (the latter wins if both exist). The profile must set <code>type: snowflake</code>, role, warehouse, database and schema; account and user can be placeholders because the run uses the current session.</li>
+<li><b>Packages.</b> Run <code>dbt deps</code> to fill <code>dbt_packages</code>. Pulling packages from the dbt hub or Git at run time needs an external access integration passed in <code>EXTERNAL_ACCESS_INTEGRATIONS</code>.</li>
+</ul>
+<pre><code>EXECUTE DBT PROJECT analytics.dbt.sales_project
+  ARGS = 'build --select tag:daily --target prod';
+
+CREATE OR ALTER TASK analytics.dbt.run_sales
+  WAREHOUSE = transform_wh          -- serverless tasks cannot run dbt projects
+  SCHEDULE = 'USING CRON 0 5 * * * UTC'
+AS
+  EXECUTE DBT PROJECT analytics.dbt.sales_project ARGS = 'run --target prod';
+
+CREATE OR ALTER TASK analytics.dbt.test_sales
+  WAREHOUSE = transform_wh
+  AFTER analytics.dbt.run_sales
+AS
+  EXECUTE DBT PROJECT analytics.dbt.sales_project ARGS = 'test --target prod';</code></pre>
+<p>If ARGS has options but no command, <code>run</code> is assumed. Other options include <code>DBT_VERSION</code>, <code>ENV_VARS</code>, and <code>PROJECT_ROOT</code> (only with <code>FROM WORKSPACE</code>).</p>
+
+<h3>Limits and considerations</h3>
+<ul>
+<li>dbt Core and Fusion projects only; dbt Cloud projects are not supported.</li>
+<li>Tasks that execute a dbt project need a user-managed warehouse; serverless tasks are not supported.</li>
+<li>Call EXECUTE DBT PROJECT from a caller's rights stored procedure. CREATE and ALTER ... DEPLOY with the default <code>AUTO_COMPILE = TRUE</code> also need caller's rights.</li>
+<li>A deployed project can have at most 100,000 files including target, logs and packages. Snowflake CLI skips dot-files and can exclude gitignored files.</li>
+<li>Set <code>LOG_LEVEL</code> and <code>TRACE_LEVEL</code> on the project object to send logs and traces to the event table.</li>
+<li>Compute is ordinary warehouse cost; there is no extra licence fee.</li>
+<li>CI/CD: Snowflake CLI runs in GitHub Actions, GitLab or Azure DevOps; Slim CI can compare against the production project's state to build only changed models and defer unchanged upstream models to production. The broader CI/CD design is in "Development lifecycle, tools and AI architecture".</li>
+</ul>
+<p>dbt can materialize models as dynamic tables (<code>materialized='dynamic_table'</code> with target lag and refresh mode settings), combining dbt's development workflow with Snowflake's refresh scheduling. Custom incremental dynamic tables have no dbt materialization.</p>
+<div class="key"><b>Exam angles</b>"Run existing dbt Core models without extra infrastructure" points to dbt Projects on Snowflake scheduled by a task with a warehouse. A failing <code>dbt deps</code> at run time means a missing external access integration. A run failing from an owner's rights procedure needs caller's rights (or AUTO_COMPILE = FALSE for deployment).</div>
+</div></section>
+
+<section class="band" id="procedures-functions"><div class="wrap">
+<h2>Stored procedures and functions</h2>
+
+<h3>Stored procedures</h3>
+<p>A stored procedure runs procedural logic: loops, branches, error handling, dynamic SQL, DDL and DML, many statements in sequence. Handlers can be written in SQL (Snowflake Scripting), Python, Java, Scala or JavaScript. Python, Java and Scala procedures typically use Snowpark DataFrames, which compile to SQL that runs on the warehouse. You invoke a procedure with <code>CALL</code>; it returns a single value or, with <code>RETURNS TABLE</code>, a result set.</p>
+<pre><code>CREATE OR REPLACE PROCEDURE ops.purge_staging(days NUMBER)
+RETURNS VARCHAR
+LANGUAGE SQL
+EXECUTE AS OWNER
+AS
+$$
+DECLARE
+  n NUMBER;
+BEGIN
+  DELETE FROM staging.events WHERE load_ts &lt; DATEADD(day, -:days, CURRENT_TIMESTAMP());
+  n := SQLROWCOUNT;
+  RETURN 'Deleted ' || n || ' rows';
+EXCEPTION
+  WHEN OTHER THEN RETURN 'Failed: ' || SQLERRM;
+END;
+$$;
+CALL ops.purge_staging(30);</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Rights</th><th>Runs with</th><th>Typical use</th><th>Restrictions</th></tr></thead><tbody>
+<tr><td>Owner's rights (default, <code>EXECUTE AS OWNER</code>)</td><td>The owning role's privileges</td><td>Let users perform a controlled action (purge, load) without granting them the underlying privileges</td><td>Cannot see, set or unset the caller's session variables; cannot set or unset the caller's session parameters (not permitted to change session state); session-dependent commands such as SHOW PARAMETERS for the session, SHOW VARIABLES and an unqualified SHOW GRANTS are blocked; GET_DDL is blocked for non-owner callers. Anything called from an owner's rights procedure also runs with owner's rights</td></tr>
+<tr><td>Caller's rights (<code>EXECUTE AS CALLER</code>)</td><td>The caller's privileges and session</td><td>Utilities and admin scripts that act on whatever the caller can access; dbt project execution</td><td>Caller must hold every privilege the body needs</td></tr>
+</tbody></table></div>
+<p>Callers need USAGE on the procedure. Anonymous procedures (<code>WITH name AS PROCEDURE ... CALL name()</code>) and Snowflake Scripting blocks let you run procedural code without creating an object. A procedure's return value cannot be used directly in a SELECT; read it with <code>RESULT_SCAN(LAST_QUERY_ID())</code> or assign it inside Snowflake Scripting.</p>
+
+<h3>UDFs, UDAFs and UDTFs</h3>
+<p>A user-defined function is called inside a SQL expression, like a built-in function. Scalar UDFs return one value per input row; user-defined aggregate functions (UDAFs, Python) combine many rows; user-defined table functions (UDTFs) return a set of rows per input and are called in the FROM clause with <code>TABLE(...)</code>.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Language</th><th>UDF</th><th>UDTF</th><th>Handler</th><th>Shareable via data sharing</th></tr></thead><tbody>
+<tr><td>SQL</td><td>Yes</td><td>Yes</td><td>Inline</td><td>Yes</td></tr>
+<tr><td>JavaScript</td><td>Yes</td><td>Yes</td><td>Inline</td><td>Yes</td></tr>
+<tr><td>Python</td><td>Yes (plus UDAF, vectorized)</td><td>Yes (plus vectorized)</td><td>Inline or staged</td><td>No</td></tr>
+<tr><td>Java</td><td>Yes</td><td>Yes</td><td>Inline or staged</td><td>No</td></tr>
+<tr><td>Scala</td><td>Yes</td><td>No</td><td>Inline or staged</td><td>No</td></tr>
+</tbody></table></div>
+<pre><code>-- Scalar SQL UDF
+CREATE OR REPLACE FUNCTION util.net_amount(gross NUMBER, tax_rate NUMBER)
+RETURNS NUMBER(12,2) IMMUTABLE
+AS $$ gross / (1 + tax_rate) $$;
+
+-- Python UDTF: one output row per word
+CREATE OR REPLACE FUNCTION util.split_words(txt STRING)
+RETURNS TABLE (word STRING)
+LANGUAGE PYTHON RUNTIME_VERSION = '3.11' HANDLER = 'Splitter'
+AS $$
+class Splitter:
+    def process(self, txt):
+        for w in (txt or '').split():
+            yield (w,)
+$$;
+SELECT r.review_id, w.word
+FROM silver.reviews r, TABLE(util.split_words(r.body)) w;</code></pre>
+<ul>
+<li><b>Volatility.</b> Mark deterministic functions <code>IMMUTABLE</code>. Immutable UDFs work in incremental dynamic tables; VOLATILE ones only in the SELECT list; UDTFs force full refresh.</li>
+<li><b>Python UDTFs</b> implement <code>process()</code> per row and optionally <code>end_partition()</code>; use <code>OVER (PARTITION BY ...)</code> to process partitions in parallel. Vectorized UDFs receive pandas batches for much higher throughput.</li>
+<li><b>Network access.</b> Python, Java and Scala UDFs and procedures can call external APIs through an external access integration (network rule plus secrets).</li>
+<li><b>Privileges.</b> USAGE on the function to call it. Creating one needs CREATE FUNCTION on the schema.</li>
+</ul>
+
+<h3>UDF or stored procedure?</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>UDF / UDTF</th><th>Stored procedure</th></tr></thead><tbody>
+<tr><td>Called by</td><td>Inside SQL expressions or FROM</td><td><code>CALL</code> statement</td></tr>
+<tr><td>Per-row?</td><td>Yes, runs for each row</td><td>No, runs once per call</td></tr>
+<tr><td>Runs DDL/DML</td><td>No</td><td>Yes</td></tr>
+<tr><td>Return value</td><td>Used directly in the query</td><td>Not directly usable in SQL</td></tr>
+<tr><td>Use for</td><td>Calculations, parsing, enrichment</td><td>Administration, orchestration, multi-step ETL</td></tr>
+</tbody></table></div>
+
+<h3>External functions</h3>
+<p>An external function is a scalar function whose code runs outside Snowflake. Snowflake sends batches of rows as JSON over HTTPS to a proxy service (Amazon API Gateway, Azure API Management or Google Cloud API Gateway) which forwards them to a remote service such as AWS Lambda or Azure Functions. Credentials and allowed endpoints are stored in an API integration created by ACCOUNTADMIN or a role with CREATE INTEGRATION.</p>
+<pre><code>CREATE OR REPLACE EXTERNAL FUNCTION util.score_lead(payload VARIANT)
+  RETURNS VARIANT
+  API_INTEGRATION = aws_scoring_api
+  AS 'https://abc123.execute-api.us-east-1.amazonaws.com/prod/score';</code></pre>
+<ul>
+<li>Scalar only. Slower than internal functions, with per-batch overhead and limited optimization. 10 MB response limit per batch.</li>
+<li>Cannot be shared, used in shared views, in DEFAULT clauses, in COPY transformations, or in dynamic tables.</li>
+<li>Data leaves Snowflake, and the third party may keep copies. Cost includes warehouse time, data transfer and the remote provider's charges.</li>
+<li>Alternatives: a Python or Java UDF with an external access integration calls the API directly without a proxy; Snowpark Container Services hosts custom code inside Snowflake; Cortex AI functions cover most LLM use cases without data leaving the platform. Docs still document external functions without a deprecation notice.</li>
+</ul>
+
+<h3>Secure functions and procedures</h3>
+<p>Adding <code>SECURE</code> to <code>CREATE FUNCTION</code> or <code>CREATE PROCEDURE</code> (or <code>ALTER FUNCTION ... SET SECURE</code>) hides the body, handler, imports and packages from anyone not using the owning role, including in SHOW, DESCRIBE, GET_DDL and Query Profile. Signature, return type and language stay visible. The optimizer skips pushdown and other rewrites that could expose filtered rows, so secure functions can be slower; use them for protection, not convenience. A UDF must be secure to be shared through Secure Data Sharing, and in shared secure UDFs <code>CURRENT_ROLE()</code> and <code>CURRENT_USER()</code> return NULL, so filter consumers with <code>CURRENT_ACCOUNT()</code>. Secure views follow the same logic; see "Access control and data governance".</p>
+<div class="key"><b>Exam angles</b>Need DDL or many statements: procedure, not UDF. Let a role run a purge without DELETE on the table: owner's rights procedure. A function must be shared with a consumer: secure SQL or JavaScript UDF (Python and Java UDFs cannot be shared). A shared secure UDF that filters on CURRENT_ROLE returns nothing: use CURRENT_ACCOUNT. Calling a remote API from SQL: external function via proxy, or an external access integration in a Python UDF; neither inside a dynamic table for external functions.</div>
+</div></section>
+
+<section class="band" id="choosing"><div class="wrap">
+<h2>Choosing a transformation approach</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Best fit</th><th>Why</th></tr></thead><tbody>
+<tr><td>Multi-table SQL pipeline, minutes of lag acceptable, minimal code</td><td>Dynamic tables (ADAPTIVE or INCREMENTAL)</td><td>Declarative, Snowflake handles ordering and incremental logic</td></tr>
+<tr><td>MERGE semantics, custom deletes, audit or append-only output, AI once per row</td><td>Custom incremental dynamic table</td><td>Your DML, Snowflake's scheduling</td></tr>
+<tr><td>Procedural branching, external API calls, retries, multi-statement logic</td><td>Streams and tasks with procedures</td><td>Full control</td></tr>
+<tr><td>Team already uses dbt, wants tests, docs and Git workflow</td><td>dbt Projects on Snowflake, optionally materializing dynamic tables</td><td>No extra infrastructure; warehouse cost only</td></tr>
+<tr><td>Always-current results on one large table for fast reads</td><td>Materialized view</td><td>Automatic maintenance and query rewrite</td></tr>
+<tr><td>Simple reshaping or access restriction with no storage</td><td>View or secure view</td><td>No refresh, no storage</td></tr>
+<tr><td>Point-in-time enrichment of events</td><td>ASOF JOIN</td><td>One closest match per row, no range join</td></tr>
+<tr><td>Text, document or audio to columns</td><td>Cortex AI functions in an incremental pipeline</td><td>In-platform, governed, billed per token</td></tr>
+</tbody></table></div>
+<div class="key"><b>Rule to memorize</b>Dynamic tables for declarative SQL; streams and tasks when you need procedural control; materialized views for single-table read speed; views when storage and freshness lag are not acceptable and compute on read is.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A reporting view defined as SELECT * FROM orders started failing after an engineer added a column to orders. What happened and what is the durable fix?</summary><p>View definitions are static and SELECT * is expanded when the view is created, so the base table no longer matches the view's column list. Recreate the view with an explicit column list (using COPY GRANTS to keep privileges) and include view recreation in schema-change deployments.</p></details>
+<details><summary>A dynamic table created with the default refresh mode has worked for months. After an upstream view was changed to use INTERSECT, every refresh fails. Why did it not switch to full refresh?</summary><p>AUTO is resolved once at creation and the result is locked. The table resolved to an incremental mode, and INTERSECT is not supported incrementally, so refreshes fail instead of falling back. Recreate it with an explicit FULL mode or rewrite the query.</p></details>
+<details><summary>An intermediate dynamic table has TARGET_LAG = '30 minutes' and a downstream dynamic table reading it needs 10-minute freshness. Is this valid, and what is the usual setting for the intermediate table?</summary><p>No. A dynamic table's lag must be greater than or equal to the lag of the dynamic tables it reads, so 10 minutes downstream of 30 is invalid. Set the intermediate table to TARGET_LAG = DOWNSTREAM so it refreshes when its consumers need it.</p></details>
+<details><summary>A pipeline adds AI_SENTIMENT scores to support tickets. Tickets are never updated, a few thousand arrive per day, but AI credit usage equals scoring the full table every hour. What should the architect change?</summary><p>The enrichment is being recomputed on all rows, likely by a FULL refresh or a rebuild job. Use an incremental dynamic table, or a custom incremental dynamic table with INSERT INTO SELF over CHANGES(INFORMATION =&gt; APPEND_ONLY) and BACKFILL FROM for history, so each ticket is scored once. Keep the warehouse at MEDIUM or smaller.</p></details>
+<details><summary>A task reads a standard stream and inserts into a target. Each run reprocesses the same rows. The task's SQL is a SELECT that feeds a Python procedure which writes the results. What is wrong?</summary><p>The stream offset advances only when the stream is consumed by a DML statement that commits. A plain SELECT does not consume it. Read the stream inside an INSERT, MERGE or CTAS within the committed transaction.</p></details>
+<details><summary>Events arrive at random intervals, sometimes hours apart. The team runs a task every minute to check a stream, which keeps a warehouse busy. What is the better design?</summary><p>Use a triggered task with WHEN SYSTEM$STREAM_HAS_DATA and no schedule, ideally serverless with TARGET_COMPLETION_INTERVAL. It runs only when the stream has data, and the condition check does not start compute.</p></details>
+<details><summary>For each trade you need the exchange rate in effect at the trade timestamp, from a rates table updated irregularly. Which construct fits?</summary><p>ASOF JOIN with MATCH_CONDITION (trade_ts &gt;= rate_ts) and ON currency equality. It returns the single closest earlier rate per trade, with NULLs where no earlier rate exists, avoiding a costly range join.</p></details>
+<details><summary>Sensor readings arrive every 5 minutes with gaps. Analysts want a complete 5-minute grid with numeric temperature interpolated and a text status carried forward. Which features apply?</summary><p>RESAMPLE with USING ts INCREMENT BY INTERVAL '5 minutes' and PARTITION BY device generates missing rows. INTERPOLATE_LINEAR fills temperature (numeric only) and INTERPOLATE_FFILL fills status, both partitioned the same way. Both are in preview.</p></details>
+<details><summary>A provider wants to share a function with consumer accounts that hides its logic and returns only rows for the consumer. The function is currently a Python UDF filtering on CURRENT_ROLE(). What must change?</summary><p>Python UDFs cannot be shared; rewrite it as a secure SQL (or JavaScript) UDF. In shared secure UDFs CURRENT_ROLE() returns NULL, so filter on CURRENT_ACCOUNT() instead, typically via an entitlement table.</p></details>
+<details><summary>A team schedules EXECUTE DBT PROJECT in a serverless task and the run fails; another call from an owner's rights procedure also fails. What fixes both?</summary><p>Tasks that run dbt project objects must use a user-managed warehouse, so add WAREHOUSE to the task. EXECUTE DBT PROJECT must be called from a caller's rights procedure, so change the procedure to EXECUTE AS CALLER.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-introduction">Overview of views</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-view">CREATE VIEW</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-materialized">Working with materialized views</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables-comparison">Dynamic tables compared to streams and tasks and materialized views</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-dynamic-table">CREATE DYNAMIC TABLE</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables-refresh">Dynamic table refresh modes</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables-supported-queries">Supported queries for dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/custom-incrementalization">Custom incrementalization</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/streams-intro">Introduction to streams</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-intro">Introduction to tasks</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-graphs">Create a sequence of tasks with a task graph</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/flatten">FLATTEN</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/data-types-structured">Structured data types</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/constructs/asof-join">ASOF JOIN</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/constructs/resample">RESAMPLE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/interpolate_bfill">INTERPOLATE_BFILL, INTERPOLATE_FFILL, INTERPOLATE_LINEAR</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql">Snowflake Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-privileges-and-access">Privileges and model access for Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-migrate-legacy-functions">Migrate legacy SNOWFLAKE.CORTEX functions to AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-cost">Cost considerations for Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_extract">AI_EXTRACT</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_sentiment">AI_SENTIMENT</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-engineering/dbt-projects-on-snowflake">dbt Projects on Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-engineering/dbt-projects-on-snowflake-limitations">Limitations, requirements, and considerations for dbt Projects on Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/execute-dbt-project">EXECUTE DBT PROJECT</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/stored-procedure/stored-procedures-rights">Understanding caller's rights and owner's rights stored procedures</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-scripting/index">Snowflake Scripting developer guide</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/udf/udf-overview">User-defined functions overview</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/external-functions-introduction">Introduction to external functions</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/secure-udf-procedure">Protecting sensitive information with secure UDFs and stored procedures</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/ingestion-ecosystem/">← 8. Loading, unloading and the connector ecosystem</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/performance/">10. Performance tuning and troubleshooting →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

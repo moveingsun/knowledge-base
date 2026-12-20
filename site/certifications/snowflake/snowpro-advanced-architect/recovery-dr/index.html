@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recovery, replication and business continuity · Architect study guide</title>
+<meta name="description" content="Time Travel, cloning, the native backup framework and WORM backups, Fail-safe, and replication, failover and client redirect for disaster recovery.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-architect/recovery-dr/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-architect/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Architect study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 7 of 11 · Domain 2 · 27%</p>
+<h1>Recovery, replication and business continuity</h1>
+<p class="lede">Time Travel, cloning, the native backup framework and WORM backups, Fail-safe, and replication, failover and client redirect for disaster recovery.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#recovery-toolbox">The recovery toolbox and how the pieces fit</a><a href="#time-travel">Time Travel</a><a href="#cloning">Zero-copy cloning for restoration</a><a href="#backups">The native backup framework and WORM backups</a><a href="#fail-safe">Data recovery with Fail-safe</a><a href="#replication">Replication and failover across accounts</a><a href="#client-redirect">Client Redirect and designing the continuity protocol</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="recovery-toolbox"><div class="wrap">
+<h2>The recovery toolbox and how the pieces fit</h2>
+<p>An architect is expected to design a recovery protocol, not just name features. That means matching each failure type to the tool that fixes it, and knowing what each tool costs and where it stops. Snowflake gives you six tools. Some of them, Time Travel and Fail-safe, run automatically. Others, cloning, backups, replication and Client Redirect, you set up yourself.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Tool</th><th>Protects against</th><th>Who restores</th><th>How far back</th><th>Edition</th></tr></thead><tbody>
+<tr><td>Time Travel</td><td>Bad DML, accidental DROP, need to query the past</td><td>You, with SQL</td><td>0 to 1 day (Standard); up to 90 days for permanent objects (Enterprise+)</td><td>All (over 1 day needs Enterprise)</td></tr>
+<tr><td>Zero-copy cloning</td><td>Need a point-in-time copy to test, compare or repair from</td><td>You</td><td>Now, or any point inside Time Travel</td><td>All</td></tr>
+<tr><td>Backups (backup sets and policies)</td><td>Corruption found late, ransomware, insider deletion, audit retention</td><td>You, with SQL</td><td>As long as the policy keeps them (up to about 10 years)</td><td>All; retention lock and legal hold need Business Critical</td></tr>
+<tr><td>Fail-safe</td><td>Catastrophic loss after Time Travel has ended</td><td>Snowflake Support only, best effort</td><td>7 days after Time Travel ends (permanent objects only)</td><td>All</td></tr>
+<tr><td>Replication and failover</td><td>Region or cloud outage, migration, read replicas</td><td>You promote a secondary</td><td>Current state, lagging by the refresh interval</td><td>Database and share replication on all; failover groups need Business Critical</td></tr>
+<tr><td>Client Redirect</td><td>Apps pointing at a dead region after failover</td><td>You switch the primary connection</td><td>Not applicable</td><td>Business Critical</td></tr>
+</tbody></table></div>
+<h3>The Continuous Data Protection lifecycle</h3>
+<p>Snowflake calls Time Travel plus Fail-safe <span class="hi">Continuous Data Protection</span> (CDP). When a row is updated or deleted, Snowflake writes new micro-partitions and the old ones move through this lifecycle. Each change has its own clock. The clock starts at the moment of the change, not when the table was created.</p>
+<div class="flow"><div><b>Active</b><span>Current data, queryable normally</span></div><i>→</i><div class="o"><b>Time Travel</b><span>Old versions, queryable with AT/BEFORE, UNDROP</span></div><i>→</i><div><b>Fail-safe</b><span>7 days, Support-only recovery</span></div><i>→</i><div class="o"><b>Purged</b><span>Gone, not billed</span></div></div>
+<p>You pay storage for data in every state until it leaves Fail-safe. Backups sit outside this lifecycle: they keep their referenced micro-partitions alive on their own schedule, and Time Travel and Fail-safe do not apply to an expired backup.</p>
+<h3>Data corruption: what it does to each layer</h3>
+<p>Corruption here means logically wrong data: a bad <code>UPDATE</code> without a <code>WHERE</code>, a buggy pipeline that loads duplicates for a week, a malicious delete. Snowflake's storage does not get physically corrupted in a way you manage. The question is how far the bad change spreads.</p>
+<ul>
+<li><b>Replication copies corruption.</b> The next refresh sends the bad data to every secondary. Replication is not a backup. It protects you from losing a region, not from your own mistakes.</li>
+<li><b>Clones taken after the corruption contain it.</b> Clones taken before it, or clones made with <code>AT</code>/<code>BEFORE</code> to a point before it, do not.</li>
+<li><b>Time Travel can roll back</b> only if you notice inside the retention period. A bad change noticed on day 10 of a 7-day retention is outside Time Travel.</li>
+<li><b>Backups are immutable</b> snapshots. Nothing done to the source changes an existing backup, so a backup from before the corruption is clean no matter when you find the problem.</li>
+<li><b>Fail-safe</b> is the last resort, with no SLA on time.</li>
+</ul>
+<div class="key"><b>Rule to memorize</b>Replication answers "where", Time Travel and backups answer "when". A disaster recovery design needs both: replication for an outage, Time Travel or backups for corruption, because corruption replicates.</div>
+</div></section>
+
+<section class="band" id="time-travel"><div class="wrap">
+<h2>Time Travel</h2>
+<p>Time Travel lets you query, clone or restore data as it was at an earlier point inside a retention window. It exists so that you can fix human error without a support ticket or a restore job. It is on by default with a 1-day window and cannot be turned off for the account as a whole.</p>
+<h3>Retention periods</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Object type</th><th>Standard Edition</th><th>Enterprise and higher</th><th>Fail-safe after</th></tr></thead><tbody>
+<tr><td>Permanent database, schema, table</td><td>0 or 1 day (default 1)</td><td>0 to 90 days (default 1)</td><td>7 days</td></tr>
+<tr><td>Transient table, schema, database</td><td>0 or 1 day</td><td>0 or 1 day</td><td>None</td></tr>
+<tr><td>Temporary table</td><td>0 or 1 day, ends when the table is dropped</td><td>Same</td><td>None</td></tr>
+</tbody></table></div>
+<h3>The two parameters</h3>
+<ul>
+<li><code>DATA_RETENTION_TIME_IN_DAYS</code> is set at account, database, schema or table level. Children inherit from the parent unless they set their own. Setting it to 0 turns Time Travel off for that object, so a dropped object with 0 retention cannot be undropped.</li>
+<li><code>MIN_DATA_RETENTION_TIME_IN_DAYS</code> is account-level only, set by ACCOUNTADMIN. It is a floor. The effective retention is the larger of the two values, so a developer who sets a table to 0 cannot go below the floor. Use it as a guardrail.</li>
+</ul>
+<h3>Querying and restoring</h3>
+<pre><code>-- State 30 minutes ago
+SELECT * FROM sales.orders AT(OFFSET =&gt; -60*30);
+
+-- State at a timestamp
+SELECT * FROM sales.orders AT(TIMESTAMP =&gt; '2026-12-18 09:00:00'::TIMESTAMP_LTZ);
+
+-- State just before a bad statement (use BEFORE, not AT, with STATEMENT)
+SELECT * FROM sales.orders BEFORE(STATEMENT =&gt; '01b2c3d4-0000-1234-0000-00000000abcd');
+
+-- Repair: clone the good version, then swap it in
+CREATE TABLE sales.orders_fixed CLONE sales.orders
+  BEFORE(STATEMENT =&gt; '01b2c3d4-0000-1234-0000-00000000abcd');
+ALTER TABLE sales.orders SWAP WITH sales.orders_fixed;
+
+-- Recover a dropped table
+SHOW TABLES HISTORY LIKE 'orders' IN SCHEMA sales;   -- see DROPPED_ON
+UNDROP TABLE sales.orders;</code></pre>
+<p>Points to know about these commands:</p>
+<ul>
+<li>A point outside the retention window is an error. Snowflake does not fall back to the nearest available version.</li>
+<li>Historical queries return data in the table's <span class="hi">current</span> column structure, not the structure it had at that time.</li>
+<li><code>UNDROP</code> works for databases, schemas, tables (including dynamic and Iceberg tables), tags, external volumes, notebooks and accounts. It fails if an object with the same name already exists. Rename the new object first, then undrop.</li>
+<li>If you drop and recreate a table several times, each dropped version is a separate row in <code>SHOW TABLES HISTORY</code>. <code>UNDROP</code> restores the most recently dropped one; rename and repeat to reach older ones.</li>
+<li>Tables and schemas are undropped into their original container. Undrop needs the CREATE privilege for that object type in the container.</li>
+</ul>
+<h3>Changing retention and dropping containers</h3>
+<ul>
+<li><b>Increasing</b> retention extends data already in Time Travel. Data already in Fail-safe stays there.</li>
+<li><b>Decreasing</b> retention pushes older Time Travel data into Fail-safe through a background process. Do not count on the exact timing.</li>
+<li><b>Dropping a database or schema</b> keeps all its children for the parent's retention, ignoring a child's own longer or shorter setting. If a table has 30 days and its schema has 1 day, dropping the schema gives that table only 1 day. To keep the child's own setting, drop the child explicitly first.</li>
+<li>Changing a container's retention affects only active children. A dropped object keeps its retention; undrop it before changing it.</li>
+<li>A long-running query that uses Time Travel delays the move of that data into Fail-safe until it finishes.</li>
+</ul>
+<h3>Cost</h3>
+<p>Time Travel bills storage for the changed micro-partitions it retains, not a full copy per day. High-churn tables (frequent updates or deletes of many rows) are where it gets expensive. Compare <code>TIME_TRAVEL_BYTES</code> and <code>FAILSAFE_BYTES</code> against <code>ACTIVE_BYTES</code> in <code>TABLE_STORAGE_METRICS</code> to find them. Snowflake's own guidance for a large, high-churn table is to make it transient with 0 retention and copy it to a permanent backup table on a schedule. Storage design trade-offs are covered further in the chapter "Designing for cost".</p>
+<div class="key"><b>Exam angles</b>Standard Edition caps at 1 day, so a "restore from 3 days ago on Standard" scenario needs a backup or Support, not Time Travel. Transient and temporary tables have no Fail-safe and at most 1 day. Use BEFORE with STATEMENT. Dropping a schema applies the schema's retention to its tables. MIN_DATA_RETENTION_TIME_IN_DAYS stops anyone setting retention to 0.</div>
+</div></section>
+
+<section class="band" id="cloning"><div class="wrap">
+<h2>Zero-copy cloning for restoration</h2>
+<p><code>CREATE ... CLONE</code> makes a new object that points at the same micro-partitions as the source. It takes metadata time, not data-copy time, and costs no storage until either side changes. You can clone databases, schemas, tables and several other objects. Combined with Time Travel, a clone is the main way to restore a point-in-time copy next to production so you can compare it, fix it or swap it in.</p>
+<pre><code>-- Point-in-time copy of a whole database before last night's deploy
+CREATE DATABASE analytics_restore CLONE analytics
+  AT(TIMESTAMP =&gt; '2026-12-18 22:00:00'::TIMESTAMP_LTZ)
+  IGNORE TABLES WITH INSUFFICIENT DATA RETENTION;
+
+-- Clone a table and keep its grants
+CREATE TABLE sales.orders_dev CLONE sales.orders COPY GRANTS;</code></pre>
+<h3>What a clone does and does not bring</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Item</th><th>Behavior in a cloned database or schema</th></tr></thead><tbody>
+<tr><td>Grants</td><td>Grants on child objects are copied; grants on the cloned container itself are not. A cloned table alone gets no grants unless you use <code>COPY GRANTS</code> (never copies OWNERSHIP).</td></tr>
+<tr><td>Internal named stages</td><td>Not cloned unless you add <code>INCLUDE INTERNAL STAGES</code>. Even then, only files registered in the stage's directory table are copied (refresh it first); a stage without a directory table is cloned empty, and the file copy is billed as COPY FILES compute and transfer. Table stages are cloned without their files.</td></tr>
+<tr><td>External stages</td><td>Cloned; the cloud storage behind them is untouched.</td></tr>
+<tr><td>Pipes</td><td>Pipes on internal stages are not cloned. Pipes on external stages are, in a paused or <code>STOPPED_CLONED</code> state. A fully qualified table name in the COPY can make the clone load into the source table.</td></tr>
+<tr><td>Streams</td><td>Unconsumed records are not available in the clone; its change history starts at clone time.</td></tr>
+<tr><td>Tasks and alerts</td><td>Cloned suspended. Resume each one.</td></tr>
+<tr><td>Policies and tags</td><td>If the policy or tag lives in the same container being cloned, the clone points at the cloned copy; otherwise it keeps pointing at the original.</td></tr>
+<tr><td>Sequences, foreign keys</td><td>Point at the cloned object only if it was cloned in the same operation.</td></tr>
+<tr><td>Clustering</td><td>Keys kept, Automatic Clustering suspended until <code>ALTER TABLE ... RESUME RECLUSTER</code>.</td></tr>
+<tr><td>Hybrid tables</td><td>Can be cloned at database level but not schema level. A schema clone containing hybrid tables, or any Time Travel clone of a container with hybrid tables, fails unless you add <code>IGNORE HYBRID TABLES</code>.</td></tr>
+<tr><td>External tables</td><td>Not cloned.</td></tr>
+<tr><td>Backup sets and policies</td><td>Not cloned.</td></tr>
+</tbody></table></div>
+<h3>Gotchas for Time Travel clones</h3>
+<ul>
+<li>The clone fails if the requested point is before any current child table's retention window. <code>IGNORE TABLES WITH INSUFFICIENT DATA RETENTION</code> skips those tables instead.</li>
+<li>Children that did not exist at the requested point are simply absent. The source itself must exist at that point.</li>
+<li>The clone gets the name and structure from the requested time, but comments and clustering keys reflect the current source.</li>
+<li>DML on a 0-retention source table while a long clone runs can fail with "data is not available". Pause DML or set retention to 1 day during the clone.</li>
+</ul>
+<h3>Cost</h3>
+<p>A clone shares storage until changes diverge. New or changed micro-partitions belong to whichever table changed them. Storage still referenced by clones after the owner dropped or changed it shows up as <code>RETAINED_FOR_CLONE_BYTES</code>. A long-lived clone of a high-churn table can quietly hold a lot of old storage.</p>
+<h3>Clone versus backup</h3>
+<p>A clone is a normal, writable object. Anyone with the privilege can change or drop it, you name and clean it up yourself, and it has no schedule. A backup is immutable, scheduled by policy, expires on its own and can be locked. Use clones for dev and test copies and for short-term repair work. Use backups when the copy itself must be trusted.</p>
+<div class="key"><b>Exam angles</b>"Clone the database but the role cannot see it": container grants are not copied. "Internal stage files are missing in the clone": needs INCLUDE INTERNAL STAGES. "Tasks did not run in the cloned environment": they start suspended. "Clone to last week fails": a child table has shorter retention; use IGNORE TABLES WITH INSUFFICIENT DATA RETENTION.</div>
+</div></section>
+
+<section class="band" id="backups"><div class="wrap">
+<h2>The native backup framework and WORM backups</h2>
+<p>Snowflake Backups give you scheduled, immutable, point-in-time copies of a table, schema or database. They fill the gap between Time Travel (short, editable retention) and Fail-safe (Support-only). Earlier releases called them <span class="hi">snapshots</span> (snapshot sets, snapshot policies). The snapshot names are deprecated but still accepted for now, so an exam question may use either word. WORM backups, meaning backups with a retention lock, reached general availability on December 10, 2025.</p>
+<h3>Three objects</h3>
+<div class="grid"><div>
+<ul>
+<li><b>Backup</b>: one immutable point-in-time copy with a system-generated ID. Zero-copy, like a clone.</li>
+<li><b>Backup set</b>: a schema-level object holding all backups of one database, schema or table. One object can have several sets, for example an hourly set and a monthly set.</li>
+<li><b>Backup policy</b>: a schema-level object that sets the <code>SCHEDULE</code> (60 minutes minimum, interval or cron), <code>EXPIRE_AFTER_DAYS</code> (minimum 1; the reference gives a maximum of 3,653, about 10 years; omit it and backups stay until deleted manually) and optionally <code>WITH RETENTION LOCK</code>. A policy needs a schedule, an expiry or both. Changing a policy changes every set attached to it.</li>
+</ul>
+</div><div>
+<pre><code>CREATE BACKUP POLICY gov.backup.daily_90d
+  SCHEDULE = 'USING CRON 0 2 * * * UTC'
+  EXPIRE_AFTER_DAYS = 90;
+
+CREATE BACKUP SET gov.backup.finance_db_daily
+  FOR DATABASE finance
+  WITH BACKUP POLICY gov.backup.daily_90d;
+
+-- Extra manual backup before a risky change
+ALTER BACKUP SET gov.backup.finance_db_daily ADD BACKUP;
+
+SHOW BACKUPS IN BACKUP SET gov.backup.finance_db_daily;</code></pre>
+</div></div>
+<h3>Restoring</h3>
+<p>A restore always creates a <span class="hi">new</span> object from a backup ID. It never overwrites in place.</p>
+<pre><code>CREATE DATABASE finance_restored
+  FROM BACKUP SET gov.backup.finance_db_daily
+  IDENTIFIER '&lt;backup_id_from_SHOW_BACKUPS&gt;';</code></pre>
+<p>The backup set stays tied to the original object. If you drop the original and rename the restored copy, later scheduled backups no longer follow it. Snowflake's advice is to restore under a new name and copy the data back into the original (truncate or delete, then <code>INSERT ... SELECT</code>). After a restore, dynamic tables start suspended and tasks need resuming.</p>
+<h3>What a database or schema backup includes</h3>
+<ul>
+<li><b>Included:</b> permanent tables, dynamic tables, views and secure views, sequences, file formats, constraints, stored procedures, UDFs and UDTFs, tasks, alerts, network rules, database roles, grants, tags, and masking, row access and tag-based masking policies.</li>
+<li><b>Not included:</b> transient and temporary tables (a backup set cannot be created for a transient table), external tables, hybrid tables, materialized views, stages, pipes, streams, event tables and data metric functions. Lineage is not kept.</li>
+<li><b>Iceberg:</b> only Snowflake-storage Iceberg tables, and only on AWS. Externally managed Iceberg tables are excluded.</li>
+<li><b>Account objects</b> such as users, roles and integrations are never backed up. Restored objects still refer to the existing ones.</li>
+<li>Backup creation fails if a table has an aggregation policy, projection policy or storage lifecycle policy. Check the docs for the current list before backing up a governed schema.</li>
+</ul>
+<h3>Retention lock (WORM)</h3>
+<p>WORM means Write Once, Read Many: once written, data cannot be changed or deleted until its retention period ends. Regulations such as financial record-keeping rules and ransomware-resilience guidance ask for this. In Snowflake, a policy created <code>WITH RETENTION LOCK</code> gives you WORM backups:</p>
+<ul>
+<li>No one can delete a locked backup before it expires, including ACCOUNTADMIN or ORGADMIN, and Snowflake Support cannot revoke the lock.</li>
+<li>Expiry can be extended, never shortened.</li>
+<li>A set with unexpired locked backups cannot be dropped, and neither can its schema, database or account.</li>
+<li>The lock is irreversible. Applying it is a commitment to pay storage until the last backup expires. Only deleting the whole organization removes it.</li>
+<li>Requires Business Critical Edition or higher and the account-level <code>APPLY BACKUP RETENTION LOCK</code> privilege (formerly <code>APPLY SNAPSHOT RETENTION LOCK</code>, now deprecated). The lock is applied to the policy, so it is <code>ALTER BACKUP SET ... APPLY BACKUP POLICY</code> with a locked policy that commits a set; <code>FORCE</code> can replace an existing policy only if that policy is not locked.</li>
+</ul>
+<pre><code>CREATE BACKUP POLICY gov.backup.sec17a4_7y
+  WITH RETENTION LOCK
+  SCHEDULE = '1440 MINUTE'
+  EXPIRE_AFTER_DAYS = 2557;   -- about 7 years</code></pre>
+<h3>Legal hold</h3>
+<p>A legal hold pins individual backups, for example ones relevant to litigation. A held backup cannot be modified or deleted, even after its expiry date. Unlike a retention lock, a role with the account-level <code>APPLY LEGAL HOLD</code> privilege (ACCOUNTADMIN has it by default) can remove it with <code>REMOVE LEGAL HOLD</code>. It also needs Business Critical.</p>
+<pre><code>ALTER BACKUP SET gov.backup.finance_db_daily
+  MODIFY BACKUP IDENTIFIER '&lt;backup_id&gt;' ADD LEGAL HOLD;</code></pre>
+<h3>Privileges and operations</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Action</th><th>Needs</th></tr></thead><tbody>
+<tr><td>Create a policy</td><td><code>CREATE BACKUP POLICY</code> on the schema (plus USAGE)</td></tr>
+<tr><td>Create a set</td><td><code>CREATE BACKUP SET</code> on the schema, plus SELECT on the table or USAGE on the schema or database</td></tr>
+<tr><td>Attach a policy</td><td><code>APPLY</code> on that policy (granted by ACCOUNTADMIN)</td></tr>
+<tr><td>Locked policy</td><td><code>APPLY BACKUP RETENTION LOCK</code> on the account</td></tr>
+<tr><td>Legal hold</td><td><code>APPLY LEGAL HOLD</code> on the account</td></tr>
+</tbody></table></div>
+<ul>
+<li>These privileges must come from the primary role, not a secondary role. Scheduled backups run with the set owner's privileges, so if the owner loses them, backups fail. Watch <code>BACKUP_OPERATION_HISTORY</code>.</li>
+<li>You can suspend creation, expiry or both on a set (<code>ALTER BACKUP SET ... SUSPEND BACKUP [CREATION | EXPIRATION] POLICY</code>; leaving out the keyword suspends both, and <code>RESUME</code> mirrors it).</li>
+<li>Manual deletion (<code>ALTER BACKUP SET ... DELETE BACKUP IDENTIFIER '&lt;id&gt;'</code>) works only on the oldest backup in the set, only if it has no legal hold, and never under a retention lock.</li>
+<li>Expired backups are gone. Time Travel and Fail-safe do not apply to them.</li>
+</ul>
+<h3>Cost and placement</h3>
+<p>You pay for backup compute (serverless creation and expiry), restore compute (your warehouse) and backup storage for retained bytes. Monitor with <code>BACKUP_STORAGE_USAGE</code> and <code>RETAINED_FOR_CLONE_BYTES</code>. Backups live in the same region as the source. For a regional disaster you still need replication; backup sets and policies replicate along with their parent database. If you put a legal hold on a replicated backup, refresh the secondary right away so the hold is not lost in a failover.</p>
+<div class="key"><b>Exam angles</b>"Keep immutable daily copies for 7 years that even ACCOUNTADMIN cannot delete" means a backup policy WITH RETENTION LOCK on Business Critical. "Hold specific copies for litigation, removable later" means legal hold. "Corruption noticed after Time Travel expired" means restore from a backup. Backups do not cover transient tables, stages or pipes, and do not cross regions on their own.</div>
+</div></section>
+
+<section class="band" id="fail-safe"><div class="wrap">
+<h2>Data recovery with Fail-safe</h2>
+<p>Fail-safe is a fixed 7-day period that starts when an object's Time Travel ends. It exists to protect against catastrophic events, not as an extension of Time Travel. You cannot query it, configure it or restore from it yourself.</p>
+<ul>
+<li><b>Who:</b> only Snowflake, after you open a Support case. Recovery is best effort with no time guarantee; it can take hours to days.</li>
+<li><b>What:</b> permanent tables, schemas and databases. Transient and temporary objects have no Fail-safe. Tables loaded by the classic Snowpipe Streaming architecture cannot be recovered from Fail-safe.</li>
+<li><b>Duration:</b> 7 days, not configurable, regardless of edition.</li>
+<li><b>Cost:</b> you pay storage for Fail-safe bytes (visible to ACCOUNTADMIN in Snowsight under cost management, or <code>FAILSAFE_BYTES</code> in <code>TABLE_STORAGE_METRICS</code>). A recovery itself runs on serverless compute, metered as service type <code>FAILSAFE_RECOVERY</code>.</li>
+<li><b>Not replicated:</b> a secondary database builds its own Time Travel and Fail-safe history from refresh time.</li>
+</ul>
+<p>Maximum total protection for a permanent table on Enterprise is 90 days of Time Travel plus 7 days of Fail-safe, 97 days. Snowflake itself now recommends backups for critical data, because you control them and restore them without a support case.</p>
+<div class="grid"><div><h3>Choose Fail-safe when</h3><ul><li>Nothing else exists and data was permanent.</li><li>You can wait days.</li></ul></div><div><h3>Do not plan on Fail-safe when</h3><ul><li>You need a stated RTO.</li><li>The data is transient, temporary or classic Snowpipe Streaming.</li><li>You need self-service restore.</li></ul></div></div>
+<div class="key"><b>Exam angles</b>Fail-safe is never user-accessible, always 7 days, absent for transient and temporary tables. Converting high-churn staging tables to transient removes Fail-safe cost but also removes this safety net. An answer that says "query Fail-safe" or "set Fail-safe to 30 days" is wrong.</div>
+</div></section>
+
+<section class="band" id="replication"><div class="wrap">
+<h2>Replication and failover across accounts</h2>
+<p>Replication copies objects from a <span class="hi">source</span> account to one or more <span class="hi">target</span> accounts in the same organization, in any region and on any cloud. The copies in the target are <span class="hi">secondary</span> objects and are read-only. Failover promotes a secondary to primary so it becomes writable. These are the tools for a regional or cloud-provider outage, and also for migrating an account and for placing read replicas near remote users. Cross-region data sharing through replication is covered in "Data sharing and the Marketplace"; this section is about continuity.</p>
+<h3>Replication groups and failover groups</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Replication group</th><th>Failover group</th></tr></thead><tbody>
+<tr><td>Purpose</td><td>Read-only copies</td><td>Read-only copies that can be promoted to primary</td></tr>
+<tr><td>Edition</td><td>All (databases and shares); account objects need Business Critical</td><td>Business Critical or higher, source and target</td></tr>
+<tr><td>Membership</td><td>An object can be in several replication groups only if each targets a different account</td><td>An object can be in only one failover group, and not also in a replication group</td></tr>
+<tr><td>Consistency</td><td colspan="2">Everything in a group refreshes together to one point in time, so cross-database references stay consistent</td></tr>
+</tbody></table></div>
+<p>One more limit: an account can have only one replication or failover group that contains objects other than databases and shares. Put all users, roles, warehouses and integrations in that one group.</p>
+<p>The older database-level method (<code>ALTER DATABASE ... ENABLE REPLICATION TO ACCOUNTS</code>) still exists. Groups are the current approach, and a database must have legacy replication disabled before you add it to a group.</p>
+<h3>What can be replicated</h3>
+<ul>
+<li><b>Database contents:</b> schemas, permanent and transient tables, Snowflake-managed Iceberg tables, views, sequences, UDFs, procedures, streams, tasks, dynamic tables and most policies. Stages and pipes replicate only through groups.</li>
+<li><b>Account objects (Business Critical):</b> users, roles and grants, warehouses, resource monitors, network policies, parameters, integrations (security, API, storage, notification, external access), external volumes, outbound shares, listings and secrets.</li>
+<li><b>Not replicated:</b> temporary, external, hybrid and event tables; inbound shares and databases created from shares; query and login history; Time Travel and Fail-safe history; files in external stages, user stages and table stages; internal stage files unless the stage has a directory table. The REPLICATE and FAILOVER privileges themselves are not replicated, so grant them in each account.</li>
+</ul>
+<h3>Setting it up</h3>
+<div class="flow"><div><b>1</b><span>Org admin enables replication on source and targets</span></div><i>→</i><div class="o"><b>2</b><span>Create primary failover group in source</span></div><i>→</i><div><b>3</b><span>Create secondary AS REPLICA OF in target</span></div><i>→</i><div class="o"><b>4</b><span>Initial refresh, then scheduled refreshes</span></div></div>
+<pre><code>-- 1. As an organization administrator, for each source and target account
+SELECT SYSTEM$GLOBAL_ACCOUNT_SET_PARAMETER(
+  'myorg.prod_us_east', 'ENABLE_ACCOUNT_DATABASE_REPLICATION', 'true');
+
+-- 2. Source account
+CREATE FAILOVER GROUP prod_fg
+  OBJECT_TYPES = USERS, ROLES, WAREHOUSES, RESOURCE MONITORS,
+                 NETWORK POLICIES, INTEGRATIONS, DATABASES
+  ALLOWED_DATABASES = sales, finance, governance
+  ALLOWED_INTEGRATION_TYPES = SECURITY INTEGRATIONS, STORAGE INTEGRATIONS
+  ALLOWED_ACCOUNTS = myorg.prod_eu_west
+  REPLICATION_SCHEDULE = '10 MINUTE';
+
+-- 3. Target account
+CREATE FAILOVER GROUP prod_fg AS REPLICA OF myorg.prod_us_east.prod_fg;
+
+-- Privileges, granted in BOTH accounts
+GRANT REPLICATE ON FAILOVER GROUP prod_fg TO ROLE dr_operator;
+GRANT FAILOVER  ON FAILOVER GROUP prod_fg TO ROLE dr_operator;</code></pre>
+<ul>
+<li>Use the <code>organization.account</code> form, not the legacy account locator.</li>
+<li><code>CREATE FAILOVER GROUP</code> and <code>CREATE REPLICATION GROUP</code> are account privileges that ACCOUNTADMIN grants. Adding a database needs MONITOR on it.</li>
+<li>OWNERSHIP of the group is needed to grant REPLICATE and FAILOVER on it, and only the owner can drop it. A manual <code>ALTER FAILOVER GROUP ... REFRESH</code> in the target needs REPLICATE. Only one refresh runs at a time.</li>
+<li>If the target already has users or roles with the same names, link them with <code>SYSTEM$LINK_ACCOUNT_OBJECTS_BY_NAME</code> before the first refresh, or the refresh may drop or conflict with them.</li>
+</ul>
+<h3>Refresh modes and RPO</h3>
+<p>RPO (recovery point objective) is how much data you can afford to lose; RTO (recovery time objective) is how long you can be down. Snowflake states that a secondary can lag the primary by up to twice the refresh interval. A 30-minute schedule means up to about 60 minutes of data at risk.</p>
+<ul>
+<li><b>Replication Classic</b> is the default refresh mode.</li>
+<li><b>Optimized Refresh</b> (Business Critical) makes metadata refresh incremental so refresh time tracks the rate of change, not the object count. Opt in with <code>OPTIMIZED_REFRESH = TRUE</code> on the primary failover group (not on a secondary); the schedule must be 6 hours or less, and 10 minutes or less is recommended. If the last successful refresh is more than 6 hours old, the next one is a full refresh.</li>
+<li><b>RPO Assurance</b> (Business Critical, requested through your account team) has Snowflake refresh continuously against an RPO target, 30 minutes by default, backed by an SLA for covered region pairs within the same cloud. You remove the schedule and set <code>RPO_ASSURANCE = TRUE</code>.</li>
+</ul>
+<h3>Failing over and failing back</h3>
+<pre><code>-- In the target account, as a role with FAILOVER
+ALTER FAILOVER GROUP prod_fg PRIMARY;
+-- Then resume scheduled refreshes on remaining secondaries
+ALTER FAILOVER GROUP prod_fg RESUME;</code></pre>
+<ul>
+<li>Failover is blocked while a refresh is running. Check <code>REPLICATION_GROUP_REFRESH_PROGRESS</code> or <code>REPLICATION_GROUP_REFRESH_HISTORY</code>, and either wait, or suspend (<code>SUSPEND IMMEDIATE</code>) and accept the last completed refresh. Cancelling during the data-download phases can leave the target inconsistent.</li>
+<li>Snowsight offers a bulk failover that promotes several groups and connections together; it is the recommended path in a real outage.</li>
+<li>The old primary becomes a secondary and read-only. Failback is the same command run in the original account once it is healthy and refreshed.</li>
+<li>Scheduled refreshes on all secondaries are suspended at failover. Resume them.</li>
+<li>Tasks replicate in their state at refresh time; after failover, resumed tasks are scheduled gradually. Auto-ingest pipes in the target need their cloud notifications set up before failover. Snowpipe Streaming clients must reopen channels and replay from the last committed offset.</li>
+</ul>
+<h3>Gotchas that break refreshes or failovers</h3>
+<ul>
+<li><b>Dangling references:</b> if a replicated object refers to something outside the group (a network policy, secret, policy database, a sequence), the refresh fails or the object breaks after failover. Put dependencies in the same group, or replicate policy groups first.</li>
+<li><b>Streams:</b> streams on sources outside the group become unreadable; append-only streams on replicated sources are not supported; a stream whose offset predates the last refresh is unreadable after failover. Keep a stream and its target table in the same group.</li>
+<li><b>Materialized views</b> replicate as definitions and are rebuilt in the target, billed to the target. Automatic clustering does not run on secondaries until promotion.</li>
+<li><b>Clones</b> replicate as shared storage only if the source and clone are in the same group; otherwise the clone is copied in full.</li>
+<li><b>Iceberg:</b> only Snowflake-managed Iceberg tables replicate, and the external volume needs a storage location in the target's region.</li>
+<li><b>CREATE OR REPLACE</b> on the source is a drop and create; on the target the object can briefly disappear during refresh.</li>
+</ul>
+<h3>Cost</h3>
+<p>The target account pays. Charges are data transfer between regions or clouds, refresh compute (service type REPLICATION in Classic mode, or per-TB and per-changed-object credits in Optimized Refresh and RPO Assurance), and storage of the secondary. Failed refreshes are still billed, but copied data can be reused within 14 days. Cost scales with how much data changes and how often you refresh. Monitor with <code>REPLICATION_GROUP_USAGE_HISTORY</code>.</p>
+<div class="key"><b>Exam angles</b>Failover needs Business Critical on both sides; Standard and Enterprise can replicate databases read-only but cannot promote. Replicating users, roles and integrations needs Business Critical. An object can be in one failover group only. Replication spreads corruption. Time Travel history does not replicate. RPO is up to twice the schedule. External stage files and history views do not replicate.</div>
+</div></section>
+
+<section class="band" id="client-redirect"><div class="wrap">
+<h2>Client Redirect and designing the continuity protocol</h2>
+<p>Failover makes the data writable in another region, but every BI tool, pipeline and app still points at the old account URL. Client Redirect solves that with a <span class="hi">connection</span> object whose URL does not name an account: <code>&lt;org_name&gt;-&lt;connection_name&gt;.snowflakecomputing.com</code>. Whichever account holds the primary connection receives the traffic. It needs Business Critical, and ACCOUNTADMIN to create or change connections.</p>
+<pre><code>-- Source account
+CREATE CONNECTION prod_conn;
+ALTER CONNECTION prod_conn ENABLE FAILOVER TO ACCOUNTS myorg.prod_eu_west;
+
+-- Target account (same name as the primary)
+CREATE CONNECTION prod_conn AS REPLICA OF myorg.prod_us_east.prod_conn;
+
+-- During an outage, in the target account
+ALTER CONNECTION prod_conn PRIMARY;
+
+-- Let a non-admin operator do it
+GRANT FAILOVER ON CONNECTION prod_conn TO ROLE dr_operator;</code></pre>
+<ul>
+<li>Primary and secondary connections must be in accounts in <b>different regions</b>.</li>
+<li>Connections are separate from failover groups. You promote both: the group for the data, the connection for the clients. Snowsight bulk failover can do both at once.</li>
+<li>Supported clients include Snowsight, Snowflake CLI, SnowSQL and the Python, JDBC, ODBC, Node.js, Go and .NET drivers above minimum versions, plus Snowpark and the Spark connector. Check the docs for current minimums.</li>
+<li>Browsers can take minutes to follow a redirect because of caching.</li>
+<li>With private connectivity (for example AWS PrivateLink) you maintain DNS CNAME records for the connection URL and its OCSP URL, and you must update them yourself at failover. Private connectivity is covered in "Encryption, network and authentication".</li>
+<li>Snowflake OAuth tokens are account-specific; clients re-authenticate unless the security integration is replicated. Users and integrations must exist in the target, which in practice means replicating them in the failover group. Point the identity provider at the connection URL.</li>
+<li><code>LOGIN_HISTORY</code> shows which connection URL each login used, which is useful to confirm cut-over.</li>
+</ul>
+<h3>A reference protocol</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Layer</th><th>Design choice</th></tr></thead><tbody>
+<tr><td>Guardrail</td><td>Set <code>MIN_DATA_RETENTION_TIME_IN_DAYS</code> so no one can disable Time Travel on production.</td></tr>
+<tr><td>Everyday mistakes</td><td>Time Travel retention sized to how fast errors are noticed (for example 7 to 14 days on key permanent tables, Enterprise+). Leave staging tables transient with short retention.</td></tr>
+<tr><td>Late-found corruption and ransomware</td><td>Backup policies on critical databases: hourly or daily, plus a longer monthly set. Retention lock where regulation or cyber-resilience requires WORM.</td></tr>
+<tr><td>Regional outage</td><td>Failover group with users, roles, warehouses, integrations, network policies and all interdependent databases; schedule or RPO Assurance chosen from the RPO; connection object for Client Redirect.</td></tr>
+<tr><td>Pipelines</td><td>Cloud storage for external stages replicated by the cloud provider; notifications prepared in the target; Snowpipe Streaming source retention longer than the refresh interval.</td></tr>
+<tr><td>Proof</td><td>Regular planned failover drills, then failback. Monitor refresh history and backup operation history.</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>"Apps must reconnect without changing connection strings after a regional failover" means Client Redirect, a connection object, on Business Critical. Promoting the failover group alone does not move clients. Connection names must match across accounts, and the accounts must be in different regions. PrivateLink users must update DNS at failover.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>An Enterprise Edition customer finds that a nightly job has been writing wrong values to a permanent table for 12 days. Retention is the default. What can they use to recover clean data themselves?</summary><p>Nothing from Time Travel: default retention is 1 day, and Fail-safe covers only the 7 days after that and needs Support. Only a backup taken before the bug started lets them restore on their own. The fix for the future is a backup policy and longer retention on key tables.</p></details>
+<details><summary>A regulator requires daily copies of a finance database kept for 7 years that nobody, including administrators, can delete early. What design meets this?</summary><p>A backup policy created WITH RETENTION LOCK, a daily schedule and EXPIRE_AFTER_DAYS of about 2,557, attached to a backup set for the database. This needs Business Critical and the APPLY BACKUP RETENTION LOCK privilege. The lock is irreversible, so storage is committed for the full period.</p></details>
+<details><summary>A team clones a production database for testing. Analysts with USAGE on production cannot see the clone, and the internal stage files are missing. Why?</summary><p>Cloning copies grants on child objects but not on the cloned database itself, so USAGE must be granted on the clone. Internal named stages are only cloned with INCLUDE INTERNAL STAGES.</p></details>
+<details><summary>A table has 30-day retention inside a schema with 1-day retention. Someone drops the schema. How long can the table be recovered with Time Travel?</summary><p>One day. When a container is dropped, its children are retained for the container's period and their own setting is ignored. To keep the table's 30 days, drop the table explicitly before dropping the schema.</p></details>
+<details><summary>An Enterprise Edition company wants automatic promotion of a secondary account in another region during an outage. What must change?</summary><p>Failover groups require Business Critical or higher on both the source and target accounts. On Enterprise they can only replicate databases and shares as read-only secondaries. They also need to promote it themselves; failover is an action you take, not an automatic switch.</p></details>
+<details><summary>A failover group refreshes every 20 minutes. What is the worst-case data loss at failover?</summary><p>Up to about 40 minutes, because Snowflake states secondaries can lag by up to twice the refresh interval. To tighten it, shorten the schedule with Optimized Refresh or use RPO Assurance with its 30-minute default target.</p></details>
+<details><summary>After failover, data is current in the new region but every dashboard still fails to connect. What was missed?</summary><p>Client Redirect. A connection object must exist in both accounts with the same name, clients must use the connection URL, and ALTER CONNECTION ... PRIMARY must be run in the new account. Promoting the failover group does not move client traffic.</p></details>
+<details><summary>A refresh fails with a dangling reference error. The failover group contains the SALES database, whose tables use masking policies stored in the GOVERNANCE database. What is the fix?</summary><p>Add GOVERNANCE to the same failover group, or replicate it in a group that refreshes first. Replicated objects that refer to objects outside the group fail to refresh or break after failover.</p></details>
+<details><summary>A user accidentally runs DELETE without a WHERE clause on a replicated primary table. The next refresh has already completed. Can they fix it from the secondary?</summary><p>No. Replication copied the delete to the secondary, and Time Travel history is not replicated; the secondary's history starts at refresh time. They should restore on the primary with Time Travel (BEFORE the statement) or from a backup, and the fix will replicate out.</p></details>
+<details><summary>To cut storage cost, an architect wants to make a large, high-churn staging table transient. What recovery capability is lost?</summary><p>Fail-safe goes away completely and Time Travel is capped at 1 day. Transient tables also cannot be put in a backup set. Snowflake's suggested pattern is a transient table with 0 retention plus a scheduled copy into a permanent table.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-time-travel">Understanding and using Time Travel</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-failsafe">Understanding and viewing Fail-safe</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-storage-considerations">Storage costs for Time Travel and Fail-safe</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/object-clone">Cloning considerations</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/backups">Backups for disaster recovery and immutable storage</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-backup-policy">CREATE BACKUP POLICY</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-backup-set">CREATE BACKUP SET</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/replication-intro">Introduction to business continuity and disaster recovery</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/account-replication-intro">Introduction to replication and failover across multiple accounts</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/account-replication-config">Replicating databases and account objects across multiple accounts</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/account-replication-considerations">Replication considerations</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/account-replication-failover-failback">Account failover and failback</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/account-replication-optimized-refresh">Optimized Refresh and RPO Assurance</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/account-replication-cost">Understanding replication cost</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/client-redirect">Redirecting client connections</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/alter-backup-set">ALTER BACKUP SET</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-clone">CREATE &lt;object&gt; ... CLONE</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/2025/other/2025-12-10-worm-backups">Dec 10, 2025: General availability of WORM backups</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/lifecycle-tools-ai/">← 6. Development lifecycle, tools and AI architecture</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/ingestion-ecosystem/">8. Loading, unloading and the connector ecosystem →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data models, table types and the object hierarchy · Architect study guide</title>
+<meta name="description" content="Data vault, star schema, medallion and lakehouse designs, every table type and when to use it, structured and semi-structured types, semantic views, and how the object hierarchy shapes an architecture.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-architect/data-models-tables/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-architect/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Architect study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 4 of 11 · Domain 2 · 27%</p>
+<h1>Data models, table types and the object hierarchy</h1>
+<p class="lede">Data vault, star schema, medallion and lakehouse designs, every table type and when to use it, structured and semi-structured types, semantic views, and how the object hierarchy shapes an architecture.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#data-models">Data models on Snowflake: data vault and star schema</a><a href="#medallion-lakehouse">Medallion and lakehouse architectures</a><a href="#standard-dynamic">Standard, temporary, transient and dynamic tables</a><a href="#iceberg-external">Iceberg tables and external tables</a><a href="#hybrid-interactive">Hybrid tables, interactive tables and choosing a table type</a><a href="#data-types">Semi-structured, structured and user-defined types</a><a href="#semantic-layer">The semantic layer: semantic views</a><a href="#object-hierarchy">The object hierarchy and how it shapes an architecture</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="data-models"><div class="wrap">
+<h2>Data models on Snowflake: data vault and star schema</h2>
+<p>An architect is often asked which modeling style fits a workload. Snowflake does not force a model. It separates storage from compute, prunes micro-partitions automatically, and scales joins well, so most classic models work. The choice depends on how the data arrives, how often sources change, who queries it, and how much auditability you need. This section covers the two models the exam names most often. Medallion and lakehouse designs follow in the next section.</p>
+
+<h3>Star schema (dimensional modeling)</h3>
+<p>A star schema has a central <span class="hi">fact table</span> of measurable events (orders, clicks, payments) and a ring of <span class="hi">dimension tables</span> that describe them (customer, product, date). Facts are narrow and very long. Dimensions are wide and short. A snowflake schema normalizes the dimensions further into sub-dimensions; it saves little storage on Snowflake and adds joins, so flat dimensions are the usual choice.</p>
+<ul>
+<li><b>Why it fits Snowflake:</b> BI tools generate star-join SQL natively, columnar storage makes wide dimensions cheap to scan for a few columns, and clustering a large fact table on a date key keeps pruning effective.</li>
+<li><b>Slowly changing dimensions (SCD):</b> Type 1 overwrites a value; Type 2 keeps history with effective-from and effective-to columns and a current flag. Type 2 is usually built with <code>MERGE</code>, streams and tasks, or a dynamic table over a history source.</li>
+<li><b>Constraints:</b> On standard tables Snowflake records PRIMARY KEY, UNIQUE and FOREIGN KEY constraints but does not enforce them. <code>NOT NULL</code> is enforced. If you add the <code>RELY</code> property, the optimizer may use the constraint for <span class="hi">join elimination</span>: it can drop a join to a dimension when the query only uses the key column. If the data violates the constraint, results can be wrong, so only set RELY when your pipeline guarantees it.</li>
+</ul>
+<pre><code>-- Declare keys so the optimizer can eliminate unneeded joins
+ALTER TABLE dim_customer ADD CONSTRAINT pk_cust PRIMARY KEY (customer_id) RELY;
+ALTER TABLE fact_orders  ADD CONSTRAINT fk_cust
+  FOREIGN KEY (customer_id) REFERENCES dim_customer (customer_id) RELY;</code></pre>
+
+<h3>Data vault</h3>
+<p>Data vault 2.0 is an integration-layer model built for many changing sources and full auditability. It splits data into three table kinds:</p>
+<ul>
+<li><b>Hubs</b> hold unique business keys (customer number) plus a hash key, load date and record source.</li>
+<li><b>Links</b> hold relationships between hubs (customer placed order) as combinations of hub hash keys.</li>
+<li><b>Satellites</b> hold descriptive attributes and their history, keyed by the parent hash key and load date. A new source or new attributes means a new satellite, not a change to existing tables.</li>
+</ul>
+<p>Because hubs, links and satellites only depend on hash keys computed from business keys, they can load <span class="hi">in parallel</span> with no lookup of surrogate keys. Snowflake supports this well: multi-table <code>INSERT ALL</code> can fan one staged batch into a hub, link and satellite in a single statement; separate warehouses can load different sources at once; and the raw vault is insert-only, which suits micro-partition storage and Time Travel. The cost is query complexity: business users should not query a vault directly. Architects add a <span class="hi">business vault</span> (derived rules), point-in-time (PIT) and bridge tables to simplify joins, and then publish star schemas or views as the consumption layer. Views over satellites (for example "current" views using <code>QUALIFY ROW_NUMBER()</code>) are common, and dynamic tables can maintain PIT tables declaratively.</p>
+
+<div class="tw"><table class="stack"><thead><tr><th>Aspect</th><th>Star schema</th><th>Data vault</th></tr></thead><tbody>
+<tr><td>Main purpose</td><td>Fast, simple analytics for BI users</td><td>Integrating many sources with full history and lineage</td></tr>
+<tr><td>Change tolerance</td><td>New source may require reworking facts and dimensions</td><td>Add hubs, links or satellites without touching existing ones</td></tr>
+<tr><td>Loading</td><td>Needs surrogate key lookups; ordered loads</td><td>Hash keys allow parallel, insert-only loads</td></tr>
+<tr><td>Query complexity</td><td>Low: few joins</td><td>High: many joins; needs PIT/bridge tables or marts on top</td></tr>
+<tr><td>Typical layer</td><td>Presentation (gold)</td><td>Integration (silver)</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>Many sources, frequent schema change, strict audit trail: data vault in the integration layer, star schemas on top. Dashboards that need simple joins: star schema. A question about using unenforced keys for performance points to RELY and join elimination, with the risk of wrong results if keys are not actually unique.</div>
+</div></section>
+
+<section class="band" id="medallion-lakehouse"><div class="wrap">
+<h2>Medallion and lakehouse architectures</h2>
+<h3>Medallion layers</h3>
+<p>The medallion pattern organizes data by refinement level rather than by modeling technique. It is a layering scheme, so it combines with the models above.</p>
+<div class="flow"><div><b>Bronze</b><span>Raw data as landed</span></div><i>→</i><div><b>Silver</b><span>Cleaned, conformed, deduplicated</span></div><i>→</i><div class="o"><b>Gold</b><span>Business-ready marts and metrics</span></div></div>
+<ul>
+<li><b>Bronze (raw):</b> keep the source shape, often a <code>VARIANT</code> column plus load metadata (file name, load time). Loaded by COPY, Snowpipe, Snowpipe Streaming or Openflow (see the chapter Loading, unloading and the connector ecosystem). Keep it replayable so you can rebuild downstream layers.</li>
+<li><b>Silver (refined):</b> typed columns, flattened JSON, deduplicated keys, conformed codes. A data vault often lives here.</li>
+<li><b>Gold (curated):</b> star schemas, aggregates, feature tables and semantic views for BI and AI consumers.</li>
+</ul>
+<p>On Snowflake each layer is usually a separate schema or database, which gives a clean boundary for access roles (engineers write bronze and silver, analysts read gold) and for settings such as Time Travel retention. Dynamic tables are the natural way to chain silver and gold declaratively; streams and tasks remain an option when you need procedural logic (see the chapter Transforming data). Bronze tables that can be reloaded from files are good candidates for <span class="hi">transient</span> tables to avoid Fail-safe storage, but only if the files are retained and replay is acceptable.</p>
+
+<h3>Lakehouse and Iceberg integration</h3>
+<p>A lakehouse keeps data in open formats on cloud object storage and lets several engines (Snowflake, Spark, Trino and others) work on the same copy, with warehouse-style governance and transactions. In Snowflake this means <span class="hi">Apache Iceberg tables</span>: Parquet data files plus Iceberg metadata, stored either in your own bucket through an external volume or in Snowflake-managed storage. Key building blocks:</p>
+<ul>
+<li><b>Snowflake-managed Iceberg tables</b> (Snowflake is the catalog): full read and write, Snowflake does maintenance such as compaction, and external engines can read and write them through the <span class="hi">Horizon Catalog</span> Iceberg REST endpoint (Snowflake integrated Apache Polaris into Horizon Catalog).</li>
+<li><b>Externally managed Iceberg tables</b> (catalog integration to AWS Glue, an Iceberg REST catalog such as Snowflake Open Catalog, or metadata files): another catalog owns the table; Snowflake reads and, for supported sources, writes.</li>
+<li><b>Catalog-linked databases</b>: a whole Snowflake database mirrors a remote catalog, discovering namespaces and tables automatically (covered in the object hierarchy section).</li>
+</ul>
+<p>A common lakehouse medallion keeps bronze in Iceberg on the customer's bucket so other engines can use it, builds silver and gold as Snowflake-managed Iceberg tables or dynamic Iceberg tables, and exposes gold to external engines through Horizon Catalog. When no other engine needs the data, native standard tables are simpler and give the full feature set.</p>
+<div class="key"><b>Exam angles</b>"One copy of data, many engines, open format, no lock-in" means Iceberg. "Schema per layer with different roles and retention" is the usual medallion implementation. Bronze kept in VARIANT protects the pipeline from source schema drift. Choose standard tables when only Snowflake reads the data and you want every feature.</div>
+</div></section>
+
+<section class="band" id="standard-dynamic"><div class="wrap">
+<h2>Standard, temporary, transient and dynamic tables</h2>
+<h3>Standard (permanent) tables</h3>
+<p>The default table type. Data is stored in Snowflake-managed micro-partitions, with Time Travel (0 to 1 day on Standard Edition, up to 90 days on Enterprise and above) and a fixed 7-day Fail-safe. Standard tables support every feature: clustering, search optimization, streams, sharing, replication, cloning, masking and row access policies. Choose them unless a requirement pushes you to another type.</p>
+
+<h3>Temporary and transient tables</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Property</th><th>Permanent</th><th>Transient</th><th>Temporary</th></tr></thead><tbody>
+<tr><td>Lifetime</td><td>Until dropped</td><td>Until dropped</td><td>End of the session (or procedure run)</td></tr>
+<tr><td>Visible to</td><td>Anyone with privileges</td><td>Anyone with privileges</td><td>Only the creating session</td></tr>
+<tr><td>Time Travel</td><td>0-90 days (edition)</td><td>0 or 1 day</td><td>0 or 1 day, ends with session</td></tr>
+<tr><td>Fail-safe</td><td>7 days</td><td>None</td><td>None</td></tr>
+</tbody></table></div>
+<ul>
+<li>A table's type cannot be changed after creation; you recreate it (for example with CTAS).</li>
+<li>Creating a transient database or schema makes everything created inside it transient.</li>
+<li>A temporary table can share a name with a permanent table in the same schema and hides it for that session, which can surprise <code>CREATE OR REPLACE</code> or restore scripts.</li>
+<li>Cloning: permanent can clone to any type; transient and temporary can clone only to transient or temporary.</li>
+<li>Snowflake backups do not support transient tables. Hybrid tables cannot be temporary or transient.</li>
+</ul>
+
+<h3>Dynamic tables (declarative pipelines)</h3>
+<p>A dynamic table stores the result of a <code>SELECT</code> and keeps it fresh automatically. You declare the query and a <span class="hi">target lag</span> (how stale the data may be); Snowflake tracks changes in the base tables and refreshes in dependency order, atomically. This replaces a lot of hand-written stream and task orchestration.</p>
+<pre><code>CREATE OR REPLACE DYNAMIC TABLE silver.orders_clean
+  TARGET_LAG   = '15 minutes'
+  WAREHOUSE    = transform_wh
+  REFRESH_MODE = AUTO
+AS
+SELECT v:id::NUMBER          AS order_id,
+       v:customer::VARCHAR   AS customer_id,
+       v:amount::NUMBER(12,2) AS amount
+FROM bronze.orders_raw
+QUALIFY ROW_NUMBER() OVER (PARTITION BY v:id ORDER BY load_ts DESC) = 1;
+
+-- Intermediate tables can refresh only when consumers need them
+ALTER DYNAMIC TABLE silver.orders_clean SET TARGET_LAG = DOWNSTREAM;</code></pre>
+<ul>
+<li><b>TARGET_LAG:</b> minimum 60 seconds; <code>DOWNSTREAM</code> means "refresh when a dependent dynamic table needs it". Actual lag can exceed the target when refreshes run long.</li>
+<li><b>REFRESH_MODE:</b> <code>INCREMENTAL</code> processes changes only; <code>FULL</code> recomputes; <code>AUTO</code> decides at creation. Current docs describe AUTO resolving to an <code>ADAPTIVE</code> mode (incremental that re-initializes after large upstream changes) or FULL. Older material says AUTO resolves to INCREMENTAL or FULL; expect either wording.</li>
+<li><b>Cost:</b> warehouse compute for refreshes, cloud services for scheduling (shorter lags mean more checks), and storage for changed micro-partitions.</li>
+<li><b>Limits:</b> not for sub-minute freshness or guaranteed exact timing; definitions cannot call stored procedures, external functions or tasks. Base objects cannot be external tables, directory tables, streams or materialized views (Iceberg tables are allowed). No temporary dynamic tables; up to 50,000 dynamic tables per account. Structured ARRAY, OBJECT and MAP column types are not supported in dynamic tables. Changing the SELECT text reinitializes the table; changing TARGET_LAG or WAREHOUSE does not.</li>
+<li><b>Dynamic Iceberg tables</b> store the result in Iceberg format on an external volume, which brings declarative pipelines to a lakehouse.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Declarative, SQL-only pipeline with a freshness SLA in minutes" means dynamic tables. Sub-minute or procedural logic means streams and tasks or Snowpipe Streaming. Staging data that can be reloaded: transient, to avoid Fail-safe cost. A permanent table cannot be "converted" to transient in place.</div>
+</div></section>
+
+<section class="band" id="iceberg-external"><div class="wrap">
+<h2>Iceberg tables and external tables</h2>
+<h3>Iceberg tables in detail</h3>
+<p>Every Iceberg table needs a place for its files (an <span class="hi">external volume</span>, an account-level object that holds the IAM identity Snowflake uses for your S3, GCS or Azure storage, or <code>SNOWFLAKE_MANAGED</code> storage) and a catalog (Snowflake or an external one via a <span class="hi">catalog integration</span>).</p>
+<pre><code>-- Snowflake-managed Iceberg table in the customer's bucket
+CREATE ICEBERG TABLE gold.daily_sales (
+  sale_date DATE, region VARCHAR, revenue NUMBER(18,2))
+  CATALOG = 'SNOWFLAKE'
+  EXTERNAL_VOLUME = 'lake_vol'
+  BASE_LOCATION = 'gold/daily_sales/';
+
+-- Externally managed table registered from AWS Glue
+CREATE ICEBERG TABLE bronze.clicks
+  EXTERNAL_VOLUME = 'lake_vol'
+  CATALOG = 'glue_int'
+  CATALOG_TABLE_NAME = 'clicks'
+  AUTO_REFRESH = TRUE;</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Aspect</th><th>Snowflake-managed</th><th>Externally managed</th></tr></thead><tbody>
+<tr><td>Catalog</td><td>Snowflake (Horizon)</td><td>Glue, Iceberg REST (e.g. Open Catalog), or metadata files</td></tr>
+<tr><td>Writes from Snowflake</td><td>Full DML</td><td>Supported for Iceberg v2 and v3 tables; Snowflake commits to the remote catalog first; autocommit only, no multi-statement transactions</td></tr>
+<tr><td>Maintenance</td><td>Snowflake compacts and manages snapshots</td><td>The external owner's job</td></tr>
+<tr><td>Freshness</td><td>Always current</td><td>Refresh: auto-refresh polls on <code>REFRESH_INTERVAL_SECONDS</code>, or manual</td></tr>
+<tr><td>Clustering, cloning</td><td>Supported</td><td>Not supported</td></tr>
+<tr><td>Streams</td><td>Supported</td><td>Insert-only streams only</td></tr>
+<tr><td>Replication</td><td>Supported</td><td>Not supported</td></tr>
+<tr><td>External engines via Horizon REST</td><td>Read and write (with limits)</td><td>Also reachable through the same Horizon Iceberg REST endpoint, whether in a catalog-linked or a standard database (separate setup guide)</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Storage billing:</b> on your own external volume, your cloud provider bills storage; Snowflake bills compute, cloud services and any cross-region or cross-cloud transfer. On Snowflake-managed storage, Snowflake bills storage.</li>
+<li><b>Fail-safe</b> applies only to permanent Iceberg tables on Snowflake storage, not to tables on customer-managed volumes. Time Travel works through Iceberg snapshots.</li>
+<li>Iceberg v1, v2 and v3 tables are supported, Parquet only. Equality deletes are not supported.</li>
+<li>Externally managed tables can be converted to Snowflake-managed when you want full platform support. After conversion, external engines can no longer write to the table and vended-credential access is not supported.</li>
+<li>Governance: an engine that reads the Parquet files directly cannot evaluate masking or row access policies. Docs say policy-protected tables can still be accessed by external engines through Horizon, with policies enforced for Spark when you use Snowflake's Spark connector setup; a plain Spark connection without that setup does not enforce them.</li>
+</ul>
+
+<h3>External tables (query in place)</h3>
+<p>An external table is a read-only table over files in an external stage. Snowflake stores only file metadata. Every external table has a <code>VALUE</code> VARIANT column for each record, plus pseudocolumns such as <code>METADATA$FILENAME</code>. You define virtual columns as expressions over VALUE, and partition columns as expressions over the file path, which is the main lever for pruning.</p>
+<pre><code>CREATE EXTERNAL TABLE ext.events (
+  event_date DATE AS TO_DATE(SPLIT_PART(METADATA$FILENAME, '/', 2)),
+  user_id    VARCHAR AS (VALUE:user_id::VARCHAR))
+  PARTITION BY (event_date)
+  LOCATION = @lake_stage/events/
+  FILE_FORMAT = (TYPE = PARQUET)
+  AUTO_REFRESH = TRUE;</code></pre>
+<ul>
+<li>Metadata refresh: automatic through cloud event notifications (overhead shows as Snowpipe charges and grows with the number of files), or manual with <code>ALTER EXTERNAL TABLE ... REFRESH</code> (small cloud services charge).</li>
+<li>Slower than native tables; a materialized view over the external table (Enterprise Edition) can speed up hot queries.</li>
+<li>No DML. Delta Lake support in external tables is a preview feature that Snowflake says it will deprecate (no auto-refresh, no deletion vectors); Snowflake recommends Iceberg tables. For plain Parquet, Snowflake now points to Iceberg tables (including a Parquet Direct option, in preview) for better performance.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Data must stay in the customer's bucket and be written by Spark as well as Snowflake: Snowflake-managed Iceberg with Horizon access, or externally managed if another catalog must stay the owner. Occasional ad hoc queries over raw files with no write need: external table. Fail-safe and replication are lost on customer-managed or externally managed Iceberg tables.</div>
+</div></section>
+
+<section class="band" id="hybrid-interactive"><div class="wrap">
+<h2>Hybrid tables, interactive tables and choosing a table type</h2>
+<h3>Hybrid tables (OLTP-style workloads)</h3>
+<p>Hybrid tables use a <span class="hi">row store</span> as primary storage, with data copied asynchronously to object storage for analytics. They give low-latency point reads and writes, row-level locking and enforced constraints, so a light transactional application can live next to analytics in the same account and join both in one query or one transaction.</p>
+<pre><code>CREATE HYBRID TABLE app.orders (
+  order_id    NUMBER PRIMARY KEY,
+  customer_id NUMBER NOT NULL,
+  status      VARCHAR,
+  created_at  TIMESTAMP_NTZ,
+  INDEX idx_cust (customer_id),
+  FOREIGN KEY (customer_id) REFERENCES app.customers (customer_id));</code></pre>
+<ul>
+<li>PRIMARY KEY required and enforced; UNIQUE, FOREIGN KEY and NOT NULL enforced; secondary indexes are maintained synchronously.</li>
+<li>Limits: about 2 TB of hybrid data per database (writes are blocked above the quota) and roughly 16,000 operations per second per database for a typical read-heavy mix. Not available in trial accounts or US SnowGov regions.</li>
+<li>Not supported: clustering keys, data sharing, replication, Fail-safe, dynamic tables and materialized views on them, search optimization, query acceleration, streams, Snowpipe and Snowpipe Streaming, UNDROP TABLE. Time Travel only with <code>AT(TIMESTAMP =&gt; ...)</code>. Cloning is supported with documented considerations.</li>
+<li>Cost: larger storage footprint than standard tables because of the row store, plus normal warehouse compute.</li>
+</ul>
+
+<h3>Interactive tables and interactive warehouses</h3>
+<p>Interactive tables (GA since December 2025, in select AWS regions) are built for <span class="hi">low-latency, high-concurrency</span> reads such as customer-facing dashboards, data APIs and agent tools that run many small, repetitive queries. They are created with CTAS, require <code>CLUSTER BY</code> on the columns used in WHERE clauses, and are queried through an <span class="hi">interactive warehouse</span> that keeps attached tables cached.</p>
+<pre><code>CREATE INTERACTIVE TABLE serve.orders_by_cust
+  CLUSTER BY (customer_id)
+  TARGET_LAG = '5 minutes'      -- optional: makes it auto-refresh
+  WAREHOUSE  = transform_wh     -- standard warehouse for refreshes
+AS SELECT * FROM gold.orders;
+
+CREATE INTERACTIVE WAREHOUSE serve_wh;
+ALTER WAREHOUSE serve_wh ADD TABLES (serve.orders_by_cust);</code></pre>
+<ul>
+<li>Without TARGET_LAG the table is static and refreshed by <code>INSERT OVERWRITE</code> or CREATE OR REPLACE. INSERT, UPDATE and DELETE are not allowed.</li>
+<li>No Fail-safe, no streams, no ADD/DROP COLUMN; cannot be the source of a dynamic table or standard materialized view. Time Travel works, but retention is inherited from the schema, database or account and cannot be set on the table. TARGET_LAG (minimum 60 seconds) requires a standard WAREHOUSE.</li>
+<li>Interactive warehouses: queries time out after 5 seconds and are retried on a configured standard fallback warehouse (the fallback must be a standard warehouse); up to 100 attached tables for cache warming (more through Support; unattached tables can still be queried); minimum auto-suspend of one hour, one-hour minimum billing per resume; no CALL statements. Resize only while suspended.</li>
+<li>Standard warehouses are used to create interactive tables, to run their TARGET_LAG refreshes and as the fallback. Since September 2026 (GA), interactive warehouses can also query standard, dynamic, Iceberg and hybrid tables directly, with no copy into an interactive table ("zero-copy"). Attaching tables (<code>ADD TABLES</code>) needs MANAGE ATTACHED TABLES or MODIFY on the warehouse.</li>
+</ul>
+
+<h3>Table type decision summary</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Table type</th></tr></thead><tbody>
+<tr><td>General analytics, full feature set</td><td>Standard (permanent)</td></tr>
+<tr><td>Reloadable staging, avoid Fail-safe cost</td><td>Transient</td></tr>
+<tr><td>Session scratch work</td><td>Temporary</td></tr>
+<tr><td>SQL-defined pipeline with freshness target</td><td>Dynamic table</td></tr>
+<tr><td>Open format, multi-engine access, data in own bucket</td><td>Iceberg (Snowflake-managed or external)</td></tr>
+<tr><td>Read-only query in place over raw files</td><td>External table</td></tr>
+<tr><td>Point lookups and single-row writes, enforced keys</td><td>Hybrid table</td></tr>
+<tr><td>Sub-second, high-concurrency serving of repetitive queries</td><td>Interactive table on an interactive warehouse</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>Hybrid tables cannot be shared or replicated, which matters for DR and sharing designs. High-concurrency dashboards with simple filtered queries: interactive tables, not hybrid tables (hybrid is for transactional writes). Enforced primary keys exist only on hybrid tables.</div>
+</div></section>
+
+<section class="band" id="data-types"><div class="wrap">
+<h2>Semi-structured, structured and user-defined types</h2>
+<h3>VARIANT, OBJECT and ARRAY (semi-structured)</h3>
+<p><code>VARIANT</code> holds any value, including nested JSON, Avro, ORC, Parquet or XML, up to a documented size limit (check the docs for the current maximum). Semi-structured <code>OBJECT</code> and <code>ARRAY</code> have no declared element types. Snowflake extracts common paths into columnar sub-columns internally, so querying <code>v:customer.id</code> is efficient for consistent data. VARIANT is ideal for bronze layers and sources with unpredictable schemas: new fields never break the load.</p>
+<h3>Structured ARRAY, OBJECT and MAP</h3>
+<p>Structured types declare the element, field or value types:</p>
+<pre><code>CREATE TABLE silver.customers (
+  id        NUMBER,
+  tags      ARRAY(VARCHAR),
+  address   OBJECT(street VARCHAR, city VARCHAR, zip VARCHAR),
+  attrs     MAP(VARCHAR, NUMBER));
+
+-- Converting semi-structured data requires an explicit cast
+INSERT INTO silver.customers
+SELECT v:id, v:tags::ARRAY(VARCHAR),
+       v:address::OBJECT(street VARCHAR, city VARCHAR, zip VARCHAR),
+       v:attrs::MAP(VARCHAR, NUMBER)
+FROM bronze.customers_raw;</code></pre>
+<ul>
+<li><b>MAP</b> is a key-value collection with a single key type (VARCHAR or NUMBER with scale 0, never NULL) and a single value type; keys are arbitrary. A structured <b>OBJECT</b> has fixed, named fields in a fixed order.</li>
+<li>Usable in standard tables and Iceberg tables (Iceberg <code>list</code>, <code>struct</code> and <code>map</code> map to ARRAY, OBJECT and MAP). <span class="hi">Not supported in dynamic, hybrid or external tables.</span></li>
+<li>No implicit coercion between structured and semi-structured values; casts must be explicit, and a cast to a structured OBJECT fails if keys are missing or extra. TRY_CAST is not supported for structured types.</li>
+<li>Drivers return structured values as semi-structured. INFORMATION_SCHEMA.COLUMNS shows only the base type; details are in the ELEMENT_TYPES and FIELDS views.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Choose</th><th>When</th></tr></thead><tbody>
+<tr><td>VARIANT</td><td>Raw ingestion, schema drift, exploring unknown data</td></tr>
+<tr><td>Structured types</td><td>Stable nested shapes, type safety, Iceberg interoperability, clear contracts for consumers</td></tr>
+<tr><td>Flattened relational columns</td><td>Frequently filtered and joined attributes in silver and gold</td></tr>
+</tbody></table></div>
+
+<h3>User-defined types</h3>
+<p>A user-defined type (UDT) is a schema-level object that names a built-in type, scalar or structured, so it can be reused consistently.</p>
+<pre><code>CREATE TYPE common.age AS NUMBER(3,0);
+CREATE TYPE common.address AS OBJECT(street VARCHAR(100), city VARCHAR(50), zip VARCHAR(10));
+
+CREATE TABLE crm.person (name VARCHAR, age common.age, home common.address);</code></pre>
+<ul>
+<li>Usable in column definitions, function and procedure signatures and casts. Requires the CREATE TYPE privilege on the schema.</li>
+<li>To change a definition you drop and recreate the type; statements touching columns that use it, and functions that use it, can fail until recreated. Schema evolution is not supported for UDT columns.</li>
+<li>A UDT behaves as its base type in expressions: adding two <code>age</code> values returns NUMBER, and UNION or CASE results lose the UDT unless you cast.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Unpredictable source schema: VARIANT. Need enforced nested types or Iceberg compatibility: structured types. A dynamic table cannot output a structured-type column. A MAP key cannot be NULL or floating point. UDTs give one reusable definition but cannot be altered in place.</div>
+</div></section>
+
+<section class="band" id="semantic-layer"><div class="wrap">
+<h2>The semantic layer: semantic views</h2>
+<p>A <span class="hi">semantic view</span> is a schema-level object that stores business meaning next to the data: which tables represent which entities, how they join, and how metrics are calculated. Every BI tool, notebook and AI agent then uses one definition of "revenue" instead of each re-implementing it. Semantic views are also the main input for Cortex Analyst and Cortex Agents when they turn natural-language questions into SQL (see the chapter Development lifecycle, tools and AI architecture).</p>
+<h3>Components</h3>
+<ul>
+<li><b>Logical tables</b>: business entities mapped to physical tables or views, with primary keys.</li>
+<li><b>Relationships</b>: joins between logical tables on keys.</li>
+<li><b>Facts</b>: row-level numeric values used to build metrics (for example line amount).</li>
+<li><b>Dimensions</b>: attributes to group and filter by (region, date, category).</li>
+<li><b>Metrics</b>: aggregations over facts (total revenue, average order value).</li>
+</ul>
+<pre><code>CREATE SEMANTIC VIEW gold.sales_sv
+  TABLES (
+    orders    AS gold.fact_orders  PRIMARY KEY (order_id),
+    customers AS gold.dim_customer PRIMARY KEY (customer_id))
+  RELATIONSHIPS (
+    orders_to_customers AS orders (customer_id) REFERENCES customers)
+  FACTS (
+    orders.amount AS order_amount)
+  DIMENSIONS (
+    customers.region AS customers.region)
+  METRICS (
+    orders.total_revenue AS SUM(orders.amount))
+  COMMENT = 'Certified sales metrics';
+
+SELECT * FROM SEMANTIC_VIEW(
+  gold.sales_sv
+  METRICS    orders.total_revenue
+  DIMENSIONS customers.region);</code></pre>
+<ul>
+<li>Clause order matters (TABLES, RELATIONSHIPS, FACTS, DIMENSIONS, METRICS). At least one dimension or metric is required.</li>
+<li>Privileges: CREATE SEMANTIC VIEW on the schema and SELECT on the underlying tables to create. To query an owner's-rights semantic view (the default) a role needs only SELECT on the semantic view; with <code>EXECUTE AS CALLER</code> (the EXECUTE AS property is in preview and cannot be changed on an existing view) it also needs privileges on the underlying objects. REFERENCES on a semantic view lets another semantic view import it (imports are in preview).</li>
+<li>Can be authored in SQL, in Snowsight (including an AI-assisted wizard that can import an existing Cortex Analyst YAML model or BI files), or in Workspaces. Older Cortex Analyst setups used a YAML semantic model file on a stage; semantic views replace that as the governed, database-native option.</li>
+<li>Semantic views can be shared through listings, including the Marketplace (see the chapter Data sharing and the Marketplace).</li>
+<li>You can also query a semantic view by naming it in the <code>FROM</code> clause of a standard SELECT, and Snowflake now recommends this. The <code>SEMANTIC_VIEW(...)</code> clause (METRICS and DIMENSIONS lists without parentheses) is needed only for things standard SQL cannot express, such as referring to a variable directly in WHERE.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Consistent metric definitions across BI and AI, governed in Snowflake" means semantic views. They sit on the gold layer, usually a star schema. Owner's rights by default lets consumers query without direct table grants. Cortex Analyst accuracy depends on a good semantic model.</div>
+</div></section>
+
+<section class="band" id="object-hierarchy"><div class="wrap">
+<h2>The object hierarchy and how it shapes an architecture</h2>
+<p>Every Snowflake object lives in a container. Where an object sits decides who can grant it, what replicates or clones with it, and what can be shared.</p>
+<div class="flow"><div><b>Organization</b><span>Accounts, org-wide billing and usage</span></div><i>→</i><div><b>Account</b><span>Users, roles, warehouses, integrations, databases</span></div><i>→</i><div><b>Database</b><span>Schemas, database roles</span></div><i>→</i><div class="o"><b>Schema</b><span>Tables, views, stages, functions, tasks, semantic views, types</span></div></div>
+
+<h3>Accounts and account-level objects</h3>
+<p>The account is the boundary for security, region and cloud, edition and billing. Account-level objects include users, account roles, warehouses, databases, shares, network policies, resource monitors and integrations (storage, catalog, API, security, notification), as well as external volumes. These are not inside any database, so cloning a database never copies them, and replicating them needs account object replication in a replication or failover group (see the chapter Recovery, replication and business continuity). Multi-account designs are covered in the chapter Accounts, organizations and parameters.</p>
+
+<h3>Roles</h3>
+<p><span class="hi">Account roles</span> are account-level and can hold privileges on any object in the account. <span class="hi">Database roles</span> live inside a database, can only hold privileges on objects in that database, travel with the database when it is cloned or replicated, and can be granted to a share, which is why they are preferred for packaging access in shared or replicated databases. Every securable object has exactly one owning role. Role design itself is in the chapter Access control and data governance.</p>
+
+<h3>Virtual warehouses</h3>
+<p>Warehouses are account-level compute objects, independent of databases: any warehouse can query any database the role can access, and storage is never tied to a warehouse. This is what makes workload isolation simple: give loading, transformation, BI and data science their own warehouses (sized and scaled independently) over the same data. Access is controlled by USAGE (run queries), OPERATE (start, stop, suspend), MODIFY and MONITOR. Warehouse types include standard (Gen1 and Gen2), Snowpark-optimized and interactive; sizing and scaling belong to the chapter Performance tuning and troubleshooting.</p>
+
+<h3>Kinds of databases</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Database kind</th><th>What it is</th><th>Architectural impact</th></tr></thead><tbody>
+<tr><td>Standard database</td><td>Created in the account; holds native and Snowflake-managed objects</td><td>Full features: clone, replicate, share, Time Travel on database and schema</td></tr>
+<tr><td>Transient database</td><td>All schemas and tables inside are transient</td><td>No Fail-safe; good for staging and sandboxes</td></tr>
+<tr><td>Catalog-linked database</td><td>Linked to a remote Iceberg REST catalog or AWS Glue through a catalog integration</td><td>Auto-discovers namespaces as schemas and tables as externally managed Iceberg tables</td></tr>
+<tr><td>Shared (imported) database</td><td>Created from a share, read-only</td><td>No storage cost to consumer; access via IMPORTED PRIVILEGES or database roles</td></tr>
+<tr><td>Default-shared Snowflake databases</td><td><code>SNOWFLAKE</code> and <code>SNOWFLAKE_SAMPLE_DATA</code>, provided by Snowflake</td><td>Read-only; access managed through grants rather than ownership</td></tr>
+</tbody></table></div>
+
+<h3>Catalog-linked databases</h3>
+<pre><code>CREATE DATABASE lake_db
+  LINKED_CATALOG = (
+    CATALOG = 'glue_int',
+    ALLOWED_NAMESPACES = ('sales', 'marketing'),
+    SYNC_INTERVAL_SECONDS = 300,
+    ALLOWED_WRITE_OPERATIONS = NONE);  -- read-only</code></pre>
+<ul>
+<li>Works with Iceberg REST catalogs (such as Snowflake Open Catalog) and AWS Glue. Snowflake syncs on an interval (<code>SYNC_INTERVAL_SECONDS</code>, default 30 seconds), registering tables automatically; a table queried before it is registered is created on demand. <code>SYSTEM$CATALOG_LINK_STATUS</code> reports sync health.</li>
+<li>Writes are allowed by default (<code>ALLOWED_WRITE_OPERATIONS = ALL</code>): you can create schemas and Iceberg tables and run DML that commits to the remote catalog.</li>
+<li>Only schemas, externally managed Iceberg tables and database roles can exist inside. No replication, no cloning, no UNDROP ICEBERG TABLE. Remote catalog access controls are not synced, so you apply Snowflake RBAC, masking and tags on top. Sharing through direct shares and listings is supported.</li>
+<li>Cost: discovery and creating or dropping schemas and tables use cloud services credits (billed only above the 10% daily threshold), table creation through auto-refresh uses compute credits, and on-demand creation uses the querying warehouse. Track it in <code>CATALOG_LINKED_DATABASE_USAGE_HISTORY</code>.</li>
+<li>Use it when a large lake already has a catalog and you do not want to run one CREATE ICEBERG TABLE per table.</li>
+</ul>
+
+<h3>Default-shared Snowflake databases</h3>
+<ul>
+<li><b>SNOWFLAKE</b>: a system-defined shared database with ACCOUNT_USAGE, ORGANIZATION_USAGE, READER_ACCOUNT_USAGE, DATA_SHARING_USAGE and feature schemas (for example ML, ALERT, CORTEX-related objects). Access is through <span class="hi">SNOWFLAKE database roles</span> such as OBJECT_VIEWER, USAGE_VIEWER or GOVERNANCE_VIEWER, or by granting IMPORTED PRIVILEGES on the database (all-or-nothing). Some database roles, such as CORTEX_USER, are granted to PUBLIC by default and can be revoked.</li>
+<li><b>SNOWFLAKE_SAMPLE_DATA</b>: read-only sample data shared from Snowflake, created by default in newer accounts; recreate it from the share if dropped and grant IMPORTED PRIVILEGES to the roles that need it.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Least-privilege access to usage views: grant a SNOWFLAKE database role, not IMPORTED PRIVILEGES. Cloning a database does not copy warehouses, users, account roles or integrations, but does copy database roles. Many Glue tables to expose with minimal work: a catalog-linked database, accepting no replication or cloning. Workload isolation is done with warehouses, not by copying data.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A company ingests from 40 source systems that change schema often and must keep a full audit history. Analysts want simple dashboards. Which modeling approach fits?</summary><p>Use a data vault in the integration (silver) layer, because new sources add hubs, links and satellites without changing existing tables, and loads are insert-only and parallel. Publish star schemas or semantic views on top for analysts, since querying a vault directly is complex.</p></details>
+<details><summary>Fact and dimension keys are declared but queries still join to the dimension even when only the key is used. What change lets Snowflake skip the join, and what is the risk?</summary><p>Set the RELY property on the primary key and foreign key constraints so the optimizer can eliminate the join. Snowflake does not enforce these constraints on standard tables, so duplicate or orphan keys would produce wrong results.</p></details>
+<details><summary>Spark jobs and Snowflake must both write to the same tables, the data must stay in the customer's S3 bucket, and Snowflake should handle compaction. What do you choose?</summary><p>Snowflake-managed Iceberg tables on a customer external volume, with Spark connecting through the Horizon Catalog Iceberg REST endpoint. Snowflake as catalog provides full DML and maintenance, while external engines can read and write through the open REST protocol within documented limits.</p></details>
+<details><summary>A team stores a reloadable bronze layer in permanent tables and complains about Fail-safe storage cost. What do you recommend?</summary><p>Recreate the bronze tables (or the bronze schema) as transient, because transient tables have no Fail-safe and at most one day of Time Travel. The type cannot be altered in place, and this is only safe if the source files are retained for replay.</p></details>
+<details><summary>A customer-facing app needs single-row inserts and updates with enforced primary keys, joined with analytical history. Should the replicated DR account also hold this table?</summary><p>Use a hybrid table for the transactional data, since it provides row-level locking, indexes and enforced keys. Hybrid tables do not support replication, Fail-safe or sharing, so the DR design needs another mechanism, such as rebuilding or reloading the data in the secondary account.</p></details>
+<details><summary>A dashboard serves thousands of concurrent users running the same filtered queries and needs sub-second latency. Which table and compute option fit?</summary><p>An interactive table clustered on the filter columns, attached to an interactive warehouse. Queries over 5 seconds are retried on a standard fallback warehouse, the warehouse has a one-hour minimum billing per resume, and the table only accepts INSERT OVERWRITE or auto-refresh through TARGET_LAG.</p></details>
+<details><summary>A developer wants a dynamic table that outputs a column of type OBJECT(city VARCHAR, zip VARCHAR). What happens?</summary><p>It is not supported, because structured ARRAY, OBJECT and MAP types cannot be used in dynamic, hybrid or external tables. Output a VARIANT (semi-structured OBJECT) or flattened columns, or use a standard table.</p></details>
+<details><summary>Different BI tools and a Cortex agent calculate revenue differently. How do you fix this at the platform level?</summary><p>Define a semantic view on the gold layer with the revenue metric, its facts, dimensions and relationships, and point BI queries and the agent at it. With the default owner's rights, consumers only need SELECT on the semantic view, not on the underlying tables.</p></details>
+<details><summary>An auditor role needs to read ACCOUNT_USAGE object metadata but nothing else in the SNOWFLAKE database. What grant do you use?</summary><p>Grant the appropriate SNOWFLAKE database role (for example OBJECT_VIEWER or GOVERNANCE_VIEWER) to the auditor's role. Granting IMPORTED PRIVILEGES on SNOWFLAKE opens every schema and breaks least privilege.</p></details>
+<details><summary>A lake has 3,000 Iceberg tables catalogued in AWS Glue, and analysts should see new tables automatically without writing to the lake. What do you build, and what do you give up?</summary><p>A catalog-linked database through a Glue catalog integration, with ALLOWED_WRITE_OPERATIONS = NONE and namespace filters as needed. It auto-discovers tables, but cannot be replicated or cloned, and remote access controls are not synced, so Snowflake RBAC must be applied.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/join-elimination">Understanding how Snowflake can eliminate redundant joins</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-temp-transient">Working with temporary and transient tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables-about">Dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-iceberg">Apache Iceberg tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-access-using-external-query-engine-snowflake-horizon">Access Apache Iceberg tables with an external engine through Snowflake Horizon Catalog</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-catalog-linked-database">Use a catalog-linked database for Apache Iceberg tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-external-intro">Introduction to external tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-hybrid">Hybrid tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-hybrid-limitations">Limitations and unsupported features for hybrid tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/interactive">Snowflake interactive analytics</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-interactive-table">CREATE INTERACTIVE TABLE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/data-types-structured">Structured data types</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/data-types-user-defined">User-defined types</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-semantic/overview">Overview of semantic views</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-semantic-view">CREATE SEMANTIC VIEW</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/snowflake-db">SNOWFLAKE database</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/snowflake-db-roles">SNOWFLAKE database roles</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/sample-data-using">Use the sample database</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/warehouses-overview">Overview of warehouses</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables-limitations">Dynamic table limitations</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/constructs/semantic_view">SEMANTIC_VIEW construct</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/2025/other/2025-12-11-interactive-tables-ga">Dec 11, 2025: Interactive tables and interactive warehouses (GA)</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-09-14-interactive-zero-copy-ga">Sep 14, 2026: Zero-copy support for all table formats in interactive warehouses (GA)</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/security/">← 3. Encryption, network and authentication</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-architect/data-sharing/">5. Data sharing and the Marketplace →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>
