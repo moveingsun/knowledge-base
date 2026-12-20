@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spot the bug · React interview prep</title>
+<meta name="description" content="Short broken components to debug: stale state, missing keys, effect loops, mutation and more.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/spot-the-bug/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="interview-playbook,rapid-fire-core,rapid-fire-advanced,live-coding,spot-the-bug">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Interview prep · lesson 5 of 5 · about 10 min</p>
+<h1>Spot the bug</h1>
+<p class="lede">Short broken components to debug: stale state, missing keys, effect loops, mutation and more.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#checklist">A debugging checklist</a><a href="#bugs-state">State bugs</a><a href="#bugs-lists">List and key bugs</a><a href="#bugs-effects">Effect bugs</a><a href="#bugs-misc">Mixed bag</a><a href="#mistakes">Common mistakes in debugging rounds</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap">
+<h2>In this lesson</h2>
+<ul>
+<li>Find and fix the bugs interviewers love to plant in small components.</li>
+<li>Explain each bug in terms of how React works, not just "it's wrong".</li>
+<li>Build a checklist you can run through on any unfamiliar component.</li>
+</ul>
+<div class="key"><b>How to practise</b>For each snippet, read the symptom, find the bug, and say out loud what causes it and how you'd fix it before opening the answer. In a real round, also say how you'd confirm it: a console log, React DevTools, or a quick test.</div>
+</div></section>
+
+<section class="band" id="checklist"><div class="wrap">
+<h2>A debugging checklist</h2>
+<p>When you're handed unfamiliar code, scan for these in order. Most planted bugs are one of them.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>Look for</th><th>Typical symptom</th></tr></thead>
+<tbody>
+<tr><td>State mutated directly</td><td>UI doesn't update after a change</td></tr>
+<tr><td>Missing or index keys</td><td>Warnings, or input text jumping to the wrong row</td></tr>
+<tr><td>Effect dependencies wrong</td><td>Stale values, or an infinite loop</td></tr>
+<tr><td>Missing cleanup</td><td>Timers speeding up, duplicate listeners, memory leaks</td></tr>
+<tr><td>Stale closure</td><td>A value seems "stuck" at its first value</td></tr>
+<tr><td>Calling instead of passing a function</td><td>Handler runs on render, "too many re-renders" error</td></tr>
+<tr><td>Derived data stored in state</td><td>Two values out of sync</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="bugs-state"><div class="wrap">
+<h2>State bugs</h2>
+
+<h3>Bug 1: The counter that only adds one</h3>
+<p><strong>Symptom:</strong> Clicking "+3" only adds 1.</p>
+<pre><code>function Counter() {
+  const [count, setCount] = useState(0);
+
+  function addThree() {
+    setCount(count + 1);
+    setCount(count + 1);
+    setCount(count + 1);
+  }
+
+  return &lt;button onClick={addThree}&gt;{count} (+3)&lt;/button&gt;;
+}</code></pre>
+<details><summary>Show the answer</summary>
+<p><code>count</code> is a snapshot for this render, say 0. All three calls ask for <code>0 + 1</code>, so the result is 1. Fix with updater functions, which receive the latest queued value:</p>
+<pre><code>setCount((c) =&gt; c + 1);
+setCount((c) =&gt; c + 1);
+setCount((c) =&gt; c + 1);</code></pre>
+<p><strong>The interviewer wants to hear:</strong> "state is a snapshot" and "updates are batched".</p>
+</details>
+
+<h3>Bug 2: The list that won't update</h3>
+<p><strong>Symptom:</strong> Clicking "Add" does nothing visible.</p>
+<pre><code>function Tags() {
+  const [tags, setTags] = useState(['react']);
+
+  function addTag() {
+    tags.push('hooks');
+    setTags(tags);
+  }
+
+  return (
+    &lt;&gt;
+      &lt;button onClick={addTag}&gt;Add&lt;/button&gt;
+      &lt;p&gt;{tags.join(', ')}&lt;/p&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<details><summary>Show the answer</summary>
+<p><code>push</code> mutates the existing array, then <code>setTags</code> gets the same reference. React compares with <code>Object.is</code>, sees no change, and skips the re-render. Create a new array:</p>
+<pre><code>setTags([...tags, 'hooks']);</code></pre>
+<p><strong>The interviewer wants to hear:</strong> "React compares references, so state must be replaced, not mutated." Same rule for objects: <code>{ ...user, name }</code>.</p>
+</details>
+
+<h3>Bug 3: The handler that runs too early</h3>
+<p><strong>Symptom:</strong> "Too many re-renders" error as soon as the page loads.</p>
+<pre><code>function Toggle() {
+  const [on, setOn] = useState(false);
+  return &lt;button onClick={setOn(!on)}&gt;{on ? 'On' : 'Off'}&lt;/button&gt;;
+}</code></pre>
+<details><summary>Show the answer</summary>
+<p><code>onClick={setOn(!on)}</code> calls the setter during render, which triggers a render, which calls it again, forever. Pass a function instead:</p>
+<pre><code>&lt;button onClick={() =&gt; setOn((o) =&gt; !o)}&gt;</code></pre>
+<p><strong>The interviewer wants to hear:</strong> the difference between passing a function and calling one.</p>
+</details>
+
+<h3>Bug 4: The out-of-sync total</h3>
+<p><strong>Symptom:</strong> After removing an item, the total is wrong.</p>
+<pre><code>function Cart({ initialItems }) {
+  const [items, setItems] = useState(initialItems);
+  const [total, setTotal] = useState(
+    initialItems.reduce((sum, i) =&gt; sum + i.price, 0)
+  );
+
+  function remove(id) {
+    setItems(items.filter((i) =&gt; i.id !== id));
+  }
+  // ...renders items and total
+}</code></pre>
+<details><summary>Show the answer</summary>
+<p><code>total</code> is derived from <code>items</code> but stored separately, and <code>remove</code> forgets to update it. Delete the <code>total</code> state and compute it during render:</p>
+<pre><code>const total = items.reduce((sum, i) =&gt; sum + i.price, 0);</code></pre>
+<p><strong>The interviewer wants to hear:</strong> "Don't store what you can calculate." A single source of truth removes the whole class of sync bugs.</p>
+</details>
+</div></section>
+
+<section class="band" id="bugs-lists"><div class="wrap">
+<h2>List and key bugs</h2>
+
+<h3>Bug 5: The input that jumps rows</h3>
+<p><strong>Symptom:</strong> Type a note in the second row, delete the first row, and your note now appears in the wrong row.</p>
+<pre><code>function Rows({ rows, onDelete }) {
+  return rows.map((row, index) =&gt; (
+    &lt;div key={index}&gt;
+      {row.name} &lt;input placeholder="Note" /&gt;
+      &lt;button onClick={() =&gt; onDelete(row.id)}&gt;Delete&lt;/button&gt;
+    &lt;/div&gt;
+  ));
+}</code></pre>
+<details><summary>Show the answer</summary>
+<p>The key is the index. After deleting the first row, every remaining row moves up one index. React matches by key, so the DOM input that had key 1 (holding your note) keeps key 1, which now shows the <em>third</em> row's name. The typed text sticks to the position, not the item. Use a stable id:</p>
+<pre><code>&lt;div key={row.id}&gt;</code></pre>
+<p><strong>The interviewer wants to hear:</strong> "Keys are identity. Index keys break when items are removed, inserted or reordered."</p>
+</details>
+</div></section>
+
+<section class="band" id="bugs-effects"><div class="wrap">
+<h2>Effect bugs</h2>
+
+<h3>Bug 6: The infinite fetch</h3>
+<p><strong>Symptom:</strong> The network tab shows the same request firing non-stop.</p>
+<pre><code>function Products() {
+  const [products, setProducts] = useState([]);
+  const filters = { category: 'books' };
+
+  useEffect(() =&gt; {
+    fetch(`/api/products?category=${filters.category}`)
+      .then((r) =&gt; r.json())
+      .then(setProducts);
+  }, [filters]);
+  // ...
+}</code></pre>
+<details><summary>Show the answer</summary>
+<p><code>filters</code> is a new object on every render, so the dependency always "changes". The effect runs, sets state, causes a render, creates a new object, and runs again. Depend on the primitive value instead, or move the object inside the effect:</p>
+<pre><code>const category = 'books';
+useEffect(() =&gt; {
+  fetch(`/api/products?category=${category}`)
+    .then((r) =&gt; r.json())
+    .then(setProducts);
+}, [category]);</code></pre>
+<p><strong>The interviewer wants to hear:</strong> "Objects and functions created during render are new each time, and dependencies are compared by reference." Bonus: mention adding an <code>AbortController</code> cleanup.</p>
+</details>
+
+<h3>Bug 7: The stuck timer</h3>
+<p><strong>Symptom:</strong> The seconds counter goes from 0 to 1 and then stays at 1.</p>
+<pre><code>function Timer() {
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() =&gt; {
+    const id = setInterval(() =&gt; {
+      setSeconds(seconds + 1);
+    }, 1000);
+    return () =&gt; clearInterval(id);
+  }, []);
+
+  return &lt;p&gt;{seconds}s&lt;/p&gt;;
+}</code></pre>
+<details><summary>Show the answer</summary>
+<p>A stale closure. The effect runs once, so the interval's callback captured <code>seconds</code> as 0 forever and keeps setting it to 1. Use the updater form so you don't need to read <code>seconds</code> at all:</p>
+<pre><code>setSeconds((s) =&gt; s + 1);</code></pre>
+<p>Adding <code>seconds</code> to the dependencies also works, but it tears down and recreates the interval every second. <strong>The interviewer wants to hear:</strong> "closure", and that the linter would have flagged the missing dependency.</p>
+</details>
+
+<h3>Bug 8: The listener that piles up</h3>
+<p><strong>Symptom:</strong> After toggling this component on and off a few times, a log inside the handler shows it running several times per resize.</p>
+<pre><code>function WindowWidth() {
+  const [width, setWidth] = useState(window.innerWidth);
+
+  useEffect(() =&gt; {
+    window.addEventListener('resize', () =&gt; setWidth(window.innerWidth));
+  }, []);
+
+  return &lt;p&gt;{width}px&lt;/p&gt;;
+}</code></pre>
+<details><summary>Show the answer</summary>
+<p>No cleanup, so every mount adds another listener that is never removed, including the extra setup run Strict Mode does in development (so you get two listeners straight away). Keep a reference to the handler and remove it in cleanup:</p>
+<pre><code>useEffect(() =&gt; {
+  function onResize() {
+    setWidth(window.innerWidth);
+  }
+  window.addEventListener('resize', onResize);
+  return () =&gt; window.removeEventListener('resize', onResize);
+}, []);</code></pre>
+<p><strong>The interviewer wants to hear:</strong> "Whatever an effect sets up, its cleanup tears down." You must pass the same function reference to <code>removeEventListener</code>.</p>
+</details>
+
+<h3>Bug 9: The effect that copies props</h3>
+<p><strong>Symptom:</strong> On first load the greeting can flash "Hello, " with no name, every name change costs two renders, and the code is longer than needed.</p>
+<pre><code>function Greeting({ firstName, lastName }) {
+  const [fullName, setFullName] = useState('');
+
+  useEffect(() =&gt; {
+    setFullName(firstName + ' ' + lastName);
+  }, [firstName, lastName]);
+
+  return &lt;h2&gt;Hello, {fullName}&lt;/h2&gt;;
+}</code></pre>
+<details><summary>Show the answer</summary>
+<p>The render with the new props still uses the old <code>fullName</code>; the effect then sets state and triggers a second render to fix it. If that happens after paint (as on first load), users see the stale value briefly. It's derived data, so compute it directly:</p>
+<pre><code>const fullName = firstName + ' ' + lastName;</code></pre>
+<p><strong>The interviewer wants to hear:</strong> "You might not need an effect." See <em>When you don't need an effect</em>.</p>
+</details>
+</div></section>
+
+<section class="band" id="bugs-misc"><div class="wrap">
+<h2>Mixed bag</h2>
+
+<h3>Bug 10: The mysterious zero</h3>
+<p><strong>Symptom:</strong> When there are no messages, a "0" appears on the page.</p>
+<pre><code>function Inbox({ messages }) {
+  return (
+    &lt;div&gt;
+      {messages.length &amp;&amp; &lt;p&gt;You have {messages.length} messages&lt;/p&gt;}
+    &lt;/div&gt;
+  );
+}</code></pre>
+<details><summary>Show the answer</summary>
+<p><code>0 &amp;&amp; anything</code> evaluates to <code>0</code>, and React renders numbers. Use a real boolean: <code>{messages.length &gt; 0 &amp;&amp; ...}</code> or a ternary.</p>
+</details>
+
+<h3>Bug 11: The conditional hook</h3>
+<p><strong>Symptom:</strong> "Rendered more hooks than during the previous render" when the user logs in.</p>
+<pre><code>function Profile({ user }) {
+  if (!user) return &lt;p&gt;Please log in&lt;/p&gt;;
+  const [tab, setTab] = useState('posts');
+  // ...
+}</code></pre>
+<details><summary>Show the answer</summary>
+<p>The early return means <code>useState</code> is called on some renders and not others, so React's hook order breaks. Move all hooks above any early return:</p>
+<pre><code>function Profile({ user }) {
+  const [tab, setTab] = useState('posts');
+  if (!user) return &lt;p&gt;Please log in&lt;/p&gt;;
+  // ...
+}</code></pre>
+<p><strong>The interviewer wants to hear:</strong> the rules of hooks and why order matters.</p>
+</details>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap">
+<h2>Common mistakes in debugging rounds</h2>
+<ul>
+<li><strong>Fixing without explaining.</strong> Fix: name the cause ("stale closure", "mutation") before changing code.</li>
+<li><strong>Only fixing the first bug.</strong> Fix: snippets often hide two; keep scanning with the checklist.</li>
+<li><strong>Silencing the ESLint warning.</strong> Fix: the hooks lint rule is usually right; restructure instead of disabling it.</li>
+<li><strong>Guessing instead of checking.</strong> Fix: add a log or use React DevTools to confirm what re-renders.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap">
+<h2>Interview questions</h2>
+<details><summary>"How do you debug a component that re-renders too often?"</summary><p>"I'd use the React DevTools Profiler with 'highlight updates' to see what renders and why. Then I check whether the parent re-renders, whether a prop is a new object or function each time, or whether a context value changes. Fixes range from moving state down to memoisation."</p></details>
+<details><summary>"What is a stale closure?"</summary><p>"A function that captured a variable from an older render and keeps using that old value. It happens with intervals, effects with missing dependencies, and async callbacks. Fixes are updater functions, correct dependencies, or a ref for values that shouldn't trigger re-runs."</p></details>
+<details><summary>"Why does React warn about missing keys if the list still renders?"</summary><p>"Without keys React matches items by position, which works until the list changes order or length. Then state and DOM can attach to the wrong item. The warning is telling you about a bug that hasn't happened yet."</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap">
+<h2>Try it</h2>
+<p>This component has three bugs. Find all three in 10 minutes.</p>
+<pre><code>function Search({ items }) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState(items);
+
+  useEffect(() =&gt; {
+    setResults(items.filter((i) =&gt; i.name.includes(query)));
+  });
+
+  return (
+    &lt;&gt;
+      &lt;input value={query} onChange={(e) =&gt; setQuery(e.target.value)} /&gt;
+      {results.map((i, index) =&gt; &lt;p key={index}&gt;{i.name}&lt;/p&gt;)}
+    &lt;/&gt;
+  );
+}</code></pre>
+<details><summary>Show a solution</summary>
+<p>1. The effect has no dependency array, so it runs after every render and sets state, causing an endless loop. 2. <code>results</code> is derived and shouldn't be state or an effect at all. 3. Index keys on a filtered list (use a stable id; this assumes each item has one). Bonus: the search is case-sensitive. Fixed:</p>
+<pre><code>function Search({ items }) {
+  const [query, setQuery] = useState('');
+  const results = items.filter((i) =&gt;
+    i.name.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    &lt;&gt;
+      &lt;input value={query} onChange={(e) =&gt; setQuery(e.target.value)} /&gt;
+      {results.map((i) =&gt; &lt;p key={i.id}&gt;{i.name}&lt;/p&gt;)}
+    &lt;/&gt;
+  );
+}</code></pre>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap">
+<h2>Key takeaways</h2>
+<ul>
+<li>Name the cause before you fix the code.</li>
+<li>Most bugs are mutation, keys, dependencies, cleanup or stale closures.</li>
+<li>Updater functions fix many state and timer bugs.</li>
+<li>If it can be calculated, don't store it and don't sync it with an effect.</li>
+<li>Hooks always go at the top, above any early return.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="spot-the-bug"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/live-coding/">← Live coding drills</a><a class="next" href="/#react">Back to the track →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

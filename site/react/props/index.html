@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Props · React interview prep</title>
+<meta name="description" content="Passing data into components, destructuring, default values, children, and why props are read-only.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/props/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="what-is-react,javascript-for-react,project-setup,jsx,components,props,conditional-rendering,lists-and-keys,events,state,forms,lifting-state,thinking-in-react">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Basics · lesson 6 of 13 · about 7 min</p>
+<h1>Props</h1>
+<p class="lede">Passing data into components, destructuring, default values, children, and why props are read-only.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#passing">Props are a component's inputs</a><a href="#destructuring">Destructuring and default values</a><a href="#children">The children prop</a><a href="#readonly">Props are read-only</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Pass data, including objects and functions, from a parent component into a child with props.</li>
+<li>Destructure props and give them default values.</li>
+<li>Use the <code>children</code> prop to build wrapper components.</li>
+<li>Explain why props are read-only and how data flows one way in React.</li>
+</ul>
+</div></section>
+
+<section class="band" id="passing"><div class="wrap"><h2>Props are a component's inputs</h2>
+<p><strong>Props</strong> (short for properties) are how a parent component passes data to a child. You write them like HTML attributes, and React collects them into a single object that becomes the child function's first argument.</p>
+<pre><code>function UserCard(props) {
+  return (
+    &lt;div className="card"&gt;
+      &lt;h3&gt;{props.name}&lt;/h3&gt;
+      &lt;p&gt;{props.role}, {props.yearsAtCompany} years&lt;/p&gt;
+    &lt;/div&gt;
+  );
+}
+
+export default function Team() {
+  return (
+    &lt;&gt;
+      &lt;UserCard name="Ana" role="Designer" yearsAtCompany={3} /&gt;
+      &lt;UserCard name="Ben" role="Engineer" yearsAtCompany={1} /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>Notice the two ways of passing values. Quotes pass a string. Braces pass any JavaScript value, so <code>yearsAtCompany={3}</code> is the number 3, while <code>yearsAtCompany="3"</code> would be the string "3".</p>
+<div class="key"><b>Analogy</b>Props are like function arguments, and a component is like a function. <code>&lt;UserCard name="Ana" /&gt;</code> is React's way of calling <code>UserCard({ name: 'Ana' })</code> for you.</div>
+<h3>You can pass anything</h3>
+<pre><code>&lt;ProductCard
+  title="Desk lamp"                 // string
+  price={39.99}                     // number
+  inStock={true}                    // boolean; shorthand: just inStock
+  tags={['home', 'lighting']}       // array
+  seller={{ name: 'Lumo', rating: 4.8 }} // object
+  onAddToCart={() =&gt; addItem(42)}   // function
+  icon={&lt;LampIcon /&gt;}               // JSX
+/&gt;</code></pre>
+<p>Passing a function lets the child tell the parent something happened, such as a click. That is the main way children talk back to parents; see "Handling events" and "Sharing state between components".</p>
+</div></section>
+
+<section class="band" id="destructuring"><div class="wrap"><h2>Destructuring and default values</h2>
+<p>Writing <code>props.</code> everywhere gets noisy. Almost all React code destructures props right in the parameter list, which also documents what the component expects at a glance.</p>
+<pre><code>function Button({ label, variant = 'primary', size = 'medium', disabled = false }) {
+  return (
+    &lt;button className={`btn ${variant} ${size}`} disabled={disabled}&gt;
+      {label}
+    &lt;/button&gt;
+  );
+}
+
+// Uses all defaults except label
+&lt;Button label="Save" /&gt;
+
+// Overrides some
+&lt;Button label="Delete" variant="danger" size="small" /&gt;</code></pre>
+<p>The <code>= 'primary'</code> syntax is a JavaScript default value. It applies when the prop is missing or <code>undefined</code>, but not when it is <code>null</code> or <code>0</code>.</p>
+<div class="key"><b>Remember</b>Old code used <code>Button.defaultProps = { ... }</code>. React 19 removed <code>defaultProps</code> for function components, so use default parameter values instead. (It still works on class components.)</div>
+<h3>Forwarding props with rest and spread</h3>
+<p>Sometimes a component handles a few props and passes the rest straight through to an inner element. The rest syntax collects the leftovers into an object; spread passes them on.</p>
+<pre><code>function TextInput({ label, ...rest }) {
+  return (
+    &lt;label&gt;
+      {label}
+      &lt;input {...rest} /&gt;
+    &lt;/label&gt;
+  );
+}
+
+&lt;TextInput label="Email" type="email" placeholder="you@example.com" required /&gt;</code></pre>
+<p>This is handy for wrapper components, but do not overuse it: spreading props everywhere makes it hard to see what a component actually accepts.</p>
+</div></section>
+
+<section class="band" id="children"><div class="wrap"><h2>The children prop</h2>
+<p>Whatever you put between a component's opening and closing tags arrives as a special prop called <code>children</code>. This lets you build "box" components that wrap any content without knowing what it is.</p>
+<pre><code>function Card({ title, children }) {
+  return (
+    &lt;div className="card"&gt;
+      &lt;h3&gt;{title}&lt;/h3&gt;
+      &lt;div className="card-body"&gt;{children}&lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+
+export default function Dashboard() {
+  return (
+    &lt;Card title="Revenue"&gt;
+      &lt;p&gt;$12,400 this month&lt;/p&gt;
+      &lt;button&gt;View report&lt;/button&gt;
+    &lt;/Card&gt;
+  );
+}</code></pre>
+<p><code>children</code> can be text, one element, several elements or nothing. Layouts, modals, cards and page shells are typically built this way. It also helps avoid passing props through many layers, a pattern explored in "Component patterns".</p>
+<div class="key"><b>Interview tip</b><code>key</code> is reserved: React uses it for lists and does not pass it to your component as a prop. <code>ref</code> used to be reserved too, but in React 19 function components receive it as a normal prop; earlier versions needed <code>forwardRef</code>, which is now unnecessary and slated for deprecation. See "useRef and the DOM".</div>
+</div></section>
+
+<section class="band" id="readonly"><div class="wrap"><h2>Props are read-only</h2>
+<p>A component must never change its own props. Props belong to the parent; the child only reads them. If a value needs to change over time, it should be <strong>state</strong>, owned by whichever component is responsible for it (see "State with useState").</p>
+<div class="grid"><div>
+<h3>Wrong</h3>
+<pre><code>function Counter({ count }) {
+  function handleClick() {
+    count = count + 1; // no re-render
+  }
+  return (
+    &lt;button onClick={handleClick}&gt;
+      {count}
+    &lt;/button&gt;
+  );
+}</code></pre>
+</div><div>
+<h3>Right</h3>
+<pre><code>function Counter({ count, onIncrement }) {
+  return (
+    &lt;button onClick={onIncrement}&gt;
+      {count}
+    &lt;/button&gt;
+  );
+}
+// The parent owns the state and
+// passes count and onIncrement down</code></pre>
+</div></div>
+<p>This gives React its <strong>one-way data flow</strong>: data travels down the tree through props, and requests to change data travel up through callback functions. When something looks wrong on screen, you can trace where the data came from by walking up the tree.</p>
+<div class="flow"><div><b>Parent</b><span>owns state: count</span></div><i>→</i><div><b>props down</b><span>count, onIncrement</span></div><i>→</i><div class="o"><b>Child</b><span>reads count, calls onIncrement()</span></div></div>
+<p>Mutating an object prop is just as bad, for example <code>props.user.name = 'X'</code>. It changes the parent's data behind React's back, so the UI may not update and other components get surprised.</p>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Passing numbers or booleans in quotes</strong>, such as <code>count="5"</code>. Fix: <code>count={5}</code>.</li>
+<li><strong>Forgetting to destructure</strong>: writing <code>function Card(title)</code> gives you the whole props object named <code>title</code>. Fix: <code>function Card({ title })</code>.</li>
+<li><strong>Modifying props</strong> inside the child. Fix: lift the value into the parent's state and pass a callback.</li>
+<li><strong>Calling the callback immediately</strong>: <code>onClick={onDelete(id)}</code> runs during render. Fix: <code>onClick={() =&gt; onDelete(id)}</code>.</li>
+<li><strong>Copying a prop into state</strong> and expecting it to stay in sync. Fix: usually just use the prop directly; "State in depth" covers the exceptions.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What are props?</summary><p>Props are the inputs to a component, passed from its parent like attributes in JSX. React bundles them into one object that the component receives as its argument. They can be any value, including objects, functions and JSX, and the component should treat them as read-only.</p></details>
+<details><summary>What is the difference between props and state?</summary><p>Props are passed in from the parent and the component cannot change them. State is data a component owns and can update over time, which triggers a re-render. A common pattern is that one component holds state and passes it down to children as props.</p></details>
+<details><summary>Why are props read-only?</summary><p>It keeps data flow predictable. If children could change props, the same data could be modified from many places and the parent would not know to re-render. Instead, the parent owns the data and passes a callback, so all changes go through one place.</p></details>
+<details><summary>What is the children prop used for?</summary><p>It holds whatever is nested between a component's tags. It lets me build generic wrappers like cards, modals or layouts that do not need to know their content. It is also a simple way to avoid prop drilling, because the parent can pass already-built elements straight into the wrapper.</p></details>
+<details><summary>How do you set default values for props?</summary><p>With JavaScript default parameters when destructuring, like <code>{ size = 'medium' }</code>. Defaults apply only when the prop is undefined. <code>defaultProps</code> was the old way and has been removed for function components in React 19.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Build an <code>Alert</code> component that takes a <code>type</code> prop (<code>'info'</code>, <code>'success'</code> or <code>'error'</code>, defaulting to <code>'info'</code>), an optional <code>title</code>, and <code>children</code> for the message. Give each type a different background colour using an object lookup. Render three alerts from <code>App</code>.</p>
+<details><summary>Show a solution</summary>
+<pre><code>const COLORS = {
+  info: '#e0f0ff',
+  success: '#e3f9e5',
+  error: '#ffe3e3',
+};
+
+function Alert({ type = 'info', title, children }) {
+  return (
+    &lt;div role={type === 'error' ? 'alert' : 'status'} style={{ background: COLORS[type], padding: 12, marginBottom: 8 }}&gt;
+      {title ? &lt;strong&gt;{title}: &lt;/strong&gt; : null}
+      {children}
+    &lt;/div&gt;
+  );
+}
+
+export default function App() {
+  return (
+    &lt;&gt;
+      &lt;Alert&gt;Your profile is 80% complete.&lt;/Alert&gt;
+      &lt;Alert type="success" title="Saved"&gt;Changes stored.&lt;/Alert&gt;
+      &lt;Alert type="error" title="Oops"&gt;Could not reach the server.&lt;/Alert&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Props are a component's inputs, passed like attributes and received as one object.</li>
+<li>Destructure props in the parameter list and use default parameters for defaults.</li>
+<li><code>children</code> holds nested content, which makes wrapper components easy.</li>
+<li>Props are read-only: data flows down, change requests flow up via callbacks.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="props"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/components/">← Components</a><a class="next" href="/react/conditional-rendering/">Conditional rendering →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

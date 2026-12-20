@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live coding drills · React interview prep</title>
+<meta name="description" content="Counter, todo list, fetch-and-display, debounced search and a modal: build each without AI, with solutions.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/live-coding/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="interview-playbook,rapid-fire-core,rapid-fire-advanced,live-coding,spot-the-bug">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Interview prep · lesson 4 of 5 · about 9 min</p>
+<h1>Live coding drills</h1>
+<p class="lede">Counter, todo list, fetch-and-display, debounced search and a modal: build each without AI, with solutions.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#counter">Drill 1: Counter (10 minutes)</a><a href="#todo">Drill 2: Todo list (20-25 minutes)</a><a href="#fetch">Drill 3: Fetch and display (20 minutes)</a><a href="#search">Drill 4: Debounced search (20-25 minutes)</a><a href="#modal">Drill 5: Modal (25 minutes)</a><a href="#mistakes">Common mistakes in live coding</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap">
+<h2>In this lesson</h2>
+<ul>
+<li>Build five classic interview components from a blank file, without AI.</li>
+<li>Know what the interviewer is watching for in each drill.</li>
+<li>Practise a repeatable order: state first, then UI, then edge cases.</li>
+</ul>
+<div class="key"><b>How to practise</b>Open a fresh Vite app or StackBlitz, turn off AI completions, set a timer, and talk out loud as in <em>How React interviews work</em>. Only open a solution after you have something working or you've been stuck for 10 minutes. Then do the drill again two days later.</div>
+</div></section>
+
+<section class="band" id="counter"><div class="wrap">
+<h2>Drill 1: Counter (10 minutes)</h2>
+<p><strong>Task:</strong> A number with "+", "-" and "Reset" buttons. The count can't go below 0. Add a step input so "+" adds the step value.</p>
+<p><strong>They are watching for:</strong> correct <code>useState</code>, updater functions, converting input strings to numbers, and the minimum rule.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useState } from 'react';
+
+export default function Counter() {
+  const [count, setCount] = useState(0);
+  const [step, setStep] = useState(1);
+
+  return (
+    &lt;div&gt;
+      &lt;p&gt;Count: {count}&lt;/p&gt;
+      &lt;label&gt;
+        Step{' '}
+        &lt;input
+          type="number"
+          min="1"
+          value={step}
+          onChange={(e) =&gt; setStep(Math.max(1, Number(e.target.value) || 1))}
+        /&gt;
+      &lt;/label&gt;
+      &lt;button onClick={() =&gt; setCount((c) =&gt; Math.max(0, c - step))}&gt;-&lt;/button&gt;
+      &lt;button onClick={() =&gt; setCount((c) =&gt; c + step)}&gt;+&lt;/button&gt;
+      &lt;button onClick={() =&gt; setCount(0)}&gt;Reset&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Say out loud: "Input values are always strings, so I convert with <code>Number</code>, and I clamp the step to at least 1, because <code>min</code> on the input doesn't stop someone typing a negative number. I use the updater form because the new count depends on the old one."</p>
+</details>
+</div></section>
+
+<section class="band" id="todo"><div class="wrap">
+<h2>Drill 2: Todo list (20-25 minutes)</h2>
+<p><strong>Task:</strong> Add todos with a form, toggle done, delete, and show "X items left". Ignore empty input.</p>
+<p><strong>They are watching for:</strong> immutable updates (<code>map</code>, <code>filter</code>, spread), stable ids as keys, a real <code>&lt;form&gt;</code> with <code>preventDefault</code>, and derived counts instead of extra state.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useState } from 'react';
+
+export default function TodoApp() {
+  const [todos, setTodos] = useState([]);
+  const [text, setText] = useState('');
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setTodos([...todos, { id: crypto.randomUUID(), text: trimmed, done: false }]);
+    setText('');
+  }
+
+  function toggle(id) {
+    setTodos(todos.map((t) =&gt; (t.id === id ? { ...t, done: !t.done } : t)));
+  }
+
+  function remove(id) {
+    setTodos(todos.filter((t) =&gt; t.id !== id));
+  }
+
+  const left = todos.filter((t) =&gt; !t.done).length; // derived, not state
+
+  return (
+    &lt;div&gt;
+      &lt;form onSubmit={handleSubmit}&gt;
+        &lt;input value={text} onChange={(e) =&gt; setText(e.target.value)} aria-label="New todo" /&gt;
+        &lt;button type="submit"&gt;Add&lt;/button&gt;
+      &lt;/form&gt;
+      &lt;ul&gt;
+        {todos.map((t) =&gt; (
+          &lt;li key={t.id}&gt;
+            &lt;label&gt;
+              &lt;input type="checkbox" checked={t.done} onChange={() =&gt; toggle(t.id)} /&gt;
+              &lt;span style={{ textDecoration: t.done ? 'line-through' : 'none' }}&gt;{t.text}&lt;/span&gt;
+            &lt;/label&gt;
+            &lt;button onClick={() =&gt; remove(t.id)}&gt;Delete&lt;/button&gt;
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+      &lt;p&gt;{left} {left === 1 ? 'item' : 'items'} left&lt;/p&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Common follow-ups: "Add filters (all, active, done)" — keep the filter in state and derive the visible list. "Persist to localStorage" — initialise with a lazy initialiser <code>useState(() =&gt; JSON.parse(localStorage.getItem('todos')) ?? [])</code> and save in an effect that depends on <code>todos</code>.</p>
+</details>
+</div></section>
+
+<section class="band" id="fetch"><div class="wrap">
+<h2>Drill 3: Fetch and display (20 minutes)</h2>
+<p><strong>Task:</strong> Fetch users from <code>https://jsonplaceholder.typicode.com/users</code> and list their names. Show loading and error states. Add a "Reload" button.</p>
+<p><strong>They are watching for:</strong> the three states (loading, error, data), checking <code>response.ok</code>, and cleanup so a stale response can't overwrite newer data.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useEffect, useState } from 'react';
+
+export default function Users() {
+  const [users, setUsers] = useState([]);
+  const [status, setStatus] = useState('loading'); // 'loading' | 'error' | 'success'
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() =&gt; {
+    const controller = new AbortController();
+
+    fetch('https://jsonplaceholder.typicode.com/users', { signal: controller.signal })
+      .then((res) =&gt; {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) =&gt; {
+        setUsers(data);
+        setStatus('success');
+      })
+      .catch((err) =&gt; {
+        if (err.name !== 'AbortError') setStatus('error');
+      });
+
+    return () =&gt; controller.abort(); // cancel on unmount or re-run
+  }, [reloadKey]);
+
+  return (
+    &lt;div&gt;
+      &lt;button
+        onClick={() =&gt; {
+          setStatus('loading'); // set in the event, not synchronously in the effect
+          setReloadKey((k) =&gt; k + 1);
+        }}
+      &gt;
+        Reload
+      &lt;/button&gt;
+      {status === 'loading' &amp;&amp; &lt;p&gt;Loading...&lt;/p&gt;}
+      {status === 'error' &amp;&amp; &lt;p role="alert"&gt;Something went wrong.&lt;/p&gt;}
+      {status === 'success' &amp;&amp; (
+        &lt;ul&gt;
+          {users.map((u) =&gt; &lt;li key={u.id}&gt;{u.name}&lt;/li&gt;)}
+        &lt;/ul&gt;
+      )}
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Good thing to add aloud: "In a real app I'd use TanStack Query or my framework's data loading, which handle caching, retries, and race conditions. In an interview I'll show I understand what they do under the hood." See <em>Fetching data</em>.</p>
+</details>
+</div></section>
+
+<section class="band" id="search"><div class="wrap">
+<h2>Drill 4: Debounced search (20-25 minutes)</h2>
+<p><strong>Task:</strong> A search input that filters a list of fruits, but only after the user stops typing for 300 ms. Write a reusable <code>useDebounce</code> hook.</p>
+<p><strong>They are watching for:</strong> a custom hook, <code>setTimeout</code> with cleanup via <code>clearTimeout</code>, keeping the input itself responsive, and case-insensitive filtering.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useEffect, useState } from 'react';
+
+function useDebounce(value, delay = 300) {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() =&gt; {
+    const id = setTimeout(() =&gt; setDebounced(value), delay);
+    return () =&gt; clearTimeout(id); // a new keystroke cancels the old timer
+  }, [value, delay]);
+
+  return debounced;
+}
+
+const FRUITS = ['Apple', 'Banana', 'Blueberry', 'Cherry', 'Grape', 'Mango', 'Orange'];
+
+export default function FruitSearch() {
+  const [query, setQuery] = useState('');
+  const debouncedQuery = useDebounce(query, 300);
+
+  const results = FRUITS.filter((f) =&gt;
+    f.toLowerCase().includes(debouncedQuery.toLowerCase())
+  );
+
+  return (
+    &lt;div&gt;
+      &lt;input
+        value={query}
+        onChange={(e) =&gt; setQuery(e.target.value)}
+        placeholder="Search fruit"
+        aria-label="Search fruit"
+      /&gt;
+      &lt;ul&gt;
+        {results.map((f) =&gt; &lt;li key={f}&gt;{f}&lt;/li&gt;)}
+      &lt;/ul&gt;
+      {results.length === 0 &amp;&amp; &lt;p&gt;No matches.&lt;/p&gt;}
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Explain the flow: the input updates on every keystroke, but <code>debouncedQuery</code> only changes after 300 ms of quiet, because each keystroke's cleanup clears the previous timer. A common follow-up is "now call an API with the debounced value" — combine this with the fetch drill and an <code>AbortController</code>. For a local list, <code>useDeferredValue</code> is another option, covered in <em>Transitions and Suspense</em>.</p>
+</details>
+</div></section>
+
+<section class="band" id="modal"><div class="wrap">
+<h2>Drill 5: Modal (25 minutes)</h2>
+<p><strong>Task:</strong> A button that opens a modal with a title, some text and a close button. It closes on the close button, the Escape key, or a click on the dark backdrop, but not on a click inside the box.</p>
+<p><strong>They are watching for:</strong> state in the parent, passing <code>onClose</code>, an effect that adds and removes a keydown listener, stopping clicks inside from closing it, a portal, and basic accessibility.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+function Modal({ title, onClose, children }) {
+  const closeRef = useRef(null);
+
+  useEffect(() =&gt; {
+    function onKey(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    document.addEventListener('keydown', onKey);
+    closeRef.current?.focus(); // move focus into the dialog
+    return () =&gt; document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return createPortal(
+    &lt;div className="backdrop" onClick={onClose}&gt;
+      &lt;div
+        className="box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        onClick={(e) =&gt; e.stopPropagation()}
+      &gt;
+        &lt;h2 id="modal-title"&gt;{title}&lt;/h2&gt;
+        {children}
+        &lt;button ref={closeRef} onClick={onClose}&gt;Close&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;,
+    document.body
+  );
+}
+
+export default function App() {
+  const [open, setOpen] = useState(false);
+  return (
+    &lt;&gt;
+      &lt;button onClick={() =&gt; setOpen(true)}&gt;Open modal&lt;/button&gt;
+      {open &amp;&amp; (
+        &lt;Modal title="Hello" onClose={() =&gt; setOpen(false)}&gt;
+          &lt;p&gt;This is a modal.&lt;/p&gt;
+        &lt;/Modal&gt;
+      )}
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>Minimal CSS: <code>.backdrop</code> is <code>position: fixed; inset: 0; background: rgb(0 0 0 / 0.5); display: grid; place-items: center;</code> and <code>.box</code> has a white background and padding. Mention what you'd add with more time: trapping focus inside, returning focus to the open button, and preventing background scroll. Also say that the native <code>&lt;dialog&gt;</code> element with <code>showModal()</code> gives you Escape handling and focus management for free; see <em>Accessibility in React</em>.</p>
+<p>Note: because <code>onClose</code> is a new function every render, the effect re-subscribes each time App renders. That's harmless here; with more frequent renders you could wrap it in <code>useCallback</code>, or the React Compiler would handle it.</p>
+</details>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap">
+<h2>Common mistakes in live coding</h2>
+<ul>
+<li><strong>Writing everything before running anything.</strong> Fix: render something within the first few minutes, then build up.</li>
+<li><strong>Mutating state with <code>push</code> or <code>t.done = true</code>.</strong> Fix: <code>[...arr, item]</code>, <code>map</code>, <code>filter</code>, and object spread.</li>
+<li><strong>Forgetting <code>e.preventDefault()</code> on form submit.</strong> Fix: the page reloads and wipes state; always prevent it unless you use a form action.</li>
+<li><strong>Effects without cleanup.</strong> Fix: clear timers, remove listeners, abort fetches.</li>
+<li><strong>Storing counts or filtered lists in state.</strong> Fix: derive them during render.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap">
+<h2>Interview questions</h2>
+<details><summary>"Why did you use a function in setCount instead of count + 1?"</summary><p>"The updater gets the latest pending value, so it stays correct if several updates are queued in one event or the handler closes over an old value. When the new state depends on the old state, I default to the updater form."</p></details>
+<details><summary>"How would you test the todo list?"</summary><p>"With React Testing Library and Vitest: type into the input with user-event, click Add, and assert the item appears. Then click the checkbox and check the 'items left' text. I'd test behaviour the user sees, not internal state." See <em>Testing React components</em>.</p></details>
+<details><summary>"What happens if the user types fast in the fetch version of search?"</summary><p>"Without care, an older, slower response could arrive last and show wrong results. Debouncing reduces requests, and aborting the previous request in the effect cleanup makes sure only the latest result is used."</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap">
+<h2>Try it</h2>
+<p>Combine drills 3 and 4: fetch all users from <code>https://jsonplaceholder.typicode.com/users</code> once, then filter them by name with your <code>useDebounce</code> hook. Show an error message if the fetch fails. Time yourself: aim for 25 minutes.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useEffect, useState } from 'react';
+// paste useDebounce from Drill 4 here
+
+export default function UserSearch() {
+  const [users, setUsers] = useState([]);
+  const [error, setError] = useState(null);
+  const [query, setQuery] = useState('');
+  const debounced = useDebounce(query, 300);
+
+  useEffect(() =&gt; {
+    const controller = new AbortController();
+    fetch('https://jsonplaceholder.typicode.com/users', { signal: controller.signal })
+      .then((r) =&gt; (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      .then(setUsers)
+      .catch((e) =&gt; e.name !== 'AbortError' &amp;&amp; setError(e));
+    return () =&gt; controller.abort();
+  }, []);
+
+  const visible = users.filter((u) =&gt;
+    u.name.toLowerCase().includes(debounced.toLowerCase())
+  );
+
+  if (error) return &lt;p role="alert"&gt;Could not load users.&lt;/p&gt;;
+  return (
+    &lt;div&gt;
+      &lt;input value={query} onChange={(e) =&gt; setQuery(e.target.value)} aria-label="Search users" /&gt;
+      &lt;ul&gt;{visible.map((u) =&gt; &lt;li key={u.id}&gt;{u.name}&lt;/li&gt;)}&lt;/ul&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap">
+<h2>Key takeaways</h2>
+<ul>
+<li>Start with state, render something fast, then add features and edge cases.</li>
+<li>Update arrays and objects immutably; derive everything you can.</li>
+<li>Every timer, listener and fetch in an effect needs cleanup.</li>
+<li>Handle loading, error and empty states without being asked.</li>
+<li>Mention what you'd add with more time: tests, accessibility, a data library.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="live-coding"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/rapid-fire-advanced/">← Rapid-fire questions: advanced</a><a class="next" href="/react/spot-the-bug/">Spot the bug →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

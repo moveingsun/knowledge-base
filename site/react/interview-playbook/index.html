@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How React interviews work · React interview prep</title>
+<meta name="description" content="Typical rounds, how to think out loud, and how to talk honestly about building with AI tools.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/interview-playbook/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="interview-playbook,rapid-fire-core,rapid-fire-advanced,live-coding,spot-the-bug">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Interview prep · lesson 1 of 5 · about 9 min</p>
+<h1>How React interviews work</h1>
+<p class="lede">Typical rounds, how to think out loud, and how to talk honestly about building with AI tools.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#rounds">The typical rounds</a><a href="#think-aloud">Thinking out loud</a><a href="#ai-honesty">Talking about building with AI</a><a href="#prep-week">The week before</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap">
+<h2>In this lesson</h2>
+<ul>
+<li>Know the usual rounds in a front-end or React interview and what each one tests.</li>
+<li>Think out loud in a way that shows your reasoning, even when you are stuck.</li>
+<li>Describe your AI-assisted experience honestly, without underselling or overclaiming.</li>
+<li>Have a short plan for the week before the interview.</li>
+</ul>
+</div></section>
+
+<section class="band" id="rounds"><div class="wrap">
+<h2>The typical rounds</h2>
+<p>Every company is different, but most entry-level React processes are built from the same few pieces. Knowing which piece you are in tells you what the interviewer is scoring.</p>
+<div class="tw"><table class="stack">
+<thead><tr><th>Round</th><th>What happens</th><th>What they are really checking</th></tr></thead>
+<tbody>
+<tr><td>Recruiter screen (15-30 min)</td><td>Background, salary range, why this job</td><td>You can communicate clearly and the basics fit</td></tr>
+<tr><td>Technical screen (30-60 min)</td><td>Quick-fire questions on JavaScript and React</td><td>You understand the core ideas, not just the syntax</td></tr>
+<tr><td>Live coding (45-90 min)</td><td>Build a small component in a shared editor or StackBlitz</td><td>You can write working React without help and talk while you do it</td></tr>
+<tr><td>Take-home (2-6 hours)</td><td>Build a small app at home and submit a repo</td><td>Code organisation, testing, a sensible README</td></tr>
+<tr><td>Code review / debugging</td><td>Read someone else's component and find problems</td><td>You can spot bugs and explain fixes kindly</td></tr>
+<tr><td>Behavioural</td><td>Stories about past work, conflict, mistakes</td><td>You learn, collaborate and take ownership</td></tr>
+</tbody></table></div>
+<p>For entry-level roles, system design is usually light: maybe "how would you structure the components for this page?" The lesson <em>Thinking in React</em> is exactly the skill they want here.</p>
+<div class="key"><b>Remember</b>Ask the recruiter what the rounds are and which tools are allowed. It is a normal question, and it tells you whether to practise in a plain editor or with autocomplete.</div>
+</div></section>
+
+<section class="band" id="think-aloud"><div class="wrap">
+<h2>Thinking out loud</h2>
+<p>In a live round the interviewer cannot see inside your head. Silence for three minutes looks the same as being lost, even if you are planning well. Talking lets them give you credit for good reasoning and nudge you when you drift.</p>
+<h3>A simple script</h3>
+<div class="flow"><div><b>1. Restate</b><span>"So I need a search box that filters this list as I type."</span></div><i>→</i><div><b>2. Clarify</b><span>"Should it be case-insensitive? Is the list from an API?"</span></div><i>→</i><div class="o"><b>3. Plan</b><span>"I'll keep the query in state and derive the filtered list."</span></div><i>→</i><div><b>4. Build small</b><span>Get something on screen, then add features.</span></div><i>→</i><div class="o"><b>5. Test and review</b><span>Try edge cases, mention what you'd improve.</span></div></div>
+<p>Step 3 is where you show React thinking. Say what is state, what is derived, and where the state lives. For example: "The query is state. The filtered list is not state, I'll compute it during render, because storing it would mean keeping two things in sync."</p>
+<h3>Narrating while you type</h3>
+<p>You do not need to read every character aloud. Narrate decisions instead:</p>
+<pre><code>// "I'll start with the state I know I need."
+const [query, setQuery] = useState('');
+
+// "Filtered list is derived, so no extra state here."
+const visible = items.filter((item) =&gt;
+  item.name.toLowerCase().includes(query.toLowerCase())
+);
+
+// "Each item has an id, so I'll use that as the key, not the index."
+return (
+  &lt;ul&gt;
+    {visible.map((item) =&gt; &lt;li key={item.id}&gt;{item.name}&lt;/li&gt;)}
+  &lt;/ul&gt;
+);</code></pre>
+<p>Notice that each comment names a choice and a reason. That is what interviewers write down.</p>
+<h3>When you get stuck</h3>
+<ul>
+<li><strong>Say where you are stuck.</strong> "I know I need to clear the timer, I'm just blanking on whether it goes in the cleanup." This invites a hint instead of an awkward wait.</li>
+<li><strong>Go simpler.</strong> Hard-code the data, get one item rendering, then generalise.</li>
+<li><strong>Use the console.</strong> A quick <code>console.log</code> is a real debugging skill. Say why you are adding it.</li>
+<li><strong>Take hints well.</strong> "Good point, that would cause a loop" is better than defending a wrong idea.</li>
+</ul>
+<div class="key"><b>Interview tip</b>If you do not know an answer, say what you do know and how you would find out. "I haven't used useOptimistic, but I know it shows a temporary value while an action is pending. I'd check react.dev for the exact signature." That is an honest, strong answer.</div>
+</div></section>
+
+<section class="band" id="ai-honesty"><div class="wrap">
+<h2>Talking about building with AI</h2>
+<p>Most developers now use AI tools, and many companies expect you to. What interviewers worry about is not that you used AI, it is whether you understand and own what got shipped. Your job is to show you are the engineer, and the tool is a tool.</p>
+<h3>Be truthful, then be specific</h3>
+<p>Do not hide it and do not apologise for it. Describe your actual role: what you decided, what you checked, what you fixed when the AI got it wrong.</p>
+<div class="grid">
+<div><h3>Weak</h3><p>"I built the whole dashboard myself." (If they dig, it falls apart.)</p><p>"Honestly, AI wrote most of it, I just pasted things." (Undersells the real work you did.)</p></div>
+<div><h3>Strong</h3><p>"I used Copilot and Claude heavily for the dashboard. I designed the component structure, decided to keep filters in the URL, and reviewed every change. The AI first put the fetched data in a useEffect plus state; I replaced it with TanStack Query because we needed caching and loading states."</p></div>
+</div>
+<h3>Questions you should expect</h3>
+<details><summary>"How do you use AI tools in your work?"</summary><p>"I use them to scaffold components, write tests, and explain unfamiliar code. I don't merge anything I can't explain. If a suggestion uses an API I don't recognise, I check the docs first, because AI tools sometimes use outdated patterns, like class components or old React Router APIs."</p></details>
+<details><summary>"Tell me about a time the AI was wrong."</summary><p>Have one real story ready. A good shape: what it generated, how you noticed (a bug, a warning, a review comment), what you learned, and what you do differently now. Example: an effect with a missing dependency that showed stale data, which taught you how dependency arrays work.</p></details>
+<details><summary>"Walk me through this code in your portfolio."</summary><p>Expect this. Before the interview, re-read every project you list and be ready to explain each file: why state lives where it does, how data is fetched, what you would change. If there is a part you do not understand, learn it now or take the project off your CV.</p></details>
+<div class="key"><b>Remember</b>The danger is not "I used AI". The danger is being asked about your own code and not being able to explain it. The lessons in this track are your fix for that.</div>
+<h3>Be honest about your level</h3>
+<p>"I'm early in my career and I've learned a lot by building with AI tools. I've been deliberately practising without them so I understand the fundamentals, for example writing hooks and debugging effects by hand." This is true, shows self-awareness, and tells them you are improving on purpose.</p>
+</div></section>
+
+<section class="band" id="prep-week"><div class="wrap">
+<h2>The week before</h2>
+<ul>
+<li><strong>Turn AI off for practice.</strong> Do the drills in <em>Live coding drills</em> in a plain editor, timed. Live rounds usually forbid AI, and some companies now run AI-allowed rounds. Practise both if you know the format.</li>
+<li><strong>Say answers out loud.</strong> Read a question from <em>Rapid-fire questions: core</em>, answer aloud in under a minute, then check. Speaking is a separate skill from knowing.</li>
+<li><strong>Prepare three stories:</strong> a project you are proud of, a bug you fixed, and a time you learned something hard.</li>
+<li><strong>Research the company.</strong> Check their job ad for the stack (Next.js? TypeScript? Tailwind?) and brush up on those lessons.</li>
+<li><strong>Prepare questions for them:</strong> "How does the team review code?", "What does onboarding look like for a junior?", "How does the team use AI tools?"</li>
+</ul>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap">
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Coding in silence.</strong> Fix: narrate decisions, not keystrokes.</li>
+<li><strong>Jumping straight into code.</strong> Fix: spend the first two minutes restating and asking questions.</li>
+<li><strong>Bluffing an answer.</strong> Fix: say what you know, what you don't, and how you'd find out.</li>
+<li><strong>Listing projects you cannot explain.</strong> Fix: review each one until you can walk through it file by file.</li>
+<li><strong>Hiding AI use, or blaming the AI.</strong> Fix: describe your role and what you checked; you own the result.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap">
+<h2>Interview questions</h2>
+<details><summary>Tell me about yourself.</summary><p>Keep it to about a minute: current situation, one or two projects with a concrete detail, and why this role. "I'm a front-end developer focusing on React. Recently I built a booking app with React and TypeScript, where I handled the form validation and the data fetching layer. I'm looking for a team where I can grow through code review and ship real features."</p></details>
+<details><summary>What would you do if you were stuck on a task for a day?</summary><p>"First I'd write down what I've tried, so I can explain it clearly. I'd check the docs and search issues, and I'd use an AI tool to explore ideas. If I'm still stuck after a reasonable time-box, maybe a couple of hours, I'd ask a teammate, because a day of silent struggling costs the team more than a five-minute question."</p></details>
+<details><summary>How do you keep your React knowledge up to date?</summary><p>"I follow the react.dev blog for releases, like React 19.2 adding Activity and useEffectEvent and 19.3 making ViewTransition stable. I also read release notes for the tools I use, like Next.js and React Router. When I learn something new I build a tiny example to make sure I actually understand it."</p></details>
+<details><summary>What is a piece of feedback you received, and what did you do with it?</summary><p>Pick something real and small. For example, a reviewer pointed out you stored derived data in state; you learned to compute it during render, and now you check for it in your own reviews. The point is to show you listen and change.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap">
+<h2>Try it</h2>
+<p>Record yourself (a phone voice memo is fine) solving this in under 15 minutes, talking the whole time: "Build a component that shows a list of names and a button that sorts them A to Z." Listen back. Did you restate, plan, and name your state?</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useState } from 'react';
+
+const NAMES = ['Zoe', 'Ali', 'Maya', 'Ben'];
+
+export default function SortedNames() {
+  const [sorted, setSorted] = useState(false);
+
+  // Derived: copy before sorting so we don't mutate NAMES
+  const visible = sorted ? [...NAMES].sort((a, b) =&gt; a.localeCompare(b)) : NAMES;
+
+  return (
+    &lt;div&gt;
+      &lt;button onClick={() =&gt; setSorted((s) =&gt; !s)}&gt;
+        {sorted ? 'Original order' : 'Sort A-Z'}
+      &lt;/button&gt;
+      &lt;ul&gt;
+        {visible.map((name) =&gt; &lt;li key={name}&gt;{name}&lt;/li&gt;)}
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Good narration would mention: only a boolean is state, the sorted list is derived, the copy avoids mutating the original array, and names are used as keys only because they are unique here.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap">
+<h2>Key takeaways</h2>
+<ul>
+<li>Know which round you are in and what it is scoring.</li>
+<li>Restate, clarify, plan, build small, then review, out loud.</li>
+<li>Name your state and your reasons; that is what gets written down.</li>
+<li>Be truthful about AI use and specific about your own decisions.</li>
+<li>Only list projects you can explain line by line.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="interview-playbook"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/security/">← Security in React apps</a><a class="next" href="/react/rapid-fire-core/">Rapid-fire questions: core →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

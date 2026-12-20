@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Styling React apps · React interview prep</title>
+<meta name="description" content="Plain CSS, CSS Modules, Tailwind and CSS-in-JS: how each works and the trade-offs interviewers ask about.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/styling/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="rendering,state-in-depth,effects,effect-pitfalls,refs,context,reducers,custom-hooks,data-fetching,routing,styling,typescript,testing">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Intermediate · lesson 11 of 13 · about 8 min</p>
+<h1>Styling React apps</h1>
+<p class="lede">Plain CSS, CSS Modules, Tailwind and CSS-in-JS: how each works and the trade-offs interviewers ask about.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#plain">Plain CSS and inline styles</a><a href="#modules">CSS Modules</a><a href="#tailwind">Tailwind CSS</a><a href="#css-in-js">CSS-in-JS</a><a href="#conditional">Conditional classes</a><a href="#compare">Comparing the options</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Style components with plain CSS, inline styles, CSS Modules, Tailwind and CSS-in-JS.</li>
+<li>Explain the "global CSS" problem and how each approach solves it.</li>
+<li>Apply classes conditionally without messy string building.</li>
+<li>Discuss the trade-offs, including why runtime CSS-in-JS fell out of favour.</li>
+</ul>
+</div></section>
+
+<section class="band" id="plain"><div class="wrap"><h2>Plain CSS and inline styles</h2>
+<p>React does not have its own styling system. It renders normal HTML elements, so normal CSS works. With Vite, you import a CSS file from a component and the bundler adds it to the page.</p>
+<pre><code>// Button.jsx
+import './Button.css';
+
+export function Button({ children, variant = 'primary' }) {
+  return (
+    &lt;button className={`btn btn-${variant}`}&gt;
+      {children}
+    &lt;/button&gt;
+  );
+}</code></pre>
+<pre><code>/* Button.css */
+.btn { padding: 8px 16px; border-radius: 6px; }
+.btn-primary { background: #2563eb; color: white; }
+.btn-secondary { background: #e5e7eb; color: #111; }</code></pre>
+<p>Notice <code>className</code>, not <code>class</code>, because <code>class</code> is a reserved word in JavaScript (see "JSX").</p>
+<p>The catch: imported CSS is <strong>global</strong>. Importing <code>Button.css</code> inside <code>Button.jsx</code> does not limit it to that component. If another file also defines <code>.btn</code>, the two collide and whichever loads last wins. In a large app, this is the main problem the other approaches solve.</p>
+<h3>Inline styles</h3>
+<p>The <code>style</code> prop takes a JavaScript object with camelCase property names. Numbers become pixels for most properties.</p>
+<pre><code>function ProgressBar({ percent }) {
+  return (
+    &lt;div style={{ background: '#eee', height: 8 }}&gt;
+      &lt;div style={{ width: `${percent}%`, height: '100%', background: 'green' }} /&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Inline styles are great for truly dynamic values like a width from data. They cannot do hover states, media queries or animations, so they are not a full styling solution. The double braces are just an object (inner braces) inside a JSX expression (outer braces).</p>
+</div></section>
+
+<section class="band" id="modules"><div class="wrap"><h2>CSS Modules</h2>
+<p>A CSS Module is a CSS file whose name ends in <code>.module.css</code>. When you import it, the build tool renames every class to something unique, like <code>Button_primary__x7a2</code>, and gives you an object that maps your names to the real ones.</p>
+<pre><code>/* Button.module.css */
+.button { padding: 8px 16px; border-radius: 6px; }
+.primary { background: #2563eb; color: white; }
+.secondary { background: #e5e7eb; color: #111; }</code></pre>
+<pre><code>// Button.jsx
+import styles from './Button.module.css';
+
+export function Button({ children, variant = 'primary' }) {
+  return (
+    &lt;button className={`${styles.button} ${styles[variant]}`}&gt;
+      {children}
+    &lt;/button&gt;
+  );
+}</code></pre>
+<p>Now <code>.primary</code> in this file can never clash with a <code>.primary</code> elsewhere. You still write real CSS, with hover, media queries and everything else. Vite and Next.js support CSS Modules with no setup.</p>
+<div class="key"><b>Analogy</b>Global CSS is like everyone in an office sharing one fridge shelf with no names on the food. CSS Modules write your name on every container automatically.</div>
+</div></section>
+
+<section class="band" id="tailwind"><div class="wrap"><h2>Tailwind CSS</h2>
+<p>Tailwind is a <strong>utility-first</strong> framework. Instead of writing your own class names, you combine many small, single-purpose classes directly in the markup. Each class does one thing: <code>p-4</code> adds padding, <code>rounded-md</code> rounds corners, <code>hover:bg-blue-700</code> changes the background on hover.</p>
+<pre><code>export function Button({ children }) {
+  return (
+    &lt;button className="rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"&gt;
+      {children}
+    &lt;/button&gt;
+  );
+}</code></pre>
+<p>At build time, Tailwind scans your files and generates CSS only for the classes you used, so the final stylesheet stays small. Current versions (v4) are set up with a Vite plugin and a single <code>@import "tailwindcss";</code> line in your CSS.</p>
+<p>Supporters like that you never switch files, never invent class names, and get a consistent spacing and colour scale. Critics find long class strings hard to read. Teams usually manage that by building small reusable components, so the long string lives in one place. Tailwind is very common in job listings in 2026, so it is worth being comfortable with, but that is an industry trend, not official React guidance.</p>
+</div></section>
+
+<section class="band" id="css-in-js"><div class="wrap"><h2>CSS-in-JS</h2>
+<p>CSS-in-JS libraries let you write CSS inside JavaScript files, usually tied to a component. The best known are styled-components and Emotion.</p>
+<pre><code>import styled from 'styled-components';
+
+const Button = styled.button`
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: ${props =&gt; (props.$primary ? '#2563eb' : '#e5e7eb')};
+  color: ${props =&gt; (props.$primary ? 'white' : '#111')};
+`;
+
+// Usage: &lt;Button $primary&gt;Save&lt;/Button&gt;</code></pre>
+<p>It scopes styles automatically and makes styling based on props feel natural. The downside is that these libraries generate styles at <strong>runtime</strong>, in the browser, while the page renders. That costs performance and does not fit well with React Server Components, which run on the server and send no JavaScript for styles.</p>
+<p>Because of that, many teams have moved toward <strong>zero-runtime</strong> tools that extract CSS at build time (for example vanilla-extract, Panda CSS or StyleX), or back to CSS Modules and Tailwind. You will still meet styled-components and Emotion in existing codebases, often through component libraries like MUI.</p>
+</div></section>
+
+<section class="band" id="conditional"><div class="wrap"><h2>Conditional classes</h2>
+<p>Whatever approach you choose, you will often add classes based on props or state. Building strings by hand gets messy fast.</p>
+<div class="grid"><div>
+<h3>Messy</h3>
+<pre><code>&lt;li className={'item' + (isActive ? ' active' : '') + (isDone ? ' done' : '')}&gt;</code></pre>
+</div><div>
+<h3>Cleaner</h3>
+<pre><code>import clsx from 'clsx';
+
+&lt;li className={clsx('item', { active: isActive, done: isDone })}&gt;</code></pre>
+</div></div>
+<p><code>clsx</code> is a tiny library that joins class names and drops falsy ones. With Tailwind, teams often pair it with <code>tailwind-merge</code>, which resolves conflicts such as <code>p-2</code> and <code>p-4</code> in the same string.</p>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap"><h2>Comparing the options</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Approach</th><th>Scoped?</th><th>Strengths</th><th>Weaknesses</th></tr></thead><tbody>
+<tr><td>Plain CSS</td><td>No</td><td>No tooling, familiar</td><td>Name collisions in big apps</td></tr>
+<tr><td>Inline <code>style</code></td><td>Yes</td><td>Dynamic values from data</td><td>No hover, media queries or animations</td></tr>
+<tr><td>CSS Modules</td><td>Yes</td><td>Real CSS, zero runtime cost, built in</td><td>Switching between two files</td></tr>
+<tr><td>Tailwind</td><td>Effectively yes</td><td>Fast to write, consistent design scale, small output</td><td>Long class strings; learning the class names</td></tr>
+<tr><td>Runtime CSS-in-JS</td><td>Yes</td><td>Styles next to logic, easy prop-based styling</td><td>Runtime cost; poor fit with Server Components</td></tr>
+</tbody></table></div>
+<div class="key"><b>Interview tip</b>There is no single right answer. Say what you would pick for a given project and why. A strong answer for a new app: "Tailwind or CSS Modules, because both have no runtime cost and work with Server Components."</div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Using <code>class</code> instead of <code>className</code>.</strong> React warns and some tools break. Use <code>className</code>.</li>
+<li><strong>Passing a string to <code>style</code>.</strong> <code>style="color: red"</code> fails. Pass an object: <code>style={{ color: 'red' }}</code>.</li>
+<li><strong>Assuming imported plain CSS is scoped.</strong> It is global. Use CSS Modules or a naming convention like BEM if you need isolation.</li>
+<li><strong>Building Tailwind class names dynamically.</strong> <code>`bg-${color}-500`</code> is not found by the scanner. Write full class names, for example in a lookup object.</li>
+<li><strong>Using inline styles for everything.</strong> You lose hover, focus and responsive styles. Keep them for truly dynamic values.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What are the main ways to style a React app?</summary><p>Plain CSS files, inline styles through the <code>style</code> prop, CSS Modules, utility frameworks like Tailwind, and CSS-in-JS libraries like styled-components. Component libraries such as MUI or shadcn/ui sit on top of these. For a new project I would usually choose Tailwind or CSS Modules, because they have no runtime cost and work well with server rendering.</p></details>
+<details><summary>How do CSS Modules prevent style conflicts?</summary><p>The build tool rewrites each class name in a <code>.module.css</code> file into a unique name, and the import gives me an object mapping my names to the generated ones. So two components can both use <code>.title</code> without clashing. I still get full CSS features because it is normal CSS.</p></details>
+<details><summary>What are the downsides of runtime CSS-in-JS?</summary><p>It generates and injects styles in the browser during rendering, which adds JavaScript and work on every render. It also does not fit React Server Components, because those do not run in the browser. That is why many teams moved to zero-runtime alternatives, CSS Modules or Tailwind.</p></details>
+<details><summary>When would you use inline styles?</summary><p>For values that come from data or state at runtime, like a progress bar width or a position from drag coordinates. For static styling, hover states or media queries I use classes, because inline styles cannot express those and they are harder to override.</p></details>
+<details><summary>What do you think of Tailwind?</summary><p>I like that it is fast to write and keeps spacing and colours consistent, and it only ships the CSS you use. The cost is long class strings, which I manage by extracting reusable components and using <code>clsx</code> for conditional classes. It is a team preference, so I would follow whatever the codebase already uses.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>In a Vite app, build an <code>Alert</code> component with a <code>type</code> prop of <code>"info"</code>, <code>"success"</code> or <code>"error"</code>, using a CSS Module. Each type gets a different background and border colour. Add an optional <code>onClose</code> prop that shows a close button only when it is passed.</p>
+<details><summary>Show a solution</summary>
+<pre><code>/* Alert.module.css */
+.alert { padding: 12px 16px; border-left: 4px solid; border-radius: 4px; display: flex; justify-content: space-between; }
+.info { background: #eff6ff; border-color: #2563eb; }
+.success { background: #f0fdf4; border-color: #16a34a; }
+.error { background: #fef2f2; border-color: #dc2626; }
+.close { background: none; border: none; cursor: pointer; }</code></pre>
+<pre><code>// Alert.jsx
+import styles from './Alert.module.css';
+
+export function Alert({ type = 'info', children, onClose }) {
+  return (
+    &lt;div role="alert" className={`${styles.alert} ${styles[type]}`}&gt;
+      &lt;span&gt;{children}&lt;/span&gt;
+      {onClose &amp;&amp; (
+        &lt;button className={styles.close} onClick={onClose} aria-label="Close"&gt;
+          ×
+        &lt;/button&gt;
+      )}
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Open the browser's dev tools and inspect the element. You will see generated class names, which is CSS Modules doing its job.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Plain CSS imported into a component is still global.</li>
+<li>Inline styles suit dynamic values but cannot do hover or media queries.</li>
+<li>CSS Modules scope class names at build time with no runtime cost.</li>
+<li>Tailwind composes utility classes and ships only the CSS you use.</li>
+<li>Runtime CSS-in-JS is convenient but costs performance and clashes with Server Components.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="styling"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/routing/">← Routing</a><a class="next" href="/react/typescript/">React with TypeScript →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accessibility in React · React interview prep</title>
+<meta name="description" content="Semantic HTML, labels, keyboard support, focus management and ARIA in React components.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/accessibility/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="performance,reconciliation,concurrent-rendering,react-19,server-components,ssr-and-nextjs,state-management,error-handling,component-patterns,code-splitting,accessibility,security">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Advanced · lesson 11 of 12 · about 8 min</p>
+<h1>Accessibility in React</h1>
+<p class="lede">Semantic HTML, labels, keyboard support, focus management and ARIA in React components.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#why">Why accessibility matters (and why React makes it easy to break)</a><a href="#semantic">Semantic HTML first</a><a href="#labels">Labels and forms</a><a href="#keyboard-focus">Keyboard support and focus management</a><a href="#aria">ARIA: use it carefully</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Explain why semantic HTML is the biggest accessibility win in a React app.</li>
+<li>Label form inputs correctly in JSX, including with <code>useId</code>.</li>
+<li>Make custom controls work with a keyboard and manage focus when the UI changes.</li>
+<li>Use ARIA attributes sparingly and correctly, and test with real tools.</li>
+</ul>
+</div></section>
+
+<section class="band" id="why"><div class="wrap"><h2>Why accessibility matters (and why React makes it easy to break)</h2>
+<p><strong>Accessibility</strong> (often shortened to <strong>a11y</strong>) means people can use your app whatever their abilities: with a screen reader that reads the page aloud, with only a keyboard, with zoomed text, or with voice control. It is also a legal requirement in many countries, and interviewers increasingly ask about it.</p>
+<p>React does not make apps inaccessible on its own; the output is just HTML. The risk is that React makes it very easy to build everything from <code>&lt;div&gt;</code>s with <code>onClick</code> handlers, and to swap content without telling assistive technology. The fixes below are mostly plain HTML habits, written in JSX.</p>
+</div></section>
+
+<section class="band" id="semantic"><div class="wrap"><h2>Semantic HTML first</h2>
+<p><strong>Semantic HTML</strong> means using the element that matches the meaning: <code>&lt;button&gt;</code> for actions, <code>&lt;a href&gt;</code> for navigation, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, headings in order. Native elements come with keyboard support, focus and screen-reader roles for free.</p>
+<div class="grid"><div>
+<h3>Wrong</h3>
+<pre><code>&lt;div className="btn" onClick={save}&gt;
+  Save
+&lt;/div&gt;</code></pre>
+<p>Not focusable with Tab, does nothing on Enter or Space, and a screen reader does not announce it as a button.</p>
+</div><div>
+<h3>Right</h3>
+<pre><code>&lt;button type="button" onClick={save}&gt;
+  Save
+&lt;/button&gt;</code></pre>
+<p>Focusable, works with Enter and Space, announced as "Save, button". Style it however you like with CSS.</p>
+</div></div>
+<p>The same idea applies to links. If clicking takes the user to a new page, use your router's <code>&lt;Link&gt;</code> (which renders an <code>&lt;a&gt;</code>), not a button with <code>navigate()</code>. Users expect to middle-click or copy links.</p>
+<pre><code>function Page() {
+  return (
+    &lt;&gt;
+      &lt;header&gt;&lt;nav aria-label="Main"&gt;{/* links */}&lt;/nav&gt;&lt;/header&gt;
+      &lt;main&gt;
+        &lt;h1&gt;Orders&lt;/h1&gt;
+        &lt;section aria-labelledby="recent"&gt;
+          &lt;h2 id="recent"&gt;Recent orders&lt;/h2&gt;
+        &lt;/section&gt;
+      &lt;/main&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>Notice the landmarks (<code>header</code>, <code>nav</code>, <code>main</code>) and headings in order. Screen-reader users jump between these to move around a page quickly. Fragments (<code>&lt;&gt;</code>) help here too, because they avoid extra wrapper <code>div</code>s that can break lists and tables.</p>
+<div class="key"><b>Remember</b>Images need an <code>alt</code> that describes them, or <code>alt=""</code> if they are purely decorative so screen readers skip them.</div>
+</div></section>
+
+<section class="band" id="labels"><div class="wrap"><h2>Labels and forms</h2>
+<p>Every input needs a label a screen reader can announce. In JSX the HTML <code>for</code> attribute is written <code>htmlFor</code>, because <code>for</code> is a JavaScript keyword. Use <code>useId</code> to generate an id that is unique even when the component appears many times on a page.</p>
+<pre><code>import { useId } from 'react';
+
+function EmailField({ error }) {
+  const id = useId();
+  const errorId = `${id}-error`;
+  return (
+    &lt;div&gt;
+      &lt;label htmlFor={id}&gt;Email&lt;/label&gt;
+      &lt;input
+        id={id}
+        type="email"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+      /&gt;
+      {error &amp;&amp; &lt;p id={errorId}&gt;{error}&lt;/p&gt;}
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Notice that <code>aria-describedby</code> links the error text to the input, so a screen reader reads "Email, invalid, Please enter a valid email". A placeholder is not a label: it disappears when the user types and is often low contrast. Wrapping the input inside the <code>&lt;label&gt;</code> also works and needs no id.</p>
+</div></section>
+
+<section class="band" id="keyboard-focus"><div class="wrap"><h2>Keyboard support and focus management</h2>
+<p>Everything you can do with a mouse should work with a keyboard: Tab to move between controls, Enter or Space to activate, Escape to close, arrow keys inside composite widgets like menus and tabs. Native elements already do most of this. When you must build a custom widget, you have to add it yourself.</p>
+<h3>Moving focus when the UI changes</h3>
+<p>In a single-page app, React swaps content without a page load. Keyboard and screen-reader users can get lost if focus stays on a button that has just disappeared. Use a ref to move focus where it makes sense (see "useRef and the DOM").</p>
+<pre><code>import { useEffect, useRef } from 'react';
+
+function Dialog({ title, onClose, children }) {
+  const closeRef = useRef(null);
+
+  useEffect(() =&gt; {
+    const previous = document.activeElement; // remember what had focus
+    closeRef.current.focus();                // move focus into the dialog
+    return () =&gt; previous?.focus();          // give it back on close
+  }, []);
+
+  return (
+    &lt;div role="dialog" aria-modal="true" aria-label={title}
+         onKeyDown={(e) =&gt; e.key === 'Escape' &amp;&amp; onClose()}&gt;
+      {children}
+      &lt;button ref={closeRef} onClick={onClose}&gt;Close&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Common places to manage focus: opening and closing a dialog, after a route change (move focus to the new page's heading), after deleting an item from a list, and showing form errors (move focus to the first invalid field). A full modal also needs a <strong>focus trap</strong> so Tab cannot leave it; the native <code>&lt;dialog&gt;</code> element with <code>showModal()</code> handles this by making the rest of the page inert (and closes on Escape), as do libraries like Radix UI and React Aria.</p>
+<div class="key"><b>Interview tip</b>Never remove focus outlines with <code>outline: none</code> without a visible replacement. Use <code>:focus-visible</code> to show a ring for keyboard users without showing it on mouse clicks.</div>
+</div></section>
+
+<section class="band" id="aria"><div class="wrap"><h2>ARIA: use it carefully</h2>
+<p><strong>ARIA</strong> (Accessible Rich Internet Applications) is a set of attributes that tell assistive technology what an element is and what state it is in. In JSX, <code>aria-*</code> attributes keep their dashes and lowercase names. The first rule of ARIA is: do not use ARIA if a native element does the job. ARIA changes what is announced, but it does not add any behaviour.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Attribute</th><th>What it says</th><th>Example use</th></tr></thead><tbody>
+<tr><td><code>aria-label</code></td><td>The accessible name when there is no visible text</td><td>An icon-only close button</td></tr>
+<tr><td><code>aria-expanded</code></td><td>Whether a controlled section is open</td><td>Accordion header, menu button</td></tr>
+<tr><td><code>aria-pressed</code></td><td>Toggle button state</td><td>Bold button in an editor</td></tr>
+<tr><td><code>aria-live="polite"</code></td><td>Announce changes to this region</td><td>"Saved", search result counts</td></tr>
+<tr><td><code>role="alert"</code></td><td>Announce important content immediately</td><td>Form submission errors</td></tr>
+</tbody></table></div>
+<pre><code>function SaveStatus({ status }) {
+  // The region must already be on the page; only its text changes
+  return &lt;p aria-live="polite"&gt;{status === 'saved' ? 'All changes saved' : ''}&lt;/p&gt;;
+}
+
+&lt;button aria-label="Close" onClick={onClose}&gt;
+  &lt;XIcon aria-hidden="true" /&gt;
+&lt;/button&gt;</code></pre>
+<p>Notice the live region stays mounted and only its content changes; screen readers often miss a live region that is added at the same moment as its text.</p>
+<h3>Testing</h3>
+<p>Use the <code>eslint-plugin-jsx-a11y</code> lint rules, run axe DevTools or Lighthouse in the browser, and try the page with only your keyboard. React Testing Library's <code>getByRole</code> queries also push you toward accessible markup, because they find elements the way assistive tech does (see "Testing React components").</p>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Clickable <code>div</code>s.</strong> No keyboard or screen-reader support. Fix: use <code>&lt;button&gt;</code> or <code>&lt;a href&gt;</code>.</li>
+<li><strong>Placeholder instead of label.</strong> Fix: add a <code>&lt;label htmlFor&gt;</code> with an id from <code>useId</code>.</li>
+<li><strong>Hard-coded ids in reusable components.</strong> Two copies on a page give duplicate ids and broken labels. Fix: <code>useId</code>.</li>
+<li><strong>Losing focus after an update.</strong> Focus falls back to the page top. Fix: move focus with a ref to the logical next place.</li>
+<li><strong>Adding ARIA roles without behaviour.</strong> <code>role="button"</code> on a div still ignores Enter. Fix: use the native element, or add <code>tabIndex={0}</code> and key handlers too.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>How do you make a React app accessible?</summary><p>I start with semantic HTML, because buttons, links, labels and landmarks give keyboard and screen-reader support for free. Then I make sure every input has a label, that custom widgets work with the keyboard, and that focus moves sensibly when dialogs open or routes change. I use ARIA only to fill gaps, and I check with jsx-a11y lint rules, axe, and by using the page with just a keyboard.</p></details>
+<details><summary>Why is a div with onClick worse than a button?</summary><p>A div is not focusable, does not respond to Enter or Space, and is not announced as a button, so keyboard and screen-reader users cannot use it. You could add role, tabIndex and key handlers, but that recreates what button already does, usually with bugs. A button can be styled to look like anything.</p></details>
+<details><summary>What is useId for?</summary><p>useId generates a unique, stable id per component instance that matches between server and client rendering. I use it to connect labels to inputs with htmlFor, and for attributes like aria-describedby. It is not for list keys; keys should come from your data.</p></details>
+<details><summary>How do you handle focus in a single-page app?</summary><p>Because content changes without a page load, I move focus deliberately with refs: into a dialog when it opens and back to the trigger when it closes, to the main heading after a route change, and to the first invalid field after a failed submit. For modals I use the native dialog element or a library that provides a focus trap.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Build a <code>Disclosure</code> component: a button that shows or hides a panel of text. Make it accessible: it must be a real button, announce whether it is expanded, and link the button to the panel it controls. Test it with only Tab and Enter.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useId, useState } from 'react';
+
+export default function Disclosure({ title, children }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    &lt;div&gt;
+      &lt;button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() =&gt; setOpen((o) =&gt; !o)}
+      &gt;
+        {title}
+      &lt;/button&gt;
+      &lt;div id={panelId} hidden={!open}&gt;
+        {children}
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>The native <code>&lt;details&gt;</code> and <code>&lt;summary&gt;</code> elements give you the same behaviour with no JavaScript at all, which is worth mentioning in an interview.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Semantic HTML gives you most accessibility for free.</li>
+<li>Label every input; use <code>htmlFor</code> and <code>useId</code>.</li>
+<li>Everything must work by keyboard, and focus should move deliberately when the UI changes.</li>
+<li>ARIA describes, it does not add behaviour; prefer native elements.</li>
+<li>Check with jsx-a11y, axe and a keyboard-only test.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="accessibility"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/code-splitting/">← Code splitting and profiling</a><a class="next" href="/react/security/">Security in React apps →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The JavaScript you need for React · React interview prep</title>
+<meta name="description" content="Arrow functions, destructuring, spread, map and filter, modules, truthy values and async/await: the syntax React code leans on.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/javascript-for-react/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="what-is-react,javascript-for-react,project-setup,jsx,components,props,conditional-rendering,lists-and-keys,events,state,forms,lifting-state,thinking-in-react">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Basics · lesson 2 of 13 · about 9 min</p>
+<h1>The JavaScript you need for React</h1>
+<p class="lede">Arrow functions, destructuring, spread, map and filter, modules, truthy values and async/await: the syntax React code leans on.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#functions">Arrow functions and destructuring</a><a href="#spread">Spread, map and filter: working without mutation</a><a href="#modules">Modules: import and export</a><a href="#truthy">Truthy values, optional chaining and async/await</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Read and write arrow functions, destructuring and the spread operator the way React code uses them.</li>
+<li>Turn arrays into lists with <code>map</code> and <code>filter</code>, and update arrays and objects without mutating them.</li>
+<li>Use ES module imports and exports correctly.</li>
+<li>Predict truthy and falsy values, and use <code>async</code>/<code>await</code> with <code>fetch</code>.</li>
+</ul>
+</div></section>
+
+<section class="band" id="functions"><div class="wrap"><h2>Arrow functions and destructuring</h2>
+<p>Most React code is written with <strong>arrow functions</strong>. They are a shorter way to write a function. If the body is a single expression, you can drop the braces and the <code>return</code>: the value is returned automatically.</p>
+<pre><code>// Regular function
+function double(n) {
+  return n * 2;
+}
+
+// Arrow function with a body
+const triple = (n) =&gt; {
+  return n * 3;
+};
+
+// Arrow function with implicit return
+const square = (n) =&gt; n * n;
+
+// Returning an object literal needs parentheses
+const makeUser = (name) =&gt; ({ name, active: true });
+
+// In React you see arrows inline as event handlers
+// &lt;button onClick={() =&gt; setCount(count + 1)}&gt;+1&lt;/button&gt;</code></pre>
+<p>Notice the parentheses around the object in <code>makeUser</code>. Without them, JavaScript reads the braces as a function body, and the function returns <code>undefined</code>.</p>
+<h3>Destructuring</h3>
+<p><strong>Destructuring</strong> pulls values out of objects or arrays into variables in one line. React uses it everywhere: object destructuring for props, array destructuring for <code>useState</code>.</p>
+<pre><code>const user = { name: 'Ana', age: 31, city: 'Lisbon' };
+
+// Object destructuring, with a default value and a rename
+const { name, age, role = 'guest', city: hometown } = user;
+// name = 'Ana', role = 'guest', hometown = 'Lisbon'
+
+// Array destructuring: position matters, names are yours
+const [first, second] = ['red', 'green'];
+
+// React patterns
+function Card({ title, subtitle = 'No subtitle' }) { /* ... */ }
+const [count, setCount] = useState(0);</code></pre>
+<p>Array destructuring is why <code>useState</code> returns an array: you can name the two values anything you like.</p>
+</div></section>
+
+<section class="band" id="spread"><div class="wrap"><h2>Spread, map and filter: working without mutation</h2>
+<p>React decides whether to re-render partly by checking whether your state is a <em>new</em> object or array. So you must create copies instead of changing the original. Changing the original in place is called <strong>mutation</strong>. The <strong>spread operator</strong> (<code>...</code>) copies the contents of an array or object into a new one.</p>
+<div class="grid"><div>
+<h3>Wrong: mutates</h3>
+<pre><code>const todos = ['Buy milk'];
+todos.push('Walk dog');   // changes original
+
+const user = { name: 'Ana', age: 31 };
+user.age = 32;            // changes original</code></pre>
+</div><div>
+<h3>Right: copies</h3>
+<pre><code>const todos = ['Buy milk'];
+const next = [...todos, 'Walk dog'];
+
+const user = { name: 'Ana', age: 31 };
+const older = { ...user, age: 32 };
+// later keys win, so age becomes 32</code></pre>
+</div></div>
+<p>Spread copies only one level deep (a "shallow copy"). Nested objects still need their own spread. The lesson "State in depth" covers that.</p>
+<h3>map, filter and friends</h3>
+<p><code>map</code> returns a new array with every item transformed. <code>filter</code> returns a new array with only the items that pass a test. Neither changes the original. In React, <code>map</code> is how you turn data into a list of elements.</p>
+<pre><code>const products = [
+  { id: 1, name: 'Pen', price: 2, inStock: true },
+  { id: 2, name: 'Book', price: 15, inStock: false },
+  { id: 3, name: 'Bag', price: 40, inStock: true },
+];
+
+const names = products.map((p) =&gt; p.name);          // ['Pen', 'Book', 'Bag']
+const available = products.filter((p) =&gt; p.inStock); // Pen and Bag
+const total = products.reduce((sum, p) =&gt; sum + p.price, 0); // 57
+const book = products.find((p) =&gt; p.id === 2);       // the Book object
+
+// Update one item immutably
+const discounted = products.map((p) =&gt;
+  p.id === 3 ? { ...p, price: 30 } : p
+);
+
+// In JSX:
+// &lt;ul&gt;{available.map((p) =&gt; &lt;li key={p.id}&gt;{p.name}&lt;/li&gt;)}&lt;/ul&gt;</code></pre>
+<p>The "map with a ternary" pattern in <code>discounted</code> is the standard way to update one item in a state array. Keys are explained in "Lists and keys".</p>
+<div class="key"><b>Remember</b>Methods that return a new array are safe for state: <code>map</code>, <code>filter</code>, <code>slice</code>, <code>concat</code>, <code>toSorted</code>, <code>toReversed</code>. Methods that mutate are not: <code>push</code>, <code>pop</code>, <code>splice</code>, <code>sort</code>, <code>reverse</code>.</div>
+</div></section>
+
+<section class="band" id="modules"><div class="wrap"><h2>Modules: import and export</h2>
+<p>Each file in a React project is an <strong>ES module</strong>. Anything you want to use in another file must be exported, then imported there. There are two kinds of export.</p>
+<pre><code>// Button.jsx
+export default function Button({ label }) {   // default export: one per file
+  return &lt;button&gt;{label}&lt;/button&gt;;
+}
+
+export const SIZES = ['small', 'large'];        // named export: many per file
+
+// App.jsx
+import Button, { SIZES } from './Button.jsx';  // default + named
+import { useState, useEffect } from 'react';   // named exports from a package
+import MyButton from './Button.jsx';           // default can be renamed freely
+import { SIZES as sizeList } from './Button.jsx'; // named needs "as" to rename</code></pre>
+<p>Named imports must match the exported name exactly, inside braces. Default imports have no braces and can take any name. Paths starting with <code>./</code> or <code>../</code> are your files; bare names like <code>'react'</code> are packages from <code>node_modules</code>. Component file conventions are covered in "Components".</p>
+</div></section>
+
+<section class="band" id="truthy"><div class="wrap"><h2>Truthy values, optional chaining and async/await</h2>
+<p>In a condition, JavaScript converts values to true or false. The <strong>falsy</strong> values are: <code>false</code>, <code>0</code>, <code>-0</code>, <code>0n</code>, <code>''</code> (empty string), <code>null</code>, <code>undefined</code> and <code>NaN</code>. Everything else is <strong>truthy</strong>, including <code>[]</code>, <code>{}</code> and <code>'0'</code>.</p>
+<pre><code>const items = [];
+if (items) { /* runs: an empty array is truthy */ }
+if (items.length) { /* does not run: 0 is falsy */ }
+
+// &amp;&amp; returns the first falsy value, or the last value
+'hello' &amp;&amp; 'world';   // 'world'
+0 &amp;&amp; 'world';         // 0   (this matters in JSX)
+
+// || falls back on ANY falsy value; ?? only on null or undefined
+const a = 0 || 10;    // 10
+const b = 0 ?? 10;    // 0
+
+// Optional chaining: stop safely if something is null or undefined
+const city = user?.address?.city;   // undefined instead of a crash</code></pre>
+<p>The <code>0 &amp;&amp; ...</code> case causes a well-known React bug where a stray "0" appears on screen. The lesson "Conditional rendering" shows it in action.</p>
+<h3>Promises and async/await</h3>
+<p>Network requests take time, so <code>fetch</code> returns a <strong>Promise</strong>: a placeholder for a value that arrives later. Inside an <code>async</code> function, <code>await</code> pauses until the promise settles, which reads like normal top-to-bottom code. Use <code>try</code>/<code>catch</code> for errors.</p>
+<pre><code>async function loadUser(id) {
+  try {
+    const res = await fetch(`https://jsonplaceholder.typicode.com/users/${id}`);
+    if (!res.ok) {
+      throw new Error(`Request failed: ${res.status}`);
+    }
+    const user = await res.json();
+    return user;
+  } catch (err) {
+    console.error(err);
+    return null;
+  }
+}
+
+loadUser(1).then((user) =&gt; console.log(user?.name));</code></pre>
+<p>Two things to notice: <code>fetch</code> does not throw on a 404 or 500, so you check <code>res.ok</code> yourself. And the backticks create a <strong>template literal</strong>, which lets you insert values with <code>${...}</code>. Using this inside components is covered in "Fetching data".</p>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Forgetting parentheses when an arrow returns an object</strong>: <code>() =&gt; { a: 1 }</code> returns undefined. Fix: <code>() =&gt; ({ a: 1 })</code>.</li>
+<li><strong>Mutating arrays with <code>push</code> or <code>sort</code></strong> before setting state. Fix: build a new array with spread, <code>map</code>, <code>filter</code> or <code>toSorted</code>.</li>
+<li><strong>Using <code>||</code> for defaults when 0 or empty string are valid.</strong> Fix: use <code>??</code>.</li>
+<li><strong>Mixing up default and named imports</strong>, such as <code>import { Button } from './Button'</code> when it is a default export. Fix: braces only for named exports.</li>
+<li><strong>Assuming <code>fetch</code> rejects on HTTP errors.</strong> Fix: check <code>res.ok</code>.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>Why does React care so much about immutability?</summary><p>React compares the old and new state by reference to decide whether something changed. If I mutate an array in place, the reference stays the same, so React may skip the re-render and the screen goes stale. Creating a new array or object with spread, map or filter makes the change visible and also makes the code easier to reason about. The cost is some extra copying, which is almost never a real problem.</p></details>
+<details><summary>What is the difference between map and forEach, and which do you use in JSX?</summary><p><code>map</code> returns a new array of transformed values, while <code>forEach</code> just runs a function for each item and returns undefined. In JSX I need an array of elements to render, so I use <code>map</code>. <code>forEach</code> would render nothing.</p></details>
+<details><summary>Explain the difference between || and ??.</summary><p><code>||</code> falls back to the right-hand value for any falsy value, including 0 and an empty string. <code>??</code> only falls back for null or undefined. So for a count that can legitimately be 0, I use <code>??</code> to avoid replacing it by accident.</p></details>
+<details><summary>What is the difference between a default export and a named export?</summary><p>A file can have one default export and import it under any name without braces. It can have many named exports, which must be imported with braces using the exact name, or renamed with <code>as</code>. Some teams prefer named exports everywhere because they are easier to search for and refactor; that is a style choice.</p></details>
+<details><summary>What does async/await do?</summary><p>It is syntax on top of Promises. An async function always returns a Promise, and inside it <code>await</code> pauses until a Promise settles, so asynchronous code reads top to bottom. I wrap it in try/catch to handle errors.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>No React needed: open your browser console or a plain JavaScript sandbox. Given <code>const tasks = [{ id: 1, text: 'Code', done: false }, { id: 2, text: 'Gym', done: true }]</code>, write expressions that (1) return only unfinished tasks, (2) return a new array with task 1 marked done, (3) return a new array with a task added, and (4) return the texts joined by a comma. Confirm <code>tasks</code> itself never changes.</p>
+<details><summary>Show a solution</summary>
+<pre><code>const tasks = [
+  { id: 1, text: 'Code', done: false },
+  { id: 2, text: 'Gym', done: true },
+];
+
+const open = tasks.filter((t) =&gt; !t.done);
+const toggled = tasks.map((t) =&gt; (t.id === 1 ? { ...t, done: true } : t));
+const added = [...tasks, { id: 3, text: 'Read', done: false }];
+const labels = tasks.map((t) =&gt; t.text).join(', ');
+
+console.log(open, toggled, added, labels);
+console.log(tasks); // unchanged</code></pre>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Arrow functions and destructuring appear in almost every React file.</li>
+<li>Never mutate state data: copy with spread, transform with <code>map</code> and <code>filter</code>.</li>
+<li>Named imports need braces and exact names; default imports do not.</li>
+<li>Know the falsy values, especially <code>0</code>, and prefer <code>??</code> for defaults.</li>
+<li><code>async</code>/<code>await</code> makes Promise code readable; check <code>res.ok</code> with <code>fetch</code>.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="javascript-for-react"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/what-is-react/">← What React is and why teams use it</a><a class="next" href="/react/project-setup/">Setting up a React project →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

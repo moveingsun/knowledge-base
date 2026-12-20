@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State management at scale · React interview prep</title>
+<meta name="description" content="Server state vs client state, and when to reach for TanStack Query, Zustand or Redux Toolkit.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/state-management/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="performance,reconciliation,concurrent-rendering,react-19,server-components,ssr-and-nextjs,state-management,error-handling,component-patterns,code-splitting,accessibility,security">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Advanced · lesson 7 of 12 · about 9 min</p>
+<h1>State management at scale</h1>
+<p class="lede">Server state vs client state, and when to reach for TanStack Query, Zustand or Redux Toolkit.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#two-kinds">Two kinds of state</a><a href="#tanstack-query">Server state with TanStack Query</a><a href="#client-stores">Client state libraries: Zustand and Redux Toolkit</a><a href="#choosing">How to choose</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Explain the difference between <strong>server state</strong> and <strong>client state</strong>, and why mixing them causes bugs.</li>
+<li>Use TanStack Query to fetch, cache and update server data.</li>
+<li>Know when a small store like Zustand or a structured one like Redux Toolkit is worth adding.</li>
+<li>Answer "which state library would you pick?" with a reasoned answer instead of a brand name.</li>
+</ul>
+</div></section>
+
+<section class="band" id="two-kinds"><div class="wrap"><h2>Two kinds of state</h2>
+<p>Most "state management" arguments get easier once you split state into two kinds. <strong>Client state</strong> lives only in the browser and your app owns it: is the modal open, which tab is selected, what is typed in a draft. <strong>Server state</strong> is a copy of data that really lives on a server: the list of products, the current user's orders.</p>
+<p>Server state has problems client state does not. Someone else can change it. Your copy can go stale. You need loading and error states, caching, retries, and a way to refetch after you change something. Writing all of that by hand with <code>useEffect</code> and <code>useState</code> is where most apps get messy (see the lesson "Fetching data").</p>
+<div class="tw"><table class="stack"><thead><tr><th>Question</th><th>Client state</th><th>Server state</th></tr></thead><tbody>
+<tr><td>Who owns it?</td><td>Your app</td><td>A backend; you hold a copy</td></tr>
+<tr><td>Can it go stale?</td><td>No</td><td>Yes, any time</td></tr>
+<tr><td>Needs loading/error?</td><td>Rarely</td><td>Always</td></tr>
+<tr><td>Typical tool</td><td><code>useState</code>, context, Zustand, Redux</td><td>TanStack Query, SWR, RTK Query, framework loaders</td></tr>
+</tbody></table></div>
+<div class="key"><b>Remember</b>Most apps have far less true client state than they think. Once server data moves into a query library, what is left is often small enough for <code>useState</code> and a context or two.</div>
+<p>A good default order: keep state local with <code>useState</code>; lift it up when siblings need it ("Sharing state between components"); use context for values many components read but rarely change ("Context"). Reach for a library only when one of those stops working.</p>
+</div></section>
+
+<section class="band" id="tanstack-query"><div class="wrap"><h2>Server state with TanStack Query</h2>
+<p>TanStack Query (formerly React Query) is a cache for server data. You give each piece of data a <strong>query key</strong> (an array that identifies it) and a <strong>query function</strong> that fetches it. The library handles caching, de-duplicating identical requests, background refetching and retries.</p>
+<pre><code>import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+
+const queryClient = new QueryClient();
+
+export default function App() {
+  return (
+    &lt;QueryClientProvider client={queryClient}&gt;
+      &lt;Todos /&gt;
+    &lt;/QueryClientProvider&gt;
+  );
+}
+
+function Todos() {
+  const { data, isPending, isError, error } = useQuery({
+    queryKey: ['todos'],
+    queryFn: async () =&gt; {
+      const res = await fetch('/api/todos');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`); // fetch does not throw on 404/500
+      return res.json();
+    },
+  });
+
+  if (isPending) return &lt;p&gt;Loading...&lt;/p&gt;;
+  if (isError) return &lt;p&gt;Error: {error.message}&lt;/p&gt;;
+  return &lt;ul&gt;{data.map((t) =&gt; &lt;li key={t.id}&gt;{t.title}&lt;/li&gt;)}&lt;/ul&gt;;
+}</code></pre>
+<p>The query function must throw (or return a rejected promise) for <code>isError</code> to become true, which is why it checks <code>res.ok</code>. In TanStack Query v5, <code>isPending</code> means "no data yet"; <code>isLoading</code> is the narrower "no data yet <em>and</em> a request is in flight". Unused cache entries are removed after <code>gcTime</code> (5 minutes by default; it was called <code>cacheTime</code> in v4).</p>
+<p>Notice there is no <code>useEffect</code> and no manual loading flag. If two components both call <code>useQuery</code> with <code>['todos']</code>, only one request goes out and both share the result.</p>
+<h3>Changing data: mutations and invalidation</h3>
+<p>To write data you use <code>useMutation</code>. After it succeeds, you tell the cache which queries are now out of date, and they refetch.</p>
+<pre><code>import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+function AddTodo() {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: (title) =&gt;
+      fetch('/api/todos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title }),
+      }),
+    onSuccess: () =&gt; queryClient.invalidateQueries({ queryKey: ['todos'] }),
+  });
+
+  return (
+    &lt;button disabled={mutation.isPending} onClick={() =&gt; mutation.mutate('New')}&gt;
+      Add
+    &lt;/button&gt;
+  );
+}</code></pre>
+<div class="key"><b>Interview tip</b>Say "TanStack Query is not a replacement for Redux, it replaces the hand-written fetching code". It answers a different question: how do I keep a fresh copy of server data?</div>
+<p>If you use a framework like Next.js with Server Components, much of the fetching moves to the server and you may need a client cache less (see "Server Components and Server Functions").</p>
+</div></section>
+
+<section class="band" id="client-stores"><div class="wrap"><h2>Client state libraries: Zustand and Redux Toolkit</h2>
+<p>Context works well for values that change rarely, like theme or the logged-in user. It gets awkward for state that changes often and is read in many places, because every consumer re-renders when the context value changes. That is when teams add a store.</p>
+<h3>Zustand: a tiny store</h3>
+<p>Zustand gives you a hook-based store with almost no setup and no provider. Components subscribe to just the slice they select, so they only re-render when that slice changes.</p>
+<pre><code>import { create } from 'zustand';
+
+const useCart = create((set) =&gt; ({
+  items: [],
+  add: (item) =&gt; set((state) =&gt; ({ items: [...state.items, item] })),
+  clear: () =&gt; set({ items: [] }),
+}));
+
+function CartCount() {
+  const count = useCart((state) =&gt; state.items.length);
+  return &lt;span&gt;{count} items&lt;/span&gt;;
+}
+
+function AddButton({ product }) {
+  const add = useCart((state) =&gt; state.add);
+  return &lt;button onClick={() =&gt; add(product)}&gt;Add to cart&lt;/button&gt;;
+}</code></pre>
+<h3>Redux Toolkit: structure for big teams</h3>
+<p>Redux keeps all global state in one store, changed only by dispatching actions to reducers (the same idea as "useReducer", app-wide). Redux Toolkit (RTK) is the official, modern way to write Redux. It removes most of the old boilerplate, and its <code>createSlice</code> lets you write "mutating" code that is turned into immutable updates for you.</p>
+<pre><code>import { createSlice, configureStore } from '@reduxjs/toolkit';
+
+const cartSlice = createSlice({
+  name: 'cart',
+  initialState: { items: [] },
+  reducers: {
+    added(state, action) {
+      state.items.push(action.payload); // safe: Immer makes this immutable
+    },
+  },
+});
+
+export const { added } = cartSlice.actions;
+export const store = configureStore({ reducer: { cart: cartSlice.reducer } });
+// In components: useSelector(s =&gt; s.cart.items) and useDispatch()</code></pre>
+<p>Redux's strengths are predictability and tooling: every change is a named action you can see and replay in Redux DevTools. The cost is more concepts and more files. It also ships RTK Query, a server-state cache similar to TanStack Query.</p>
+</div></section>
+
+<section class="band" id="choosing"><div class="wrap"><h2>How to choose</h2>
+<p>This is common practice, not official React guidance, but it is the answer most interviewers want to hear.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Situation</th><th>Reasonable choice</th></tr></thead><tbody>
+<tr><td>State used by one component or a small subtree</td><td><code>useState</code> / <code>useReducer</code>, lift state up</td></tr>
+<tr><td>Rarely changing app-wide values (theme, user, locale)</td><td>Context</td></tr>
+<tr><td>Data from an API</td><td>TanStack Query (or your framework's data loading)</td></tr>
+<tr><td>Frequently changing shared client state, small or medium team</td><td>Zustand (or Jotai)</td></tr>
+<tr><td>Large app, many developers, need strict patterns and devtools</td><td>Redux Toolkit</td></tr>
+<tr><td>State that should survive a refresh or be shareable</td><td>The URL (search params) via your router</td></tr>
+</tbody></table></div>
+<div class="key"><b>Analogy</b>Server state is like a photo of a whiteboard in another room: useful, but it may be out of date, so you need a rule for when to take a new photo. Client state is your own notebook: it is always current because only you write in it.</div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Copying fetched data into a global store.</strong> Then you own staleness, refetching and loading flags by hand. Fix: keep server data in a query cache and read it from there.</li>
+<li><strong>Adding Redux on day one.</strong> It adds concepts before there is a problem to solve. Fix: start local, add a library when you can name the pain it removes.</li>
+<li><strong>One giant context for everything.</strong> Every change re-renders every consumer. Fix: split contexts by how often they change, or move fast-changing state into a store with selectors.</li>
+<li><strong>Selecting the whole store in Zustand.</strong> <code>useCart()</code> with no selector re-renders on any change. Fix: select only what the component uses.</li>
+<li><strong>Reusing the same query key for different data.</strong> The cache mixes them up. Fix: include every variable in the key, e.g. <code>['todo', id]</code>.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What is the difference between server state and client state?</summary><p>Client state is owned by the app and lives only in the browser, like whether a dropdown is open. Server state is a cached copy of data owned by a backend, so it can go stale and needs loading, error, caching and refetching logic. I treat them differently: server state goes into a query library like TanStack Query, and client state stays in useState, context, or a small store.</p></details>
+<details><summary>Why use TanStack Query instead of useEffect and fetch?</summary><p>Hand-written effects have to handle loading, errors, race conditions, caching and refetching, and they usually do some of that wrong. TanStack Query gives you caching by key, request de-duplication, background refetching, retries and cache invalidation after mutations. The trade-off is another dependency and some concepts to learn, so for a single simple request it may be overkill.</p></details>
+<details><summary>When would you choose Redux Toolkit over Zustand or context?</summary><p>I would pick Redux Toolkit for a large app with many developers where a strict, predictable pattern and strong devtools matter, like time-travel debugging and a log of every action. For smaller apps Zustand gives selective subscriptions with much less setup. Context is fine for values that change rarely, but it re-renders all consumers on change, so it is not a great fit for fast-changing state.</p></details>
+<details><summary>Is context a state management tool?</summary><p>Strictly, context is a way to pass a value down the tree without props; the state itself still lives in useState or useReducer in some component. Combined with those hooks it works as simple state management. It does not offer selectors, so for frequently changing data read by many components a store usually performs better.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>In a Vite React app, install <code>zustand</code>. Build a theme store with <code>theme</code> (<code>'light'</code> or <code>'dark'</code>) and a <code>toggle</code> action. Show the current theme in a <code>Header</code> component and put the toggle button in a separate <code>Footer</code> component, with no props or providers connecting them.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { create } from 'zustand';
+
+const useTheme = create((set) =&gt; ({
+  theme: 'light',
+  toggle: () =&gt; set((s) =&gt; ({ theme: s.theme === 'light' ? 'dark' : 'light' })),
+}));
+
+function Header() {
+  const theme = useTheme((s) =&gt; s.theme);
+  return &lt;h2&gt;Current theme: {theme}&lt;/h2&gt;;
+}
+
+function Footer() {
+  const toggle = useTheme((s) =&gt; s.toggle);
+  return &lt;button onClick={toggle}&gt;Toggle theme&lt;/button&gt;;
+}
+
+export default function App() {
+  return (
+    &lt;&gt;
+      &lt;Header /&gt;
+      &lt;Footer /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>Notice that <code>Footer</code> selects only <code>toggle</code>, which never changes, so it does not re-render when the theme flips.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Split state into server state (a stale-able copy) and client state (yours).</li>
+<li>Use a query library such as TanStack Query for server state, not a global store.</li>
+<li>Start with local state and context; add a store only for a named problem.</li>
+<li>Zustand is small and selector-based; Redux Toolkit adds structure and devtools for big teams.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="state-management"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/ssr-and-nextjs/">← SSR, hydration and Next.js</a><a class="next" href="/react/error-handling/">Error boundaries and error handling →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

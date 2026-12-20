@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSR, hydration and Next.js · React interview prep</title>
+<meta name="description" content="Client vs server rendering, hydration and its errors, streaming, and how the Next.js App Router fits in.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/ssr-and-nextjs/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="performance,reconciliation,concurrent-rendering,react-19,server-components,ssr-and-nextjs,state-management,error-handling,component-patterns,code-splitting,accessibility,security">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Advanced · lesson 6 of 12 · about 9 min</p>
+<h1>SSR, hydration and Next.js</h1>
+<p class="lede">Client vs server rendering, hydration and its errors, streaming, and how the Next.js App Router fits in.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#strategies">Where the HTML comes from</a><a href="#hydration">Hydration</a><a href="#streaming">Streaming SSR</a><a href="#nextjs">How Next.js fits in</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Compare client-side rendering, server-side rendering and static generation, with trade-offs.</li>
+<li>Explain hydration and fix the usual causes of hydration errors.</li>
+<li>Describe streaming with Suspense and why it improves load time.</li>
+<li>Find your way around a Next.js App Router project: files, rendering and caching.</li>
+</ul>
+</div></section>
+
+<section class="band" id="strategies"><div class="wrap"><h2>Where the HTML comes from</h2>
+<p>A Vite single-page app (SPA) sends the browser an almost empty HTML file plus a JavaScript bundle. Nothing appears until the JavaScript downloads and React renders. That is <strong>client-side rendering</strong> (CSR).</p>
+<p>With <strong>server-side rendering</strong> (SSR), the server runs your components and sends real HTML, so the user sees content right away. <strong>Static site generation</strong> (SSG) does the same work once at build time and serves the files from a CDN.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Strategy</th><th>HTML made</th><th>Good for</th><th>Trade-off</th></tr></thead><tbody>
+<tr><td>CSR</td><td>In the browser</td><td>Dashboards behind a login, internal tools</td><td>Blank screen until JS loads; weaker SEO</td></tr>
+<tr><td>SSR</td><td>On the server, per request</td><td>Personalized or frequently changing pages</td><td>Needs a server; each request costs server time</td></tr>
+<tr><td>SSG</td><td>At build time</td><td>Docs, blogs, marketing pages</td><td>Content is only as fresh as the last build or revalidation</td></tr>
+</tbody></table></div>
+<p>Modern frameworks mix these per page, or even per component, as you'll see with Next.js below.</p>
+</div></section>
+
+<section class="band" id="hydration"><div class="wrap"><h2>Hydration</h2>
+<p>Server HTML looks right but does nothing: buttons have no click handlers yet. <strong>Hydration</strong> is the step where React loads in the browser, renders the same components again, and attaches event handlers and state to the existing HTML instead of rebuilding it.</p>
+<div class="flow"><div><b>Server</b><span>Render components to HTML</span></div><i>→</i><div class="o"><b>Browser shows HTML</b><span>Visible, not yet interactive</span></div><i>→</i><div><b>JS loads</b><span>React renders again in memory</span></div><i>→</i><div class="o"><b>Hydrated</b><span>Handlers attached, interactive</span></div></div>
+<pre><code>// The client entry of a hand-rolled SSR app
+import { hydrateRoot } from 'react-dom/client';
+import App from './App.jsx';
+
+hydrateRoot(document.getElementById('root'), &lt;App /&gt;);
+
+// Compare: a plain SPA uses createRoot(...).render(&lt;App /&gt;)</code></pre>
+<p>Frameworks write this for you. What matters is the rule: <strong>the first client render must produce the same output as the server</strong>.</p>
+<div class="key"><b>Analogy</b>The server sends a photo of the page; hydration brings the photo to life. If the live version doesn't match the photo, React notices.</div>
+<h3>Hydration errors</h3>
+<p>If the output differs, React reports a hydration mismatch. Since React 19 you get one error with a diff of the mismatch, and React re-renders that part on the client, which is slower and can flicker. Typical causes:</p>
+<ul>
+<li>Values that differ between server and browser: <code>Date.now()</code>, <code>new Date().toLocaleString()</code>, <code>Math.random()</code>.</li>
+<li>Branching on <code>typeof window !== 'undefined'</code> during render.</li>
+<li>Reading <code>localStorage</code> or the window size during render.</li>
+<li>Invalid HTML nesting, like a <code>&lt;div&gt;</code> inside a <code>&lt;p&gt;</code>, which the browser silently rearranges.</li>
+<li>Browser extensions that inject markup (not your bug, but it shows up).</li>
+</ul>
+<div class="grid"><div>
+<h3>Wrong: mismatch</h3>
+<pre><code>function Greeting() {
+  const hour = new Date().getHours();
+  // Server timezone differs from user's
+  return &lt;p&gt;{hour &lt; 12 ? 'Morning' : 'Hello'}&lt;/p&gt;;
+}</code></pre>
+</div><div>
+<h3>Right: client value after hydration</h3>
+<pre><code>function Greeting() {
+  const [text, setText] = useState('Hello');
+  useEffect(() =&gt; {
+    if (new Date().getHours() &lt; 12) setText('Morning');
+  }, []);
+  return &lt;p&gt;{text}&lt;/p&gt;;
+}</code></pre>
+</div></div>
+<p>Effects don't run on the server, so the first client render matches the server, then the effect updates it. Other tools: <code>useId</code> for ids that match on both sides, and <code>suppressHydrationWarning</code> on a single element (like a timestamp) when a difference is expected.</p>
+</div></section>
+
+<section class="band" id="streaming"><div class="wrap"><h2>Streaming SSR</h2>
+<p>Classic SSR had an all-or-nothing problem: the server had to fetch all data before sending any HTML, and the client had to load all JavaScript before hydrating anything.</p>
+<p><strong>Streaming</strong> fixes this with Suspense boundaries (see "Transitions and Suspense"). The server sends the page shell with fallbacks immediately, then streams each slow section's HTML as its data arrives. React's server APIs for this are <code>renderToPipeableStream</code> (Node) and <code>renderToReadableStream</code> (web streams).</p>
+<pre><code>export default function ProductPage() {
+  return (
+    &lt;&gt;
+      &lt;Header /&gt;                                   {/* sent immediately */}
+      &lt;ProductDetails /&gt;                           {/* fast */}
+      &lt;Suspense fallback={&lt;p&gt;Loading reviews...&lt;/p&gt;}&gt;
+        &lt;Reviews /&gt;                                {/* slow, streams in later */}
+      &lt;/Suspense&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>React also does <strong>selective hydration</strong>: each boundary hydrates on its own, and if the user clicks a section that isn't hydrated yet, React hydrates that one first.</p>
+</div></section>
+
+<section class="band" id="nextjs"><div class="wrap"><h2>How Next.js fits in</h2>
+<p>Next.js is the most widely used React framework, and react.dev recommends starting new apps with a framework like it (building your own setup on Vite is the documented alternative). Next.js 16 is the current major version (16.5 shipped in December 2026; Next.js 17, planned for early 2027, will drop webpack in favour of Turbopack). Its <strong>App Router</strong> builds on everything above: Server Components by default (see "Server Components and Server Functions"), SSR for Client Components, streaming, and file-based routing.</p>
+<h3>File conventions in <code>app/</code></h3>
+<div class="tw"><table class="stack"><thead><tr><th>File</th><th>Role</th></tr></thead><tbody>
+<tr><td><code>page.jsx</code></td><td>The UI for a route; makes the folder a URL (<code>app/blog/page.jsx</code> is <code>/blog</code>)</td></tr>
+<tr><td><code>layout.jsx</code></td><td>Shared wrapper that keeps its state across navigations</td></tr>
+<tr><td><code>loading.jsx</code></td><td>Automatic Suspense fallback for the route</td></tr>
+<tr><td><code>error.jsx</code></td><td>Error boundary for the route (a Client Component)</td></tr>
+<tr><td><code>[id]/</code></td><td>Dynamic segment; read it from the async <code>params</code> prop</td></tr>
+<tr><td><code>route.js</code></td><td>API endpoint (Route Handler) instead of a page</td></tr>
+<tr><td><code>proxy.js</code></td><td>Runs before a request is routed (renamed from <code>middleware</code> in Next.js 16; now runs on Node.js by default). Don't rely on it alone for auth.</td></tr>
+</tbody></table></div>
+<pre><code>// app/blog/[slug]/page.jsx
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { getPost } from '@/lib/posts';
+
+export default async function PostPage({ params }) {
+  const { slug } = await params;          // params is a promise in Next.js 15+
+  const post = await getPost(slug);
+  if (!post) notFound();
+
+  return (
+    &lt;article&gt;
+      &lt;h1&gt;{post.title}&lt;/h1&gt;
+      &lt;p&gt;{post.body}&lt;/p&gt;
+      &lt;Link href="/blog"&gt;Back to blog&lt;/Link&gt;
+    &lt;/article&gt;
+  );
+}</code></pre>
+<h3>Rendering and caching, briefly</h3>
+<p>New Next.js 16 apps created with the recommended <code>create-next-app</code> defaults enable <strong>Cache Components</strong> (the <code>cacheComponents: true</code> config option; details as of December 2026). In this model, Next.js prerenders a static shell of every route at build time. Then:</p>
+<ul>
+<li>Plain, predictable code is prerendered automatically.</li>
+<li>Async work you mark with <code>'use cache'</code> (plus <code>cacheLife</code> to set how long) is cached and included in the shell.</li>
+<li>Uncached or per-request work (fetches, <code>cookies()</code>, <code>headers()</code>) goes inside <code>&lt;Suspense&gt;</code> and streams in at request time.</li>
+</ul>
+<p>This mix of a static shell plus streamed dynamic parts is called <strong>Partial Prerendering</strong>. Older apps use the previous caching model, and older codebases use the <strong>Pages Router</strong> (<code>pages/</code> folder, <code>getServerSideProps</code>, <code>getStaticProps</code>). Interviewers may ask about either, so know the names.</p>
+<div class="key"><b>Interview tip</b>Be clear about who owns what: React provides Server Components, Suspense, streaming and hydration. Next.js provides routing, caching, bundling with Turbopack, and the server that runs it all.</div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Reading <code>window</code> or <code>localStorage</code> during render.</strong> It crashes on the server or causes a mismatch. Read them in <code>useEffect</code> or an event handler.</li>
+<li><strong>Silencing every hydration error with suppressHydrationWarning.</strong> It only works one level deep and hides real bugs. Fix the source; reserve it for expected differences like timestamps.</li>
+<li><strong>Invalid HTML nesting.</strong> A <code>&lt;div&gt;</code> inside <code>&lt;p&gt;</code> or a link inside a link causes mismatches. Use valid nesting.</li>
+<li><strong>Awaiting slow data at the top of a page without Suspense.</strong> The whole page waits. Move the slow fetch into a child wrapped in <code>&lt;Suspense&gt;</code> or add <code>loading.jsx</code>.</li>
+<li><strong>Using params synchronously in Next.js 15+.</strong> <code>params</code> and <code>searchParams</code> are promises. Await them.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What is hydration?</summary><p>Hydration is when React takes server-rendered HTML in the browser, renders the same components again in memory, and attaches event handlers and state to the existing DOM instead of recreating it. Until it finishes, the page is visible but not interactive. The first client render has to match the server output, otherwise you get a hydration mismatch.</p></details>
+<details><summary>What causes hydration mismatches and how do you fix them?</summary><p>Anything that renders differently on the server and the client: dates and times, random numbers, checks for window, localStorage reads, or invalid HTML nesting. The fix is to render the same thing on both sides first and move client-only values into useEffect, use useId for ids, or use suppressHydrationWarning for a single expected difference.</p></details>
+<details><summary>When would you choose SSR over CSR?</summary><p>When first-load speed and SEO matter, like public product pages, content sites or anything shared on social media, or for users on slow devices. CSR is fine for apps behind a login where SEO doesn't matter and simplicity is worth more. SSR adds a server and some complexity, so I wouldn't use it by default for an internal dashboard.</p></details>
+<details><summary>What is streaming SSR?</summary><p>Instead of waiting for all data before sending HTML, the server sends the shell straight away and streams each Suspense boundary's content as it becomes ready. Combined with selective hydration, slow parts of the page no longer block fast parts. In Next.js you get it with loading.jsx or your own Suspense boundaries.</p></details>
+<details><summary>What does the Next.js App Router give you on top of React?</summary><p>File-based routing with nested layouts, Server Components by default, Server Functions, SSR and streaming out of the box, caching with 'use cache', and a build system with Turbopack. React defines the primitives; Next.js wires them into a full framework with routing, data caching and deployment.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>In a new Next.js app, create <code>app/time/page.jsx</code> that renders the current time with <code>new Date().toLocaleTimeString()</code> inside a Client Component. Load it and look for the hydration warning in the console (with Cache Components on, the Next.js dev overlay may flag the date call instead). Then fix it so the server and first client render match, and the real time appears after hydration.</p>
+<details><summary>Show a solution</summary>
+<pre><code>// app/time/Clock.jsx
+'use client';
+import { useState, useEffect } from 'react';
+
+export default function Clock() {
+  const [time, setTime] = useState(null);
+
+  useEffect(() =&gt; {
+    setTime(new Date().toLocaleTimeString());
+    const id = setInterval(() =&gt; setTime(new Date().toLocaleTimeString()), 1000);
+    return () =&gt; clearInterval(id);
+  }, []);
+
+  return &lt;p&gt;Time: {time ?? '--:--:--'}&lt;/p&gt;;
+}
+
+// app/time/page.jsx
+import Clock from './Clock';
+
+export default function Page() {
+  return &lt;Clock /&gt;;
+}</code></pre>
+<p>The server and the first client render both show the placeholder, so hydration matches. The effect then fills in the real time and keeps it ticking.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>CSR renders in the browser, SSR per request on the server, SSG at build time; frameworks mix them.</li>
+<li>Hydration attaches React to server HTML; the first client render must match the server.</li>
+<li>Move browser-only values into effects to avoid hydration mismatches.</li>
+<li>Streaming sends the shell first and fills in Suspense boundaries as data arrives.</li>
+<li>The Next.js App Router combines Server Components, streaming, file routing and 'use cache'.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="ssr-and-nextjs"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/server-components/">← Server Components and Server Functions</a><a class="next" href="/react/state-management/">State management at scale →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

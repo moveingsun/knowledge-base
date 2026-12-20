@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conditional rendering · React interview prep</title>
+<meta name="description" content="Showing or hiding UI with if, the ternary operator and &amp;&amp;, and the 0 rendering trap.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/conditional-rendering/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="what-is-react,javascript-for-react,project-setup,jsx,components,props,conditional-rendering,lists-and-keys,events,state,forms,lifting-state,thinking-in-react">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Basics · lesson 7 of 13 · about 8 min</p>
+<h1>Conditional rendering</h1>
+<p class="lede">Showing or hiding UI with if, the ternary operator and &amp;&amp;, and the 0 rendering trap.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#if">Using if and early returns</a><a href="#ternary">The ternary operator inside JSX</a><a href="#and">The &amp;&amp; operator and the 0 trap</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Show different UI based on a condition using <code>if</code>, early returns, the ternary operator and <code>&amp;&amp;</code>.</li>
+<li>Choose the clearest pattern for a given situation.</li>
+<li>Explain and avoid the "0 renders on screen" trap.</li>
+<li>Render nothing on purpose with <code>null</code>, and handle loading, error and empty states.</li>
+</ul>
+</div></section>
+
+<section class="band" id="if"><div class="wrap"><h2>Using if and early returns</h2>
+<p>Because components are plain JavaScript functions, the simplest way to render conditionally is an ordinary <code>if</code> statement. You cannot put <code>if</code> inside JSX braces (it is a statement, not an expression), but you can use it before the <code>return</code>.</p>
+<pre><code>function OrderStatus({ status }) {
+  if (status === 'shipped') {
+    return &lt;p&gt;Your order is on its way.&lt;/p&gt;;
+  }
+  if (status === 'delivered') {
+    return &lt;p&gt;Delivered. Enjoy.&lt;/p&gt;;
+  }
+  return &lt;p&gt;We are preparing your order.&lt;/p&gt;;
+}</code></pre>
+<p>An <strong>early return</strong> is great for states that replace the whole component, such as loading or errors. It keeps the main JSX at the bottom free of nesting.</p>
+<pre><code>function UserList({ users, isLoading, error }) {
+  if (isLoading) return &lt;p&gt;Loading...&lt;/p&gt;;
+  if (error) return &lt;p role="alert"&gt;Something went wrong: {error.message}&lt;/p&gt;;
+  if (users.length === 0) return &lt;p&gt;No users yet.&lt;/p&gt;;
+
+  return (
+    &lt;ul&gt;
+      {users.map((u) =&gt; &lt;li key={u.id}&gt;{u.name}&lt;/li&gt;)}
+    &lt;/ul&gt;
+  );
+}</code></pre>
+<p>Notice the order: loading, then error, then empty, then the happy path. Interviewers like to see candidates handle all four states, because real data is slow, fails and is sometimes empty.</p>
+<h3>Rendering nothing</h3>
+<p>Returning <code>null</code> tells React to render nothing for that component. The component still exists and its hooks still run; it just produces no DOM.</p>
+<pre><code>function Banner({ message }) {
+  if (!message) return null;
+  return &lt;div className="banner"&gt;{message}&lt;/div&gt;;
+}</code></pre>
+<div class="key"><b>Remember</b>Hooks must be called before any early return, never after. A hook that runs only sometimes breaks React's rules. "Custom hooks and the rules of hooks" explains why.</div>
+</div></section>
+
+<section class="band" id="ternary"><div class="wrap"><h2>The ternary operator inside JSX</h2>
+<p>When only part of the UI changes, an early return would mean duplicating the rest. Instead use the <strong>ternary operator</strong>, <code>condition ? a : b</code>, which is an expression and so works inside braces.</p>
+<pre><code>function LoginButton({ isLoggedIn, onLogin, onLogout }) {
+  return (
+    &lt;header&gt;
+      &lt;span&gt;ShopCo&lt;/span&gt;
+      {isLoggedIn ? (
+        &lt;button onClick={onLogout}&gt;Log out&lt;/button&gt;
+      ) : (
+        &lt;button onClick={onLogin}&gt;Log in&lt;/button&gt;
+      )}
+    &lt;/header&gt;
+  );
+}</code></pre>
+<p>Ternaries also work well for small values such as text and class names.</p>
+<pre><code>&lt;p className={stock &gt; 0 ? 'in-stock' : 'sold-out'}&gt;
+  {stock &gt; 0 ? `${stock} left` : 'Sold out'}
+&lt;/p&gt;</code></pre>
+<h3>Avoid nested ternaries</h3>
+<p>Ternaries inside ternaries quickly become unreadable. When there are three or more cases, move the logic out of JSX: into a variable, an <code>if</code> chain, or an object lookup.</p>
+<div class="grid"><div>
+<h3>Hard to read</h3>
+<pre><code>{status === 'loading'
+  ? &lt;Spinner /&gt;
+  : status === 'error'
+    ? &lt;ErrorMsg /&gt;
+    : status === 'empty'
+      ? &lt;Empty /&gt;
+      : &lt;Results /&gt;}</code></pre>
+</div><div>
+<h3>Clearer: object lookup</h3>
+<pre><code>const VIEWS = {
+  loading: &lt;Spinner /&gt;,
+  error: &lt;ErrorMsg /&gt;,
+  empty: &lt;Empty /&gt;,
+  ready: &lt;Results /&gt;,
+};
+
+return &lt;main&gt;{VIEWS[status]}&lt;/main&gt;;</code></pre>
+</div></div>
+<p>A plain variable works too: declare <code>let content;</code>, assign it in an <code>if</code>/<code>else</code> chain above the return, and render <code>{content}</code>. Which style to use is a team preference; readability is what matters.</p>
+</div></section>
+
+<section class="band" id="and"><div class="wrap"><h2>The &amp;&amp; operator and the 0 trap</h2>
+<p>When you want "show this or nothing", the logical AND operator is the short form. <code>a &amp;&amp; b</code> evaluates to <code>b</code> if <code>a</code> is truthy, otherwise to <code>a</code> itself. Because React renders <code>false</code> as nothing, <code>isOpen &amp;&amp; &lt;Menu /&gt;</code> shows the menu only when <code>isOpen</code> is true.</p>
+<pre><code>function Inbox({ unreadCount, isAdmin }) {
+  return (
+    &lt;nav&gt;
+      &lt;a href="/inbox"&gt;Inbox&lt;/a&gt;
+      {isAdmin &amp;&amp; &lt;a href="/admin"&gt;Admin&lt;/a&gt;}
+    &lt;/nav&gt;
+  );
+}</code></pre>
+<h3>The trap</h3>
+<p>The problem appears when the left side is a <strong>number</strong>. If it is <code>0</code>, the expression evaluates to <code>0</code>, and React renders numbers, including zero. So a lonely "0" appears on the page.</p>
+<div class="grid"><div>
+<h3>Bug: shows "0"</h3>
+<pre><code>function Badge({ unreadCount }) {
+  return (
+    &lt;span&gt;
+      {unreadCount &amp;&amp; (
+        &lt;b&gt;{unreadCount} new&lt;/b&gt;
+      )}
+    &lt;/span&gt;
+  );
+}
+// unreadCount = 0 renders: 0</code></pre>
+</div><div>
+<h3>Fixes</h3>
+<pre><code>// 1. Make the left side a real boolean
+{unreadCount &gt; 0 &amp;&amp; &lt;b&gt;{unreadCount} new&lt;/b&gt;}
+
+// 2. Convert explicitly
+{Boolean(unreadCount) &amp;&amp; &lt;b&gt;...&lt;/b&gt;}
+
+// 3. Use a ternary with null
+{unreadCount ? &lt;b&gt;...&lt;/b&gt; : null}</code></pre>
+</div></div>
+<p>The same thing happens with <code>items.length &amp;&amp; &lt;List /&gt;</code> when the array is empty. The fix is the same: <code>items.length &gt; 0 &amp;&amp; ...</code>. Empty strings and <code>NaN</code> can leak through in similar ways (an empty string renders nothing visible, but <code>NaN</code> shows as text). In React Native, a stray string or number outside a <code>Text</code> component can even crash the app.</p>
+<div class="key"><b>Interview tip</b>"Why does a 0 appear on my page?" is a classic question. Answer: <code>&amp;&amp;</code> returns the left value when it is falsy, and React renders the number 0 even though it skips <code>false</code>, <code>null</code> and <code>undefined</code>. Always put a real boolean on the left.</div>
+<h3>Showing versus hiding</h3>
+<p>Conditional rendering removes the element from the DOM entirely, and any state inside it is lost when it disappears. If you only want to hide something visually while keeping its state, you can toggle a CSS class or the <code>hidden</code> attribute instead. React 19.2 also added an <code>&lt;Activity&gt;</code> component: <code>mode="hidden"</code> hides its children with <code>display: none</code> and keeps their state, but unlike plain CSS hiding it also cleans up their effects until they are shown again; it is covered in "What's new in React 19".</p>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Using a number on the left of <code>&amp;&amp;</code></strong>, which renders "0". Fix: compare, as in <code>count &gt; 0 &amp;&amp; ...</code>.</li>
+<li><strong>Putting <code>if</code> inside JSX braces.</strong> Fix: use a ternary inside JSX, or <code>if</code> above the return.</li>
+<li><strong>Nesting ternaries three deep.</strong> Fix: an early return, a variable, or an object lookup.</li>
+<li><strong>Calling a hook after an early return.</strong> Fix: call all hooks at the top of the component, before any conditional return.</li>
+<li><strong>Forgetting the empty and error states</strong>, so the UI shows a blank list or crashes on <code>undefined</code>. Fix: handle loading, error, empty and success explicitly.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What are the ways to render something conditionally in React?</summary><p>Since components are just JavaScript, I can use an <code>if</code> statement with early returns, a ternary inside JSX for either/or cases, and <code>&amp;&amp;</code> for show-or-nothing cases. For many cases I move the logic out of JSX into a variable or an object map. I pick whichever keeps the JSX easiest to read.</p></details>
+<details><summary>Why might a 0 show up on the screen when using &amp;&amp;?</summary><p>Because <code>&amp;&amp;</code> returns its left operand if it is falsy. If the left side is the number 0, the expression is 0, and React renders numbers. React only skips <code>false</code>, <code>null</code> and <code>undefined</code> (and <code>true</code>). The fix is to make the condition a boolean, for example <code>count &gt; 0 &amp;&amp; ...</code>, or use a ternary with <code>null</code>.</p></details>
+<details><summary>How do you render nothing from a component?</summary><p>Return <code>null</code>. The component still mounts and its hooks run, it just produces no output. Often it is cleaner for the parent to decide not to render the component at all, which also avoids running its hooks.</p></details>
+<details><summary>What is the difference between conditionally rendering a component and hiding it with CSS?</summary><p>Conditional rendering removes the element and its subtree from the DOM, so its state is reset when it comes back. Hiding with CSS keeps it mounted, so its state and DOM stay, but it still costs memory and its effects keep running. I hide with CSS when preserving state matters, such as tabs with form inputs, and unmount otherwise. React's <code>Activity</code> component (stable since 19.2) is a newer option for that case: it keeps state like CSS hiding, but unmounts effects while hidden.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Build a <code>Notifications</code> component that takes a <code>notifications</code> array prop and a <code>status</code> prop (<code>'loading'</code>, <code>'error'</code> or <code>'ready'</code>). Show "Loading..." while loading, an error message on error, "You are all caught up" when the array is empty, and otherwise a heading "You have N notifications" plus a list. Add a red "New" badge next to the heading only when at least one item has <code>read: false</code>. Test it with an empty array to make sure no stray 0 appears.</p>
+<details><summary>Show a solution</summary>
+<pre><code>function Notifications({ notifications, status }) {
+  if (status === 'loading') return &lt;p&gt;Loading...&lt;/p&gt;;
+  if (status === 'error') return &lt;p role="alert"&gt;Could not load notifications.&lt;/p&gt;;
+  if (notifications.length === 0) return &lt;p&gt;You are all caught up&lt;/p&gt;;
+
+  const hasUnread = notifications.some((n) =&gt; !n.read);
+
+  return (
+    &lt;section&gt;
+      &lt;h2&gt;
+        You have {notifications.length} notifications
+        {hasUnread &amp;&amp; &lt;span style={{ color: 'red' }}&gt; New&lt;/span&gt;}
+      &lt;/h2&gt;
+      &lt;ul&gt;
+        {notifications.map((n) =&gt; (
+          &lt;li key={n.id}&gt;{n.text}&lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/section&gt;
+  );
+}
+
+export default function App() {
+  const data = [
+    { id: 1, text: 'Ana liked your post', read: false },
+    { id: 2, text: 'Ben followed you', read: true },
+  ];
+  return &lt;Notifications notifications={data} status="ready" /&gt;;
+}</code></pre>
+<p><code>hasUnread</code> is a real boolean from <code>some</code>, so <code>&amp;&amp;</code> is safe here.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Use <code>if</code> and early returns for whole-component states like loading and errors.</li>
+<li>Use a ternary for either/or inside JSX; avoid nesting them.</li>
+<li>Use <code>&amp;&amp;</code> for show-or-nothing, with a real boolean on the left to avoid the 0 trap.</li>
+<li>Return <code>null</code> to render nothing; unmounting resets state, hiding with CSS keeps it.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="conditional-rendering"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/props/">← Props</a><a class="next" href="/react/lists-and-keys/">Lists and keys →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code splitting and profiling · React interview prep</title>
+<meta name="description" content="lazy and Suspense for smaller bundles, and finding slow components with React DevTools Profiler.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/code-splitting/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="performance,reconciliation,concurrent-rendering,react-19,server-components,ssr-and-nextjs,state-management,error-handling,component-patterns,code-splitting,accessibility,security">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Advanced · lesson 10 of 12 · about 8 min</p>
+<h1>Code splitting and profiling</h1>
+<p class="lede">lazy and Suspense for smaller bundles, and finding slow components with React DevTools Profiler.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#bundles">Bundles and why size matters</a><a href="#lazy">lazy and Suspense</a><a href="#profiler">Finding slow components with the Profiler</a><a href="#workflow">A performance workflow</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Explain what a JavaScript bundle is and why a big one makes the first load slow.</li>
+<li>Split code with <code>lazy</code>, dynamic <code>import()</code> and <code>Suspense</code>, starting with routes.</li>
+<li>Use the React DevTools Profiler to find which components render slowly or too often.</li>
+<li>Describe a sensible performance workflow: measure first, then fix.</li>
+</ul>
+</div></section>
+
+<section class="band" id="bundles"><div class="wrap"><h2>Bundles and why size matters</h2>
+<p>Your build tool (Vite, webpack, or a framework like Next.js) combines your code and its dependencies into one or more JavaScript files called <strong>bundles</strong>. The browser has to download, parse and run that JavaScript before your React app becomes interactive. On a slow phone, a large bundle can mean seconds of blank or frozen screen.</p>
+<p><strong>Code splitting</strong> means breaking that bundle into smaller chunks that load only when needed. A user visiting the home page should not download the code for the admin dashboard or a heavy chart library they may never see.</p>
+<div class="flow"><div><b>One bundle</b><span>everything downloaded up front</span></div><i>→</i><div class="o"><b>Split chunks</b><span>main code first, the rest on demand</span></div></div>
+<p>The browser feature underneath is the dynamic <code>import()</code> function, which returns a promise for a module. Bundlers see it and create a separate chunk automatically.</p>
+<pre><code>// Static import: always in the main bundle
+import { formatDate } from './utils';
+
+// Dynamic import: separate chunk, loaded when this line runs
+async function exportReport() {
+  const { generatePdf } = await import('./pdf-generator');
+  generatePdf();
+}</code></pre>
+</div></section>
+
+<section class="band" id="lazy"><div class="wrap"><h2>lazy and Suspense</h2>
+<p>React's <code>lazy</code> wraps a dynamic import so you can render the result like a normal component. While the chunk downloads, the component <strong>suspends</strong>, and the nearest <code>&lt;Suspense&gt;</code> shows its <code>fallback</code>.</p>
+<pre><code>import { lazy, Suspense, useState } from 'react';
+
+// Must be at module level, and the module needs a default export
+const Chart = lazy(() =&gt; import('./Chart'));
+
+export default function Dashboard() {
+  const [showChart, setShowChart] = useState(false);
+  return (
+    &lt;&gt;
+      &lt;button onClick={() =&gt; setShowChart(true)}&gt;Show chart&lt;/button&gt;
+      {showChart &amp;&amp; (
+        &lt;Suspense fallback={&lt;p&gt;Loading chart...&lt;/p&gt;}&gt;
+          &lt;Chart /&gt;
+        &lt;/Suspense&gt;
+      )}
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>Notice two rules. <code>lazy</code> is called outside any component; calling it inside would create a new component type each render and reset its state. And <code>lazy</code> expects a default export; for a named export use <code>import('./Chart').then((m) =&gt; ({ default: m.Chart }))</code>.</p>
+<h3>Split by route first</h3>
+<p>Routes are the best place to start because users only see one page at a time. Most of the win comes from here.</p>
+<pre><code>import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router';
+
+const Home = lazy(() =&gt; import('./pages/Home'));
+const Settings = lazy(() =&gt; import('./pages/Settings'));
+
+export default function App() {
+  return (
+    &lt;BrowserRouter&gt;
+      &lt;Suspense fallback={&lt;p&gt;Loading page...&lt;/p&gt;}&gt;
+        &lt;Routes&gt;
+          &lt;Route path="/" element={&lt;Home /&gt;} /&gt;
+          &lt;Route path="/settings" element={&lt;Settings /&gt;} /&gt;
+        &lt;/Routes&gt;
+      &lt;/Suspense&gt;
+    &lt;/BrowserRouter&gt;
+  );
+}</code></pre>
+<p>Frameworks like Next.js split by route for you automatically, and React Router's framework mode does too (see "Routing" and "SSR, hydration and Next.js").</p>
+<div class="key"><b>Remember</b>If a lazy chunk fails to load (for example, the user is offline or you deployed a new version), the component throws. Put an error boundary around lazy content so users see a retry option instead of a blank page (see "Error boundaries and error handling").</div>
+<h3>Avoid the flash on navigation</h3>
+<p>When the user moves to a new lazy route, the old page may be replaced by the fallback spinner. Wrapping the navigation in a transition tells React to keep showing the old page until the new one is ready (see "Transitions and Suspense"). Routers that use transitions internally do this for you.</p>
+</div></section>
+
+<section class="band" id="profiler"><div class="wrap"><h2>Finding slow components with the Profiler</h2>
+<p>Code splitting fixes slow <em>loading</em>. For slow <em>interactions</em>, like typing that lags, you need to find which components are doing too much work. Guessing usually leads to sprinkling <code>memo</code> everywhere; measuring tells you the real cause.</p>
+<h3>Using the React DevTools Profiler</h3>
+<p>Install the React Developer Tools browser extension. It adds a <strong>Profiler</strong> tab.</p>
+<ul>
+<li>Click record, do the slow interaction (type in the box, open the menu), then stop.</li>
+<li>Each bar at the top is a <strong>commit</strong>: one time React updated the screen.</li>
+<li>The <strong>flame graph</strong> shows every component that rendered in that commit and how long it took. Wider and yellower means slower; grey means it did not render.</li>
+<li>The <strong>ranked</strong> view lists components from slowest to fastest.</li>
+<li>In the settings, turn on "Record why each component rendered" to see if it was props, state, a hook or the parent.</li>
+</ul>
+<p>Also in the DevTools settings (General), "Highlight updates when components render" flashes a box around anything that re-renders. It is a quick way to spot a whole page re-rendering on each keystroke.</p>
+<h3>Other tools</h3>
+<p>React 19.2 added React-specific Performance Tracks (Scheduler and Components) to the Chrome DevTools Performance panel, showing React's work next to everything else the browser is doing; they appear in development and profiling builds. There is also a <code>&lt;Profiler&gt;</code> component for measuring render time in code (like DevTools profiling, it is disabled in the plain production build).</p>
+<pre><code>import { Profiler } from 'react';
+
+function onRender(id, phase, actualDuration) {
+  console.log(`${id} ${phase} took ${actualDuration.toFixed(1)}ms`);
+}
+
+&lt;Profiler id="ProductList" onRender={onRender}&gt;
+  &lt;ProductList /&gt;
+&lt;/Profiler&gt;</code></pre>
+<div class="key"><b>Interview tip</b>Development mode is much slower because of extra checks, so timings look worse than they really are. The plain production build has profiling switched off, so to profile realistic timings you use React's special profiling build (for example the <code>react-dom/profiling</code> entry point) or confirm improvements with Lighthouse and the browser's Performance panel on a production build.</div>
+</div></section>
+
+<section class="band" id="workflow"><div class="wrap"><h2>A performance workflow</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Symptom</th><th>Measure with</th><th>Likely fixes</th></tr></thead><tbody>
+<tr><td>Slow first load</td><td>Lighthouse, Network tab, a bundle analyzer (e.g. <code>rollup-plugin-visualizer</code> for Vite)</td><td>Route splitting, lazy heavy widgets, drop or replace big libraries</td></tr>
+<tr><td>Laggy typing or clicks</td><td>React Profiler</td><td>Move state down, <code>memo</code>/<code>useMemo</code> or the React Compiler, transitions</td></tr>
+<tr><td>Long lists are slow</td><td>Profiler, Performance panel</td><td>Virtualisation (e.g. TanStack Virtual), pagination</td></tr>
+</tbody></table></div>
+<p>The memoisation fixes are covered in "Performance: memo, useMemo, useCallback and the React Compiler". The order matters more than the tools: measure, change one thing, measure again.</p>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Calling <code>lazy</code> inside a component.</strong> State resets on every render. Fix: declare lazy components at module level.</li>
+<li><strong>Splitting tiny components.</strong> Each chunk is an extra network request. Fix: split big, rarely used things: routes, editors, charts, maps.</li>
+<li><strong>No error boundary around lazy content.</strong> A failed chunk download blanks the page. Fix: wrap with a boundary and offer a reload.</li>
+<li><strong>Optimising without profiling.</strong> You add <code>memo</code> where it does nothing. Fix: record a profile and fix the slowest component first.</li>
+<li><strong>Trusting development-mode timings.</strong> Fix: confirm with a profiling or production build.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What is code splitting and how do you do it in React?</summary><p>Code splitting breaks the JavaScript bundle into chunks that load on demand, so the first page loads faster. In React I use lazy with a dynamic import and wrap the component in Suspense to show a fallback while it downloads. I usually start with route-level splitting, since that gives the biggest win, and frameworks like Next.js do it automatically.</p></details>
+<details><summary>What does Suspense do in relation to lazy?</summary><p>When a lazy component's code has not loaded yet, it suspends, and React shows the fallback of the nearest Suspense boundary above it. Once the chunk arrives, React renders the real component. The same Suspense mechanism also works for data with supporting libraries or the use hook.</p></details>
+<details><summary>How would you find out why a React page feels slow?</summary><p>First I would work out whether it is slow to load or slow to interact. For load I check the network tab, Lighthouse and a bundle analyzer. For interactions I record with the React DevTools Profiler, look at the flame graph and ranked view to find the slowest or most frequently rendering components, and turn on "why did this render". Then I fix the biggest problem and measure again, ideally on a profiling or production build rather than dev mode.</p></details>
+<details><summary>When should you not code split?</summary><p>Small components and code that almost every user needs on the first screen are bad candidates, because each chunk adds a request and a loading state. Splitting can also cause layout shift or spinners if done carelessly. I split large, rarely used parts like admin pages, rich-text editors and charting libraries.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>In a Vite app, create <code>Heavy.jsx</code> that renders a list of 5,000 items. Load it with <code>lazy</code> only when a "Load list" button is clicked, with a Suspense fallback. Run <code>npm run build</code> and check that Vite outputs a separate chunk for it. Then record a Profiler session while clicking the button and find <code>Heavy</code> in the flame graph.</p>
+<details><summary>Show a solution</summary>
+<pre><code>// Heavy.jsx
+export default function Heavy() {
+  const items = Array.from({ length: 5000 }, (_, i) =&gt; `Item ${i + 1}`);
+  return &lt;ul&gt;{items.map((t) =&gt; &lt;li key={t}&gt;{t}&lt;/li&gt;)}&lt;/ul&gt;;
+}
+
+// App.jsx
+import { lazy, Suspense, useState } from 'react';
+
+const Heavy = lazy(() =&gt; import('./Heavy'));
+
+export default function App() {
+  const [show, setShow] = useState(false);
+  return (
+    &lt;&gt;
+      &lt;button onClick={() =&gt; setShow(true)}&gt;Load list&lt;/button&gt;
+      {show &amp;&amp; (
+        &lt;Suspense fallback={&lt;p&gt;Loading...&lt;/p&gt;}&gt;
+          &lt;Heavy /&gt;
+        &lt;/Suspense&gt;
+      )}
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>The build output lists a file like <code>Heavy-abc123.js</code> next to the main bundle. In the Profiler, the commit after the chunk loads shows <code>Heavy</code> as the widest bar.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Big bundles slow the first load; code splitting loads code on demand.</li>
+<li><code>lazy</code> plus <code>Suspense</code> splits components; start with routes.</li>
+<li>Declare lazy components at module level and guard them with an error boundary.</li>
+<li>Use the React DevTools Profiler to find slow renders before optimising.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="code-splitting"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/component-patterns/">← Component patterns</a><a class="next" href="/react/accessibility/">Accessibility in React →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

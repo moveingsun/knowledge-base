@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Error boundaries and error handling · React interview prep</title>
+<meta name="description" content="Catching render errors with error boundaries, what they don&#x27;t catch, and handling async errors.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/error-handling/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="performance,reconciliation,concurrent-rendering,react-19,server-components,ssr-and-nextjs,state-management,error-handling,component-patterns,code-splitting,accessibility,security">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Advanced · lesson 8 of 12 · about 8 min</p>
+<h1>Error boundaries and error handling</h1>
+<p class="lede">Catching render errors with error boundaries, what they don&#x27;t catch, and handling async errors.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#why">Why render errors are special</a><a href="#boundary">Writing an error boundary</a><a href="#not-caught">What error boundaries do not catch</a><a href="#root-callbacks">Logging errors at the root (React 19)</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Explain what happens when a component throws during rendering, and why one error can blank the whole page.</li>
+<li>Write an error boundary and place it so failures stay contained.</li>
+<li>List what error boundaries do not catch, and handle those cases (events, async code).</li>
+<li>Know the React 19 root error callbacks for logging.</li>
+</ul>
+</div></section>
+
+<section class="band" id="why"><div class="wrap"><h2>Why render errors are special</h2>
+<p>If a component throws while React is rendering it, React cannot trust that part of the tree any more. Without anything to catch the error, React removes the whole app from the screen. A white page is better than a page showing half-broken, wrong data, but it is still a terrible user experience.</p>
+<p>An <strong>error boundary</strong> is a component that catches errors thrown while rendering its children, and shows a fallback UI instead. Think of it like a circuit breaker in a house: a fault in one room trips that room's breaker, and the lights stay on everywhere else.</p>
+<pre><code>function Profile({ user }) {
+  // If user is undefined, this throws during render:
+  return &lt;h2&gt;{user.name}&lt;/h2&gt;;
+}
+
+// Without a boundary above Profile, the entire app unmounts.</code></pre>
+</div></section>
+
+<section class="band" id="boundary"><div class="wrap"><h2>Writing an error boundary</h2>
+<p>There is still no hook for this. Error boundaries are the one place in modern React where you need a <strong>class component</strong>, which is why interviewers still ask about them. A class becomes a boundary when it defines <code>static getDerivedStateFromError</code> (to switch to the fallback) and usually <code>componentDidCatch</code> (to log).</p>
+<pre><code>import { Component } from 'react';
+
+export class ErrorBoundary extends Component {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true }; // next render shows the fallback
+  }
+
+  componentDidCatch(error, info) {
+    // info.componentStack shows which components were rendering
+    logToService(error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}</code></pre>
+<p>You use it like any wrapper component:</p>
+<pre><code>&lt;ErrorBoundary fallback={&lt;p&gt;Could not load the profile.&lt;/p&gt;}&gt;
+  &lt;Profile user={user} /&gt;
+&lt;/ErrorBoundary&gt;</code></pre>
+<h3>The react-error-boundary package</h3>
+<p>Most teams do not write the class themselves. The community package <code>react-error-boundary</code> wraps it and adds a reset button, a <code>resetKeys</code> prop, and a <code>useErrorBoundary</code> hook. Using it is common practice, not an official React API.</p>
+<pre><code>import { ErrorBoundary } from 'react-error-boundary';
+
+function Fallback({ error, resetErrorBoundary }) {
+  return (
+    &lt;div role="alert"&gt;
+      &lt;p&gt;Something went wrong: {error.message}&lt;/p&gt;
+      &lt;button onClick={resetErrorBoundary}&gt;Try again&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+
+&lt;ErrorBoundary FallbackComponent={Fallback}&gt;
+  &lt;Dashboard /&gt;
+&lt;/ErrorBoundary&gt;</code></pre>
+<h3>Where to put boundaries</h3>
+<p>Put one near the top so the app never shows a blank page, then add smaller ones around independent widgets: a sidebar, a chart, each route. Granularity is a design decision: too few and one bug hides a whole screen; one around every button and you get a confusing patchwork of error messages.</p>
+<div class="key"><b>Remember</b>A boundary catches errors in its children, not in itself. If the fallback UI throws, the error goes up to the next boundary.</div>
+</div></section>
+
+<section class="band" id="not-caught"><div class="wrap"><h2>What error boundaries do not catch</h2>
+<p>Boundaries only see errors thrown while React is rendering, running lifecycle methods, or running effects. Code that runs later, outside React's render, is not covered.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Error thrown in...</th><th>Caught by a boundary?</th><th>How to handle it</th></tr></thead><tbody>
+<tr><td>Rendering a child component</td><td>Yes</td><td>Boundary fallback</td></tr>
+<tr><td>A child's effect (<code>useEffect</code>) or a <code>startTransition</code> callback</td><td>Yes</td><td>Boundary fallback</td></tr>
+<tr><td>An event handler (<code>onClick</code>)</td><td>No</td><td><code>try/catch</code>, set error state</td></tr>
+<tr><td>Async code (<code>setTimeout</code>, a promise after <code>await</code>)</td><td>No</td><td><code>try/catch</code> or <code>.catch</code>, set error state</td></tr>
+<tr><td>Server-side rendering</td><td>No</td><td>Framework error handling</td></tr>
+<tr><td>The boundary itself</td><td>No</td><td>A boundary higher up</td></tr>
+</tbody></table></div>
+<h3>Handling event and async errors</h3>
+<p>For these, you catch the error yourself and store it in state, then render a message. This is ordinary JavaScript error handling.</p>
+<pre><code>import { useState } from 'react';
+
+function SaveButton({ data }) {
+  const [error, setError] = useState(null);
+
+  async function handleClick() {
+    setError(null);
+    try {
+      const res = await fetch('/api/save', { method: 'POST', body: JSON.stringify(data) });
+      if (!res.ok) throw new Error(`Server said ${res.status}`);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    &lt;&gt;
+      &lt;button onClick={handleClick}&gt;Save&lt;/button&gt;
+      {error &amp;&amp; &lt;p role="alert"&gt;Save failed: {error}&lt;/p&gt;}
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>Notice the <code>res.ok</code> check: <code>fetch</code> does not throw on 404 or 500, only on network failure. Forgetting this is a very common bug.</p>
+<h3>Sending async errors to a boundary</h3>
+<p>Sometimes you do want the boundary's fallback for an async failure. Two common ways: the <code>useErrorBoundary</code> hook from <code>react-error-boundary</code> (call <code>showBoundary(err)</code>), or throwing the error during render by storing it in state and checking it at the top of the component. In React 19, errors thrown by form Actions and promises read with <code>use</code> also reach the nearest boundary (see "What's new in React 19"), and TanStack Query has a <code>throwOnError</code> option for the same purpose.</p>
+</div></section>
+
+<section class="band" id="root-callbacks"><div class="wrap"><h2>Logging errors at the root (React 19)</h2>
+<p>React 19 added options to <code>createRoot</code> (and <code>hydrateRoot</code>) so you can report errors in one place, for example to Sentry or another monitoring service.</p>
+<pre><code>import { createRoot } from 'react-dom/client';
+
+const root = createRoot(document.getElementById('root'), {
+  onCaughtError(error, info) {
+    // caught by an error boundary
+    report('caught', error, info.componentStack);
+  },
+  onUncaughtError(error, info) {
+    // no boundary caught it; the app was unmounted
+    report('uncaught', error, info.componentStack);
+  },
+  onRecoverableError(error, info) {
+    // React recovered on its own, e.g. some hydration mismatches
+    report('recoverable', error, info.componentStack);
+  },
+});
+root.render(&lt;App /&gt;);</code></pre>
+<p>React 19 also logs each error once instead of logging it and then re-throwing, so your console is less noisy than in React 18.</p>
+<div class="flow"><div><b>Child throws</b><span>during render</span></div><i>→</i><div><b>Nearest boundary</b><span>shows fallback</span></div><i>→</i><div class="o"><b>onCaughtError</b><span>you log it</span></div></div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Expecting a boundary to catch click handler errors.</strong> It will not. Fix: use <code>try/catch</code> in the handler and set error state.</li>
+<li><strong>Assuming <code>fetch</code> throws on HTTP errors.</strong> It only rejects on network failure. Fix: check <code>res.ok</code> and throw yourself.</li>
+<li><strong>Only one boundary at the very top.</strong> One broken widget replaces the whole screen with an error. Fix: add boundaries around independent sections and routes.</li>
+<li><strong>No way to recover.</strong> The user is stuck on the fallback. Fix: offer a retry that resets the boundary (for example <code>resetErrorBoundary</code> or <code>resetKeys</code>).</li>
+<li><strong>Swallowing errors silently.</strong> An empty <code>catch {}</code> hides bugs. Fix: show a message and log the error.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What is an error boundary and why do we need it?</summary><p>An error boundary is a component that catches errors thrown while rendering its children and shows a fallback UI instead. Without one, an uncaught render error makes React unmount the whole app, so the user sees a blank page. Boundaries let you contain a failure to one part of the screen and log it.</p></details>
+<details><summary>Why do error boundaries still need class components?</summary><p>React only offers the error boundary feature through the class lifecycle methods getDerivedStateFromError and componentDidCatch; there is no hook equivalent yet. In practice I write one small class, or use the react-error-boundary package, and wrap function components with it. Everything else in the app can stay function components.</p></details>
+<details><summary>What errors do boundaries not catch, and how do you handle those?</summary><p>They do not catch errors in event handlers, in async code like timeouts or promise callbacks, during server rendering, or in the boundary itself. For handlers and async work I use try/catch and store the error in state to show a message. If I want the boundary's fallback, I can pass the error to it with something like useErrorBoundary from react-error-boundary.</p></details>
+<details><summary>How would you report production errors in a React app?</summary><p>I would log from componentDidCatch in my boundaries, and in React 19 I can use the createRoot options onCaughtError, onUncaughtError and onRecoverableError to send everything to a monitoring service in one place. I would also catch and report errors in event handlers and async code myself, since those never reach React's error handling.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Create a <code>Bomb</code> component that throws <code>new Error('Boom')</code> when its <code>explode</code> prop is true. Render two of them side by side, each in its own error boundary, with a button that makes only the left one explode. Check that the right one keeps working, and add a "Try again" button that resets the left one.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useState } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
+
+function Bomb({ explode }) {
+  if (explode) throw new Error('Boom');
+  return &lt;p&gt;All good&lt;/p&gt;;
+}
+
+export default function App() {
+  const [explode, setExplode] = useState(false);
+  return (
+    &lt;div style={{ display: 'flex', gap: 24 }}&gt;
+      &lt;ErrorBoundary
+        onReset={() =&gt; setExplode(false)}
+        fallbackRender={({ error, resetErrorBoundary }) =&gt; (
+          &lt;div role="alert"&gt;
+            &lt;p&gt;{error.message}&lt;/p&gt;
+            &lt;button onClick={resetErrorBoundary}&gt;Try again&lt;/button&gt;
+          &lt;/div&gt;
+        )}
+      &gt;
+        &lt;Bomb explode={explode} /&gt;
+        &lt;button onClick={() =&gt; setExplode(true)}&gt;Explode&lt;/button&gt;
+      &lt;/ErrorBoundary&gt;
+      &lt;ErrorBoundary fallback={&lt;p&gt;Right side failed&lt;/p&gt;}&gt;
+        &lt;Bomb explode={false} /&gt;
+      &lt;/ErrorBoundary&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p><code>onReset</code> sets <code>explode</code> back to false before the boundary re-renders its children; otherwise the child would throw again straight away.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>An uncaught render error unmounts the whole app; boundaries contain it.</li>
+<li>Boundaries are class components (or the react-error-boundary package).</li>
+<li>Event handler and async errors need your own try/catch and error state.</li>
+<li>Place boundaries at the top and around independent sections, and offer a retry.</li>
+<li>React 19's createRoot error callbacks give you one place to log.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="error-handling"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/state-management/">← State management at scale</a><a class="next" href="/react/component-patterns/">Component patterns →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

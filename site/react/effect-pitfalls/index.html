@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When you don&#x27;t need an effect · React interview prep</title>
+<meta name="description" content="Derived values, event handlers instead of effects, stale closures and infinite loops.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/effect-pitfalls/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="rendering,state-in-depth,effects,effect-pitfalls,refs,context,reducers,custom-hooks,data-fetching,routing,styling,typescript,testing">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Intermediate · lesson 4 of 13 · about 9 min</p>
+<h1>When you don&#x27;t need an effect</h1>
+<p class="lede">Derived values, event handlers instead of effects, stale closures and infinite loops.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#derived">Derived values: just calculate them</a><a href="#handlers">Event handlers instead of effects</a><a href="#stale-closures">Stale closures</a><a href="#loops">Infinite loops</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Spot effects that should be a calculation during render instead.</li>
+<li>Move user-triggered logic from effects into event handlers.</li>
+<li>Explain what a stale closure is and how to fix one.</li>
+<li>Diagnose and fix the two most common infinite loops.</li>
+</ul>
+</div></section>
+
+<section class="band" id="derived"><div class="wrap"><h2>Derived values: just calculate them</h2>
+<p>A very common habit, especially in AI-generated code, is to keep a value in state and use an effect to update it when other state changes. If a value can be computed from props or state you already have, it is <strong>derived</strong>, and it should be computed during render.</p>
+<div class="grid"><div>
+<h3>Wrong: state plus effect</h3>
+<pre><code>function Form() {
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  const [fullName, setFullName] = useState('');
+
+  useEffect(() =&gt; {
+    setFullName(first + ' ' + last);
+  }, [first, last]);
+  // ...
+}</code></pre>
+</div><div>
+<h3>Right: calculate it</h3>
+<pre><code>function Form() {
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+
+  const fullName = first + ' ' + last;
+  // ...
+}</code></pre>
+</div></div>
+<p>The left version renders twice for every keystroke: once with the old <code>fullName</code>, then again after the effect sets it. It also adds a piece of state that can get out of sync. The right version is shorter, faster and always correct.</p>
+<p>The same applies to filtering and sorting lists:</p>
+<pre><code>function TodoList({ todos, filter }) {
+  // Calculated on every render. No state, no effect.
+  const visible = todos.filter(t =&gt;
+    filter === 'all' ? true : filter === 'done' ? t.done : !t.done
+  );
+  return &lt;ul&gt;{visible.map(t =&gt; &lt;li key={t.id}&gt;{t.text}&lt;/li&gt;)}&lt;/ul&gt;;
+}</code></pre>
+<p>If the calculation is genuinely slow, wrap it in <code>useMemo</code> rather than moving it into an effect. Details are in "Performance: memo, useMemo, useCallback and the React Compiler".</p>
+<div class="key"><b>Remember</b>Ask: "Can I compute this from what I already have?" If yes, it is not state and it does not need an effect.</div>
+</div></section>
+
+<section class="band" id="handlers"><div class="wrap"><h2>Event handlers instead of effects</h2>
+<p>The second big rule: if code runs <em>because the user did something</em>, it belongs in the event handler for that action. Effects are for code that runs because the component is displayed.</p>
+<div class="grid"><div>
+<h3>Wrong: effect reacts to a flag</h3>
+<pre><code>function BuyButton({ product }) {
+  const [bought, setBought] = useState(false);
+
+  useEffect(() =&gt; {
+    if (bought) {
+      fetch('/api/buy', {
+        method: 'POST',
+        body: JSON.stringify(product),
+      });
+      showToast('Added to cart');
+    }
+  }, [bought, product]);
+
+  return &lt;button onClick={() =&gt; setBought(true)}&gt;Buy&lt;/button&gt;;
+}</code></pre>
+</div><div>
+<h3>Right: do it in the handler</h3>
+<pre><code>function BuyButton({ product }) {
+  function handleBuy() {
+    fetch('/api/buy', {
+      method: 'POST',
+      body: JSON.stringify(product),
+    });
+    showToast('Added to cart');
+  }
+
+  return &lt;button onClick={handleBuy}&gt;Buy&lt;/button&gt;;
+}</code></pre>
+</div></div>
+<p>The effect version is harder to follow and fragile. The POST runs because a render happened, not because of the click, so if <code>product</code> changes while <code>bought</code> is still true, the purchase fires again (and the button can never buy twice). The handler version runs exactly once per click.</p>
+<h3>A quick test</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Situation</th><th>Where it goes</th></tr></thead><tbody>
+<tr><td>Value computed from props or state</td><td>A variable during render</td></tr>
+<tr><td>Something happens because of a click, submit or keypress</td><td>The event handler</td></tr>
+<tr><td>Reset state when a prop changes completely</td><td>Give the component a <code>key</code> so React remounts it</td></tr>
+<tr><td>Stay in sync with an external system while visible</td><td><code>useEffect</code></td></tr>
+</tbody></table></div>
+<p>The <code>key</code> trick deserves a quick example. To reset a comment box when the user switches profiles, render <code>&lt;Profile key={userId} userId={userId} /&gt;</code>. A new key tells React it is a different component, so all its state starts fresh, with no effect needed.</p>
+</div></section>
+
+<section class="band" id="stale-closures"><div class="wrap"><h2>Stale closures</h2>
+<p>A <strong>closure</strong> is a function that remembers the variables from where it was created. In React, every render creates new functions, and each one remembers that render's state snapshot. A <strong>stale closure</strong> is a function that is still being used after its snapshot is out of date.</p>
+<pre><code>import { useState, useEffect } from 'react';
+
+export default function Ticker() {
+  const [count, setCount] = useState(0);
+
+  useEffect(() =&gt; {
+    const id = setInterval(() =&gt; {
+      setCount(count + 1); // count is always 0 here
+    }, 1000);
+    return () =&gt; clearInterval(id);
+  }, []); // effect never re-runs
+
+  return &lt;p&gt;{count}&lt;/p&gt;;
+}</code></pre>
+<p>This shows 1 and then stops. The interval callback was created in the first render, where <code>count</code> is 0. Because the effect never re-runs, the callback keeps computing <code>0 + 1</code> forever.</p>
+<h3>Three ways to fix it</h3>
+<ul>
+<li><strong>Use an updater function</strong> so you do not need the current value: <code>setCount(c =&gt; c + 1)</code>. This is the best fix here.</li>
+<li><strong>Add the missing dependency</strong>: <code>[count]</code>. This works but restarts the interval every second. The linter would have warned you.</li>
+<li><strong>Read the latest value from a ref</strong> when you need it without restarting the effect (see "useRef and the DOM").</li>
+</ul>
+<h3>Effect events (React 19.2)</h3>
+<p>Sometimes an effect needs to read a value but should not re-run when it changes. For example, a chat connection should reconnect when <code>roomId</code> changes, but not when the <code>theme</code> used for a notification changes. React 19.2 added <code>useEffectEvent</code> for this:</p>
+<pre><code>import { useEffect, useEffectEvent } from 'react';
+
+function ChatRoom({ roomId, theme }) {
+  const onConnected = useEffectEvent(() =&gt; {
+    showNotification('Connected', theme); // always the latest theme
+  });
+
+  useEffect(() =&gt; {
+    const conn = createConnection(roomId);
+    conn.on('connected', () =&gt; onConnected());
+    conn.connect();
+    return () =&gt; conn.disconnect();
+  }, [roomId]); // theme is not a dependency
+}</code></pre>
+<p>An effect event always sees the latest props and state, and it is not reactive, so you leave it out of the dependency array. Only call it from inside effects (not during render, and do not pass it to other components). Upgrade <code>eslint-plugin-react-hooks</code> to the latest version so the linter knows about it. Older code bases solve the same problem with a ref.</p>
+</div></section>
+
+<section class="band" id="loops"><div class="wrap"><h2>Infinite loops</h2>
+<p>An infinite loop happens when an effect sets state, the render creates a "new" dependency, and the effect runs again. Two patterns cause most of them.</p>
+<h3>1. Setting state that is also a dependency</h3>
+<pre><code>// Loops forever: the effect changes count, count re-runs the effect
+useEffect(() =&gt; {
+  setCount(count + 1);
+}, [count]);</code></pre>
+<p>Fix: ask why this is an effect at all. Usually it is derived data (calculate it) or a response to an event (move it into the handler).</p>
+<h3>2. Objects or functions created during render</h3>
+<div class="grid"><div>
+<h3>Wrong: new object each render</h3>
+<pre><code>function Search({ query }) {
+  const [results, setResults] = useState([]);
+  const options = { query, limit: 10 };
+
+  useEffect(() =&gt; {
+    fetchResults(options).then(setResults);
+  }, [options]); // new object every time
+}</code></pre>
+</div><div>
+<h3>Right: depend on primitives</h3>
+<pre><code>function Search({ query }) {
+  const [results, setResults] = useState([]);
+
+  useEffect(() =&gt; {
+    const options = { query, limit: 10 };
+    fetchResults(options).then(setResults);
+  }, [query]);
+}</code></pre>
+</div></div>
+<p>On the left, <code>options</code> is a brand-new object every render, so <code>Object.is</code> always says it changed. The effect sets state, which renders, which creates a new object, which runs the effect again. Moving the object inside the effect means the only dependency is the string <code>query</code>, which stays equal between renders.</p>
+<div class="key"><b>Interview tip</b>When debugging a loop, say what you are checking: "Which dependency changes every render? Is it an object, array or function created in the component body?" That shows you understand reference equality.</div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Storing derived data in state and syncing it with an effect.</strong> Fix: compute it during render, with <code>useMemo</code> only if it is slow.</li>
+<li><strong>Running user actions in an effect triggered by a flag.</strong> Fix: do the work directly in the event handler.</li>
+<li><strong>Resetting state with an effect when a prop changes.</strong> Fix: pass a <code>key</code> so React gives you a fresh component.</li>
+<li><strong>Silencing the dependency linter.</strong> Fix: the warning usually points at a stale closure; use an updater, move code inside the effect, or use an effect event.</li>
+<li><strong>Objects or functions from the component body in the dependency array.</strong> Fix: create them inside the effect, or depend on their primitive parts.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>When should you not use useEffect?</summary><p>When there is no external system involved. If a value can be calculated from props or state, I compute it during render. If something happens because the user clicked or submitted, I put it in the event handler. Effects are for syncing with things like subscriptions, timers or browser APIs while the component is on screen.</p></details>
+<details><summary>What is a stale closure in React?</summary><p>It is a function that captured state from an older render and is still running, so it sees outdated values. A classic example is a <code>setInterval</code> in an effect with an empty dependency array that reads <code>count</code>. I fix it with an updater function, by adding the dependency, or by reading the latest value from a ref or an effect event.</p></details>
+<details><summary>Why might a useEffect cause an infinite loop?</summary><p>Because the effect sets state, which causes a render, and some dependency is different after that render, so the effect runs again. Usually it is either setting a state value that is itself a dependency, or depending on an object or function that is recreated every render. I fix it by depending on primitive values or by questioning whether it should be an effect at all.</p></details>
+<details><summary>How do you reset a component's state when a prop changes?</summary><p>I give the component a <code>key</code> based on that prop, like <code>key={userId}</code>. When the key changes, React treats it as a different component, unmounts the old one and mounts a fresh one with initial state. That is simpler and less buggy than an effect that resets each piece of state.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Refactor this component so it has no effects and only one piece of state. It should behave the same.</p>
+<pre><code>function Cart({ items }) {
+  const [coupon, setCoupon] = useState('');
+  const [total, setTotal] = useState(0);
+  const [discounted, setDiscounted] = useState(0);
+
+  useEffect(() =&gt; {
+    setTotal(items.reduce((sum, i) =&gt; sum + i.price, 0));
+  }, [items]);
+
+  useEffect(() =&gt; {
+    setDiscounted(coupon === 'SAVE10' ? total * 0.9 : total);
+  }, [coupon, total]);
+
+  return (
+    &lt;div&gt;
+      &lt;input value={coupon} onChange={e =&gt; setCoupon(e.target.value)} /&gt;
+      &lt;p&gt;Total: {discounted.toFixed(2)}&lt;/p&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<details><summary>Show a solution</summary>
+<pre><code>import { useState } from 'react';
+
+function Cart({ items }) {
+  const [coupon, setCoupon] = useState('');
+
+  const total = items.reduce((sum, i) =&gt; sum + i.price, 0);
+  const discounted = coupon === 'SAVE10' ? total * 0.9 : total;
+
+  return (
+    &lt;div&gt;
+      &lt;input value={coupon} onChange={e =&gt; setCoupon(e.target.value)} /&gt;
+      &lt;p&gt;Total: {discounted.toFixed(2)}&lt;/p&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Only <code>coupon</code> is real state, because only the user can change it. The totals are derived, so they are plain variables. The original version rendered up to three times per change; this one renders once.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>If you can calculate it from props or state, do not store it and do not use an effect.</li>
+<li>User-triggered logic belongs in event handlers.</li>
+<li>Stale closures come from old snapshots; fix with updaters, correct dependencies, refs or <code>useEffectEvent</code>.</li>
+<li>Loops usually come from setting a dependency, or depending on objects and functions created during render.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="effect-pitfalls"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/effects/">← useEffect</a><a class="next" href="/react/refs/">useRef and the DOM →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

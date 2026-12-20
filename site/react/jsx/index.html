@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSX · React interview prep</title>
+<meta name="description" content="Writing markup in JavaScript: curly braces, one root element, className, fragments, and what JSX turns into.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/jsx/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="what-is-react,javascript-for-react,project-setup,jsx,components,props,conditional-rendering,lists-and-keys,events,state,forms,lifting-state,thinking-in-react">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Basics · lesson 4 of 13 · about 7 min</p>
+<h1>JSX</h1>
+<p class="lede">Writing markup in JavaScript: curly braces, one root element, className, fragments, and what JSX turns into.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#what">JSX is JavaScript that looks like HTML</a><a href="#braces">Curly braces: a window into JavaScript</a><a href="#rules">The rules of JSX</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Explain what JSX is and what it compiles into.</li>
+<li>Use curly braces to put JavaScript values and expressions into markup.</li>
+<li>Apply the JSX rules: one root element, closed tags, <code>className</code>, camelCase attributes.</li>
+<li>Use fragments to group elements without adding extra DOM nodes.</li>
+</ul>
+</div></section>
+
+<section class="band" id="what"><div class="wrap"><h2>JSX is JavaScript that looks like HTML</h2>
+<p><strong>JSX</strong> is a syntax extension that lets you write markup inside JavaScript. It looks like HTML, but it is not HTML and the browser cannot read it directly. A build tool (Vite 8 uses the Oxc compiler; other setups use Babel, SWC or esbuild) turns it into ordinary function calls before the code reaches the browser.</p>
+<pre><code>// What you write
+const element = &lt;h1 className="title"&gt;Hello&lt;/h1&gt;;
+
+// Roughly what the compiler produces (modern "automatic" JSX runtime)
+import { jsx as _jsx } from 'react/jsx-runtime';
+const element = _jsx('h1', { className: 'title', children: 'Hello' });
+
+// Older output you may still see in interviews and legacy code
+const element = React.createElement('h1', { className: 'title' }, 'Hello');</code></pre>
+<p>Either way, the result is a plain JavaScript object called a <strong>React element</strong>, something like <code>{ type: 'h1', props: { className: 'title', children: 'Hello' } }</code>. It is a lightweight description of what to show, not a real DOM node. React uses these objects to update the page, as described in "What React is and why teams use it".</p>
+<div class="key"><b>Why it matters</b>Because JSX is just function calls that return objects, you can store it in variables, return it from functions, put it in arrays and pass it as props. That is why React does not need a special template language.</div>
+<p>Since the automatic runtime arrived in React 17, you no longer need <code>import React from 'react'</code> at the top of every file just to use JSX. Old code and old tutorials still include it.</p>
+</div></section>
+
+<section class="band" id="braces"><div class="wrap"><h2>Curly braces: a window into JavaScript</h2>
+<p>Inside JSX, curly braces <code>{ }</code> let you drop back into JavaScript. You can put any <strong>expression</strong> inside: a variable, a calculation, a function call, a ternary. An expression is anything that produces a value.</p>
+<pre><code>function Profile() {
+  const user = { name: 'Ana Lima', avatar: '/ana.png', posts: 12 };
+  const isOnline = true;
+
+  return (
+    &lt;div className="profile"&gt;
+      &lt;img src={user.avatar} alt={'Photo of ' + user.name} /&gt;
+      &lt;h2&gt;{user.name.toUpperCase()}&lt;/h2&gt;
+      &lt;p&gt;{user.posts} posts, about {Math.round(user.posts / 4)} per week&lt;/p&gt;
+      &lt;p&gt;Status: {isOnline ? 'Online' : 'Away'}&lt;/p&gt;
+      &lt;p style={{ color: 'gray', fontSize: 14 }}&gt;Joined 2024&lt;/p&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Notice <code>style={{ ... }}</code>: the outer braces mean "JavaScript here", and the inner braces are an object literal. Style keys are camelCase (<code>fontSize</code>), and plain numbers mean pixels for size properties (unitless ones such as <code>lineHeight</code> or <code>opacity</code> keep the bare number).</p>
+<h3>Statements do not fit in braces</h3>
+<p>You cannot put <code>if</code>, <code>for</code> or variable declarations inside braces, because those are statements, not expressions. Do that logic above the <code>return</code>, or use expression forms like the ternary and <code>map</code>.</p>
+<div class="grid"><div>
+<h3>Wrong</h3>
+<pre><code>return (
+  &lt;p&gt;
+    {if (isOnline) { 'Online' }}
+  &lt;/p&gt;
+);</code></pre>
+</div><div>
+<h3>Right</h3>
+<pre><code>const label = isOnline ? 'Online' : 'Away';
+return &lt;p&gt;{label}&lt;/p&gt;;</code></pre>
+</div></div>
+<h3>What renders and what does not</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Value inside braces</th><th>What appears</th></tr></thead><tbody>
+<tr><td>String or number, e.g. <code>{'Hi'}</code>, <code>{42}</code></td><td>The text <code>Hi</code>, <code>42</code> (including <code>0</code>)</td></tr>
+<tr><td>JSX element or array of elements</td><td>Those elements</td></tr>
+<tr><td><code>true</code>, <code>false</code>, <code>null</code>, <code>undefined</code></td><td>Nothing</td></tr>
+<tr><td>A plain object, e.g. <code>{user}</code></td><td>Error: objects are not valid as a React child</td></tr>
+</tbody></table></div>
+<p>React also escapes text automatically, so a string containing <code>&lt;script&gt;</code> shows up as text instead of running. That is a built-in defence against cross-site scripting, covered in "Security in React apps".</p>
+</div></section>
+
+<section class="band" id="rules"><div class="wrap"><h2>The rules of JSX</h2>
+<h3>1. Return a single root element</h3>
+<p>A component returns one value, and JSX compiles to one function call, so two sibling elements need a parent. If you do not want an extra <code>div</code> in the DOM, use a <strong>fragment</strong>: <code>&lt;&gt;...&lt;/&gt;</code>.</p>
+<div class="grid"><div>
+<h3>Wrong</h3>
+<pre><code>function Header() {
+  return (
+    &lt;h1&gt;Shop&lt;/h1&gt;
+    &lt;p&gt;Best prices&lt;/p&gt;
+  );
+}
+// SyntaxError: adjacent JSX elements</code></pre>
+</div><div>
+<h3>Right</h3>
+<pre><code>function Header() {
+  return (
+    &lt;&gt;
+      &lt;h1&gt;Shop&lt;/h1&gt;
+      &lt;p&gt;Best prices&lt;/p&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+</div></div>
+<p>The short <code>&lt;&gt;</code> syntax cannot take attributes. When you need a <code>key</code> on a fragment inside a list, write the long form: <code>&lt;Fragment key={item.id}&gt;</code>, imported from <code>react</code>. (Since React 19.3 the long form can also take a <code>ref</code>.)</p>
+<h3>2. Close every tag</h3>
+<p>Self-closing HTML tags must end with a slash in JSX: <code>&lt;img /&gt;</code>, <code>&lt;br /&gt;</code>, <code>&lt;input /&gt;</code>. Any element with no children can self-close, including your own components: <code>&lt;Spinner /&gt;</code>.</p>
+<h3>3. Use camelCase attribute names</h3>
+<p>JSX attributes become JavaScript object keys, so reserved words and dashes are a problem. The two you will hit most are <code>className</code> (because <code>class</code> is a JavaScript keyword) and <code>htmlFor</code> on labels (because <code>for</code> is too). Event handlers are camelCase too.</p>
+<div class="tw"><table class="stack"><thead><tr><th>HTML</th><th>JSX</th></tr></thead><tbody>
+<tr><td><code>class="btn"</code></td><td><code>className="btn"</code></td></tr>
+<tr><td><code>for="email"</code></td><td><code>htmlFor="email"</code></td></tr>
+<tr><td><code>onclick="..."</code></td><td><code>onClick={handleClick}</code></td></tr>
+<tr><td><code>tabindex="0"</code></td><td><code>tabIndex={0}</code></td></tr>
+<tr><td><code>style="color: red"</code></td><td><code>style={{ color: 'red' }}</code></td></tr>
+<tr><td><code>aria-label</code>, <code>data-id</code></td><td>Unchanged: <code>aria-*</code> and <code>data-*</code> keep their dashes</td></tr>
+</tbody></table></div>
+<h3>4. Wrap multi-line JSX in parentheses</h3>
+<p>If you put JSX on the line after <code>return</code> without parentheses, JavaScript's automatic semicolon insertion makes the function return <code>undefined</code>. Wrapping in <code>( )</code> avoids that and reads better.</p>
+<pre><code>// Comments inside JSX also need braces
+return (
+  &lt;section&gt;
+    {/* This is a JSX comment */}
+    &lt;label htmlFor="email"&gt;Email&lt;/label&gt;
+    &lt;input id="email" type="email" className="field" /&gt;
+  &lt;/section&gt;
+);</code></pre>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Writing <code>class</code> instead of <code>className</code>.</strong> React warns in the console. Fix: use <code>className</code> and <code>htmlFor</code>.</li>
+<li><strong>Rendering an object directly</strong>, such as <code>{user}</code>. Fix: render a field like <code>{user.name}</code>, or <code>{JSON.stringify(user)}</code> for debugging.</li>
+<li><strong>Passing a string for style</strong>: <code>style="color: red"</code>. Fix: pass an object, <code>style={{ color: 'red' }}</code>.</li>
+<li><strong>Wrapping everything in extra <code>div</code>s</strong> just to satisfy the single-root rule, which can break CSS layouts like flex and grid. Fix: use a fragment.</li>
+<li><strong>Quoting a JavaScript value</strong>: <code>src="{url}"</code> passes the literal text. Fix: <code>src={url}</code> without quotes.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What is JSX, and does the browser understand it?</summary><p>JSX is a syntax extension that lets me write HTML-like markup in JavaScript. The browser cannot run it directly; a compiler such as Babel, SWC, esbuild or Oxc converts it into calls like <code>jsx('div', props)</code> or the older <code>React.createElement</code>. Those calls return plain objects called React elements, which describe the UI.</p></details>
+<details><summary>Why do we use className instead of class?</summary><p>JSX compiles to JavaScript, where <code>class</code> is a reserved keyword, and the DOM property is also called <code>className</code>. The same goes for <code>htmlFor</code> instead of <code>for</code>. Most other attributes just switch to camelCase.</p></details>
+<details><summary>Why must a component return a single root element, and what is a fragment?</summary><p>A component returns one value, and each JSX tag compiles to one function call, so two siblings need a parent. A fragment, written <code>&lt;&gt;&lt;/&gt;</code> or <code>&lt;Fragment&gt;</code>, groups children without adding a DOM node, which keeps the HTML clean and avoids breaking layouts. I use the long form when I need a <code>key</code>.</p></details>
+<details><summary>Is JSX required to use React?</summary><p>No. JSX is optional syntax sugar; you could call <code>createElement</code> by hand. In practice almost every team uses JSX because it is much easier to read, and tooling supports it everywhere.</p></details>
+<details><summary>How does JSX help prevent XSS?</summary><p>React escapes any string you put inside braces before inserting it, so user input containing HTML or script tags is shown as text, not executed. The main way to bypass that is <code>dangerouslySetInnerHTML</code>, which should only be used with sanitised content.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Convert this HTML into a working <code>ProductCard</code> component. Store the product data in a JavaScript object and use braces for every value. Show "Sale" in red if <code>onSale</code> is true and nothing otherwise.</p>
+<pre><code>&lt;div class="card"&gt;
+  &lt;img src="mug.jpg"&gt;
+  &lt;h3&gt;Coffee Mug&lt;/h3&gt;
+  &lt;p class="price"&gt;$12.00&lt;/p&gt;
+  &lt;label for="qty"&gt;Qty&lt;/label&gt;
+  &lt;input id="qty" type="number" value="1"&gt;
+&lt;/div&gt;</code></pre>
+<details><summary>Show a solution</summary>
+<pre><code>export default function ProductCard() {
+  const product = { name: 'Coffee Mug', image: 'mug.jpg', price: 12, onSale: true };
+
+  return (
+    &lt;div className="card"&gt;
+      &lt;img src={product.image} alt={product.name} /&gt;
+      &lt;h3&gt;{product.name}&lt;/h3&gt;
+      &lt;p className="price"&gt;${product.price.toFixed(2)}&lt;/p&gt;
+      {product.onSale ? &lt;span style={{ color: 'red' }}&gt;Sale&lt;/span&gt; : null}
+      &lt;label htmlFor="qty"&gt;Qty&lt;/label&gt;
+      &lt;input id="qty" type="number" defaultValue={1} /&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Note <code>defaultValue</code>: a plain <code>value</code> without an <code>onChange</code> handler makes the input read-only. "Forms and controlled inputs" explains why.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>JSX compiles to function calls that return plain objects called React elements.</li>
+<li>Curly braces hold JavaScript expressions, not statements.</li>
+<li>One root element per return; use fragments to avoid extra divs.</li>
+<li>Close every tag, use <code>className</code>, <code>htmlFor</code> and camelCase attributes.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="jsx"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/project-setup/">← Setting up a React project</a><a class="next" href="/react/components/">Components →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

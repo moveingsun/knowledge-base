@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What&#x27;s new in React 19 · React interview prep</title>
+<meta name="description" content="Actions, useActionState, useOptimistic, use, form actions, ref as a prop and the other changes interviewers ask about.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/react-19/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="performance,reconciliation,concurrent-rendering,react-19,server-components,ssr-and-nextjs,state-management,error-handling,component-patterns,code-splitting,accessibility,security">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Advanced · lesson 4 of 12 · about 10 min</p>
+<h1>What&#x27;s new in React 19</h1>
+<p class="lede">Actions, useActionState, useOptimistic, use, form actions, ref as a prop and the other changes interviewers ask about.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#actions">Actions: async updates with built-in pending state</a><a href="#form-hooks">The form hooks</a><a href="#use-and-refs">use, ref as a prop, and Context as a provider</a><a href="#other">Other changes worth knowing</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Explain what an Action is and why React 19 introduced it.</li>
+<li>Build a form with <code>action</code>, <code>useActionState</code>, <code>useFormStatus</code> and <code>useOptimistic</code>.</li>
+<li>Use <code>use</code> to read promises and context, and pass <code>ref</code> as a normal prop.</li>
+<li>List the other React 19, 19.2 and 19.3 changes interviewers ask about.</li>
+</ul>
+</div></section>
+
+<section class="band" id="actions"><div class="wrap"><h2>Actions: async updates with built-in pending state</h2>
+<p>Before React 19, every form that saved data needed the same boilerplate: an <code>isPending</code> state, an <code>error</code> state, a try/catch, and manual resets. React 19 bakes this pattern in.</p>
+<p>An <strong>Action</strong> is a function that runs inside a transition, usually async. As you saw in "Transitions and Suspense", React tracks the pending state for the whole async function. On top of that, React 19 lets you pass an Action straight to a form.</p>
+<div class="grid"><div>
+<h3>Before</h3>
+<pre><code>function NameForm() {
+  const [name, setName] = useState('');
+  const [error, setError] = useState(null);
+  const [pending, setPending] = useState(false);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setPending(true);
+    const err = await updateName(name);
+    setPending(false);
+    if (err) setError(err);
+  }
+  // ...form with onSubmit={handleSubmit}
+}</code></pre>
+</div><div>
+<h3>After</h3>
+<pre><code>import { useActionState } from 'react';
+
+function NameForm() {
+  const [error, submitAction, isPending] =
+    useActionState(async (prev, formData) =&gt; {
+      const err = await updateName(formData.get('name'));
+      return err ?? null;
+    }, null);
+
+  return (
+    &lt;form action={submitAction}&gt;
+      &lt;input name="name" /&gt;
+      &lt;button disabled={isPending}&gt;Save&lt;/button&gt;
+      {error &amp;&amp; &lt;p&gt;{error}&lt;/p&gt;}
+    &lt;/form&gt;
+  );
+}</code></pre>
+</div></div>
+<p>No <code>preventDefault</code>, no pending state, no controlled input. The form reads its values as <code>FormData</code>.</p>
+</div></section>
+
+<section class="band" id="form-hooks"><div class="wrap"><h2>The form hooks</h2>
+<h3>&lt;form action={fn}&gt;</h3>
+<p>In React 19, a form's <code>action</code> (and a button's <code>formAction</code>) can be a function. React calls it with the form's <code>FormData</code> inside a transition. When the action finishes without throwing, React resets uncontrolled fields automatically.</p>
+<h3>useActionState</h3>
+<p><code>useActionState(reducerAction, initialState)</code> returns <code>[state, dispatchAction, isPending]</code>. Your function receives the <strong>previous state</strong> and the payload (the form data, when used as a form action), and whatever it returns becomes the new state. That makes it a good fit for validation messages and results. If you call <code>dispatchAction</code> yourself instead of passing it to a form, wrap the call in <code>startTransition</code>.</p>
+<h3>useFormStatus</h3>
+<p><code>useFormStatus</code> comes from <code>react-dom</code>. It lets a component inside a form read the form's status, as if the form were a context provider. It's ideal for a reusable submit button.</p>
+<pre><code>import { useFormStatus } from 'react-dom';
+
+function SubmitButton({ children }) {
+  const { pending } = useFormStatus();
+  return &lt;button type="submit" disabled={pending}&gt;{pending ? 'Saving...' : children}&lt;/button&gt;;
+}
+// Must be rendered INSIDE the &lt;form&gt;, not in the component that renders the form.</code></pre>
+<h3>useOptimistic</h3>
+<p>An <strong>optimistic update</strong> shows the expected result immediately, before the server confirms it. <code>useOptimistic(value, reducer)</code> gives you a temporary version of the state while an Action is running. When the Action ends, React drops the optimistic value and shows the real state.</p>
+<pre><code>import { useOptimistic } from 'react';
+
+function Messages({ messages, sendMessage }) {
+  const [optimistic, addOptimistic] = useOptimistic(
+    messages,
+    (current, text) =&gt; [...current, { id: 'temp', text, sending: true }]
+  );
+
+  async function formAction(formData) {
+    const text = formData.get('text');
+    addOptimistic(text);           // shows instantly
+    await sendMessage(text);       // parent updates `messages` when done
+  }
+
+  return (
+    &lt;&gt;
+      {optimistic.map(m =&gt; (
+        &lt;p key={m.id}&gt;{m.text}{m.sending &amp;&amp; ' (sending)'}&lt;/p&gt;
+      ))}
+      &lt;form action={formAction}&gt;&lt;input name="text" /&gt;&lt;button&gt;Send&lt;/button&gt;&lt;/form&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>If <code>sendMessage</code> throws, the Action still ends and the optimistic message disappears, because the real <code>messages</code> never changed. An uncaught error also goes to the nearest error boundary, so in real code wrap the <code>await</code> in try/catch and show an error message. Call <code>addOptimistic</code> inside an Action or transition; form actions already are one.</p>
+</div></section>
+
+<section class="band" id="use-and-refs"><div class="wrap"><h2>use, ref as a prop, and Context as a provider</h2>
+<h3>use</h3>
+<p><code>use(resource)</code> reads the value of a promise or a context. With a promise, the component suspends until it resolves and the nearest <code>Suspense</code> shows its fallback; if it rejects, the nearest error boundary catches it. Unlike hooks, <code>use</code> can be called inside <code>if</code> statements and loops.</p>
+<pre><code>import { use } from 'react';
+import { ThemeContext } from './theme.js';
+
+function Note({ notePromise, showTheme }) {
+  const note = use(notePromise);            // suspends until ready
+  if (showTheme) {
+    const theme = use(ThemeContext);        // allowed inside a condition
+    return &lt;p className={theme}&gt;{note.text}&lt;/p&gt;;
+  }
+  return &lt;p&gt;{note.text}&lt;/p&gt;;
+}</code></pre>
+<p>The promise must come from outside the render, for example from a parent, a Server Component or a caching library. Creating it inside the component makes a new promise every render, so the component keeps suspending and React warns about an uncached promise.</p>
+<h3>ref as a prop</h3>
+<p>Function components can now receive <code>ref</code> like any other prop. <code>forwardRef</code> is no longer needed and is expected to be deprecated.</p>
+<div class="grid"><div>
+<h3>Before (forwardRef)</h3>
+<pre><code>const MyInput = forwardRef(
+  function MyInput(props, ref) {
+    return &lt;input ref={ref} {...props} /&gt;;
+  }
+);</code></pre>
+</div><div>
+<h3>React 19</h3>
+<pre><code>function MyInput({ ref, ...props }) {
+  return &lt;input ref={ref} {...props} /&gt;;
+}</code></pre>
+</div></div>
+<p>Ref callbacks can also return a <strong>cleanup function</strong> now, which React calls when the element is removed, similar to an effect cleanup.</p>
+<h3>&lt;Context&gt; as a provider</h3>
+<p>You can render <code>&lt;ThemeContext value="dark"&gt;</code> directly instead of <code>&lt;ThemeContext.Provider&gt;</code>. The old form still works for now.</p>
+</div></section>
+
+<section class="band" id="other"><div class="wrap"><h2>Other changes worth knowing</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Change</th><th>What it means</th></tr></thead><tbody>
+<tr><td>Document metadata</td><td>Render <code>&lt;title&gt;</code>, <code>&lt;meta&gt;</code> and <code>&lt;link&gt;</code> anywhere in a component; React moves them into <code>&lt;head&gt;</code>.</td></tr>
+<tr><td>Stylesheets and scripts</td><td><code>&lt;link rel="stylesheet" precedence="default"&gt;</code> is de-duplicated and loaded before the content that needs it. Async scripts are de-duplicated too.</td></tr>
+<tr><td>Resource preloading</td><td><code>preload</code>, <code>preinit</code>, <code>prefetchDNS</code> and <code>preconnect</code> from <code>react-dom</code> hint the browser early.</td></tr>
+<tr><td>Better hydration errors</td><td>One error with a diff of what didn't match, instead of many vague warnings (see "SSR, hydration and Next.js").</td></tr>
+<tr><td>Server Components and Server Functions</td><td>Stable for frameworks. Covered in "Server Components and Server Functions".</td></tr>
+<tr><td>Removed APIs</td><td><code>ReactDOM.render</code> and <code>hydrate</code> (use <code>createRoot</code>/<code>hydrateRoot</code>), <code>propTypes</code> and function-component <code>defaultProps</code> (use TypeScript and default parameters), string refs, legacy context.</td></tr>
+</tbody></table></div>
+<h3>React 19.2 (October 2025)</h3>
+<ul>
+<li><strong><code>&lt;Activity mode="visible" | "hidden"&gt;</code></strong>: hides part of the UI without unmounting it, so its state is kept. Hidden content's effects are cleaned up and its updates are deprioritized. Useful for tabs and pre-rendering a screen the user will likely visit.</li>
+<li><strong><code>useEffectEvent</code></strong>: wraps logic that an effect calls but should not re-run the effect, such as reading the latest theme inside a connection effect. "useEffect" and "When you don't need an effect" show where this fits.</li>
+<li>Partial pre-rendering APIs and Performance Tracks in Chrome DevTools.</li>
+</ul>
+<h3>React 19.3 (September 2026)</h3>
+<ul>
+<li><strong><code>&lt;ViewTransition&gt;</code></strong> (stable): animates elements entering, leaving or changing when the update is a transition, using the browser's View Transition API.</li>
+<li><strong>Fragment refs</strong> (stable): pass a <code>ref</code> to <code>&lt;Fragment&gt;</code> to focus, observe or listen to its children as a group.</li>
+</ul>
+<div class="key"><b>Interview tip</b>You don't need every detail. Be ready to explain Actions plus the form hooks, <code>use</code>, ref as a prop, and Server Components, and to name the React Compiler (covered in "Performance: memo, useMemo, useCallback and the React Compiler") as the other big shift of this era.</div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Calling useFormStatus in the component that renders the form.</strong> It only sees a parent form. Put it in a child component rendered inside the <code>&lt;form&gt;</code>.</li>
+<li><strong>Forgetting the first argument of a useActionState function.</strong> The signature is <code>(previousState, formData)</code>, not <code>(formData)</code>.</li>
+<li><strong>Calling addOptimistic outside an Action.</strong> React warns and the optimistic value only flashes briefly before reverting. Call it from a form action or inside <code>startTransition</code>.</li>
+<li><strong>Creating the promise you pass to use inside the same component.</strong> Every render makes a new promise, so it never settles down. Create it in a parent, a Server Component or a cache.</li>
+<li><strong>Still writing forwardRef in new code.</strong> It works, but in React 19 you can just accept <code>ref</code> as a prop.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What are Actions in React 19?</summary><p>Actions are functions, often async, that run inside a transition. React tracks their pending state, handles errors through error boundaries, supports optimistic updates, and lets you pass them directly to a form's action prop. They remove most of the manual isPending and error boilerplate around saving data.</p></details>
+<details><summary>What does useActionState return and when would you use it?</summary><p>It returns the current state, a wrapped action to pass to a form or call yourself, and an isPending flag. The action receives the previous state and the form data, and its return value becomes the new state. I use it for forms where the result of a submit, like a validation error or success message, needs to be shown.</p></details>
+<details><summary>How does useOptimistic work?</summary><p>It takes the real state and an update function and returns an optimistic copy plus a function to apply an optimistic change. While an Action is running, the UI shows the optimistic copy; when it finishes, React switches back to the real state. If the request failed and the real state didn't change, the optimistic item just disappears, so you should also catch the error and show a message.</p></details>
+<details><summary>How is use different from other hooks?</summary><p>use can read a promise or a context, and unlike hooks it can be called conditionally or in loops. With a promise it integrates with Suspense and error boundaries. It still has to be called during render in a component or hook, not in an event handler, and the promise should be cached rather than created during render.</p></details>
+<details><summary>Do you still need forwardRef?</summary><p>Not in React 19. Function components receive ref as a regular prop, so you can destructure it and pass it to a DOM element. forwardRef still works for compatibility but is planned for deprecation, so I only keep it in libraries that support React 18.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>In a React 19 Vite app, build a "Subscribe" form with an email field. Use a fake async function that waits one second and returns an error if the email has no "@". Show "Subscribing..." on the button while pending (via <code>useFormStatus</code>) and show either the error or "Thanks" below the form (via <code>useActionState</code>).</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
+
+const wait = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+
+async function subscribe(prevState, formData) {
+  await wait(1000);
+  const email = formData.get('email');
+  if (!email.includes('@')) return { error: 'Enter a valid email.' };
+  return { message: `Thanks, ${email}` };
+}
+
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return &lt;button disabled={pending}&gt;{pending ? 'Subscribing...' : 'Subscribe'}&lt;/button&gt;;
+}
+
+export default function App() {
+  const [state, formAction] = useActionState(subscribe, {});
+  return (
+    &lt;form action={formAction}&gt;
+      &lt;input name="email" placeholder="you@example.com" /&gt;
+      &lt;SubmitButton /&gt;
+      {state.error &amp;&amp; &lt;p role="alert"&gt;{state.error}&lt;/p&gt;}
+      {state.message &amp;&amp; &lt;p&gt;{state.message}&lt;/p&gt;}
+    &lt;/form&gt;
+  );
+}</code></pre>
+<p>Note that React resets the uncontrolled field once the action finishes, even when it returns an error. To keep the typed value, return it in the state and use it as the input's <code>defaultValue</code>.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Actions are async functions in transitions; forms accept them directly via <code>action</code>.</li>
+<li>useActionState handles results, useFormStatus handles pending UI, useOptimistic shows instant feedback.</li>
+<li><code>use</code> reads promises and context and can be called conditionally.</li>
+<li>ref is a normal prop now, and <code>&lt;Context&gt;</code> works as its own provider.</li>
+<li>19.2 added Activity and useEffectEvent; 19.3 made ViewTransition and Fragment refs stable.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="react-19"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/concurrent-rendering/">← Transitions and Suspense</a><a class="next" href="/react/server-components/">Server Components and Server Functions →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Knowledge base · Kurt Wang</title>
-<meta name="description" content="Kurt Wang's knowledge base: study guides, cheat sheets and explainers on data and AI engineering, starting with certification prep for Snowflake, Databricks and Azure.">
+<meta name="description" content="Kurt Wang's knowledge base: study guides, cheat sheets and explainers: certification prep for Snowflake, Databricks and Azure, and a React interview-prep track.">
 <link rel="canonical" href="https://knowledge.kurt-wang.com/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,6 +47,22 @@ section.sec:nth-of-type(even){background:var(--pan)}
 [hidden]{display:none!important}
 footer{font-size:13px;color:var(--mut)}
 footer a{color:inherit}
+.scroll a[aria-selected=true]{background:var(--bg);color:var(--ink)}
+section.sec{background:var(--bg)!important}
+section.sec .card{background:var(--pan)!important}
+.rxtop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin:18px 0 4px}
+.rxtop>div{flex:1 1 280px}
+.rxc{font-weight:500;margin:0}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:520px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:#087ea4;transition:width .3s}
+.rxgo{background:#087ea4;color:#fff;text-decoration:none;font-weight:500;padding:12px 18px;border-radius:6px;min-height:44px}
+.rxgo:focus-visible{outline:3px solid light-dark(#0a6a8a,#58c4dc);outline-offset:2px}
+.rxnote{font-size:13px;color:var(--mut)}
+.linkbtn{background:none;border:0;padding:4px;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
+.lvb{color:var(--mut);font-size:14px;margin:0 0 4px}
+.card .ck{display:none;color:light-dark(#0a6a8a,#58c4dc);font-weight:700}
+.card.done .ck{display:inline}
+.card.done{border-color:color-mix(in srgb,#087ea4 55%,var(--line))}
 @media(max-width:600px){.find{flex-basis:140px}}
 </style>
 </head>
@@ -54,12 +70,13 @@ footer a{color:inherit}
 
 <header class="band"><div class="wrap">
 <h1>Knowledge base</h1>
-<p class="lede">Study guides, cheat sheets and explainers I write while learning data and AI engineering tools. Checked against official docs, with the date on each page.</p>
+<p class="lede">Study guides, cheat sheets and explainers I write while learning: data and AI certifications, and React. Checked against official docs, with the date on each page.</p>
 </div></header>
 
 <nav class="bar" aria-label="Sections"><div class="wrap">
-<div class="scroll">
-<a href="#certifications">Certifications</a>
+<div class="scroll" role="tablist" aria-label="Topics">
+<a href="#certifications" role="tab" id="tab-certifications" aria-controls="certifications">Certifications</a>
+<a href="#react" role="tab" id="tab-react" aria-controls="react">React</a>
 </div>
 <input class="find" id="find" type="search" placeholder="Filter pages" aria-label="Filter pages">
 </div></nav>
@@ -67,7 +84,7 @@ footer a{color:inherit}
 <main>
 
 <!-- One <section class="band sec"> per area. Add a card per page; counts fill in automatically. -->
-<section class="band sec" id="certifications"><div class="wrap">
+<section class="band sec" id="certifications" data-tab="certifications" role="tabpanel" aria-labelledby="tab-certifications"><div class="wrap">
 <div class="dh"><h2>Certifications</h2><span class="n" data-count></span><span class="s">Exam prep: domain weights, the numbers worth memorising, look-alike features and common traps. Each guide has a quiz mode.</span></div>
 
 <h3>Snowflake · SnowPro Core</h3>
@@ -134,16 +151,84 @@ footer a{color:inherit}
 <p class="none">No pages match that filter.</p>
 </div></section>
 
+<!-- REACT:START -->
+<section class="band sec" id="react" data-tab="react"><div class="wrap">
+<div class="dh"><h2>React</h2><span class="n" data-count></span><span class="s">An interview-prep track from basics to advanced, in short lessons of about 6 to 12 minutes. Each lesson ends with interview questions, a small exercise and a button to mark it complete.</span></div>
+<div class="rxtop"><div><p id="rx-count" class="rxc"></p><div class="pbar" id="rx-bar" role="progressbar" aria-label="Overall React progress" aria-valuemin="0"><i></i></div></div>
+<a class="rxgo" id="rx-next" href="#" hidden></a></div>
+<p class="rxnote">Progress is saved in this browser, so it won't follow you to another device. <button type="button" id="rx-reset" class="linkbtn">Reset progress</button></p>
+<div data-level="basics"><h3>Basics · 13 lessons · <span class="lvc"></span></h3><p class="lvb">Start here. JSX, components, props, state, events, lists and forms.</p><div class="pbar" aria-hidden="true"><i></i></div><div class="cards">
+<a class="card" style="--c:#087ea4" href="/react/what-is-react/" data-slug="what-is-react" data-tags="react basics what is react"><span class="t">Lesson 1 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>What React is and why teams use it</b><span class="d">Components, declarative UI, the virtual DOM idea, and where React sits next to plain JavaScript and frameworks like Next.js.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/javascript-for-react/" data-slug="javascript-for-react" data-tags="react basics javascript for react"><span class="t">Lesson 2 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>The JavaScript you need for React</b><span class="d">Arrow functions, destructuring, spread, map and filter, modules, truthy values and async/await: the syntax React code leans on.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/project-setup/" data-slug="project-setup" data-tags="react basics project setup"><span class="t">Lesson 3 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Setting up a React project</b><span class="d">Node and npm, creating an app with Vite, what each file does, and why Create React App is gone.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/jsx/" data-slug="jsx" data-tags="react basics jsx"><span class="t">Lesson 4 · 7 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>JSX</b><span class="d">Writing markup in JavaScript: curly braces, one root element, className, fragments, and what JSX turns into.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/components/" data-slug="components" data-tags="react basics components"><span class="t">Lesson 5 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Components</b><span class="d">Function components, naming rules, splitting a page into components, and importing and exporting them.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/props/" data-slug="props" data-tags="react basics props"><span class="t">Lesson 6 · 7 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Props</b><span class="d">Passing data into components, destructuring, default values, children, and why props are read-only.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/conditional-rendering/" data-slug="conditional-rendering" data-tags="react basics conditional rendering"><span class="t">Lesson 7 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Conditional rendering</b><span class="d">Showing or hiding UI with if, the ternary operator and &amp;&amp;, and the 0 rendering trap.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/lists-and-keys/" data-slug="lists-and-keys" data-tags="react basics lists and keys"><span class="t">Lesson 8 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Lists and keys</b><span class="d">Rendering arrays with map, why React needs keys, and why the index is usually a bad key.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/events/" data-slug="events" data-tags="react basics events"><span class="t">Lesson 9 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Handling events</b><span class="d">onClick and friends, passing handlers as props, the event object, and the call-vs-pass mistake.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/state/" data-slug="state" data-tags="react basics state"><span class="t">Lesson 10 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>State with useState</b><span class="d">Why normal variables don&#x27;t update the screen, how useState works, and when a component re-renders.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/forms/" data-slug="forms" data-tags="react basics forms"><span class="t">Lesson 11 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Forms and controlled inputs</b><span class="d">Controlled inputs, handling submit, several fields in one state object, and basic validation.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/lifting-state/" data-slug="lifting-state" data-tags="react basics lifting state"><span class="t">Lesson 12 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Sharing state between components</b><span class="d">Lifting state up, one-way data flow, and passing callbacks down.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/thinking-in-react/" data-slug="thinking-in-react" data-tags="react basics thinking in react"><span class="t">Lesson 13 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Thinking in React</b><span class="d">Going from a mockup to components: splitting the UI, finding the minimal state and deciding where it lives.</span></a>
+</div></div>
+<div data-level="intermediate"><h3>Intermediate · 13 lessons · <span class="lvc"></span></h3><p class="lvb">How rendering really works, effects, refs, context, reducers, custom hooks, data fetching, routing, TypeScript and testing.</p><div class="pbar" aria-hidden="true"><i></i></div><div class="cards">
+<a class="card" style="--c:#087ea4" href="/react/rendering/" data-slug="rendering" data-tags="react intermediate rendering"><span class="t">Lesson 14 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>How rendering works</b><span class="d">Trigger, render and commit; what causes a re-render; and why rendering is not the same as updating the DOM.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/state-in-depth/" data-slug="state-in-depth" data-tags="react intermediate state in depth"><span class="t">Lesson 15 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>State in depth</b><span class="d">State as a snapshot, batching, updater functions, and updating objects and arrays without mutating them.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/effects/" data-slug="effects" data-tags="react intermediate effects"><span class="t">Lesson 16 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>useEffect</b><span class="d">Synchronising with things outside React: the dependency array, cleanup, and Strict Mode running effects twice.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/effect-pitfalls/" data-slug="effect-pitfalls" data-tags="react intermediate effect pitfalls"><span class="t">Lesson 17 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>When you don&#x27;t need an effect</b><span class="d">Derived values, event handlers instead of effects, stale closures and infinite loops.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/refs/" data-slug="refs" data-tags="react intermediate refs"><span class="t">Lesson 18 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>useRef and the DOM</b><span class="d">Refs for values that don&#x27;t trigger renders, focusing inputs, measuring elements, and ref as a prop in React 19.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/context/" data-slug="context" data-tags="react intermediate context"><span class="t">Lesson 19 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Context</b><span class="d">Avoiding prop drilling with createContext and useContext, providers, and when context is the wrong tool.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/reducers/" data-slug="reducers" data-tags="react intermediate reducers"><span class="t">Lesson 20 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>useReducer</b><span class="d">Moving complex state logic into a reducer, actions, and choosing between useState and useReducer.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/custom-hooks/" data-slug="custom-hooks" data-tags="react intermediate custom hooks"><span class="t">Lesson 21 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Custom hooks and the rules of hooks</b><span class="d">Extracting reusable logic into your own hooks, and why hooks must be called at the top level.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/data-fetching/" data-slug="data-fetching" data-tags="react intermediate data fetching"><span class="t">Lesson 22 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Fetching data</b><span class="d">Loading and error states, race conditions, aborting requests, and why teams use TanStack Query.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/routing/" data-slug="routing" data-tags="react intermediate routing"><span class="t">Lesson 23 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Routing</b><span class="d">Client-side routing with React Router: routes, links, URL parameters, nested layouts and navigation.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/styling/" data-slug="styling" data-tags="react intermediate styling"><span class="t">Lesson 24 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Styling React apps</b><span class="d">Plain CSS, CSS Modules, Tailwind and CSS-in-JS: how each works and the trade-offs interviewers ask about.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/typescript/" data-slug="typescript" data-tags="react intermediate typescript"><span class="t">Lesson 25 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>React with TypeScript</b><span class="d">Typing props, state, events, refs and children, and the common TypeScript errors in React code.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/testing/" data-slug="testing" data-tags="react intermediate testing"><span class="t">Lesson 26 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Testing React components</b><span class="d">Vitest and React Testing Library: rendering, querying by role, user events and testing async code.</span></a>
+</div></div>
+<div data-level="advanced"><h3>Advanced · 12 lessons · <span class="lvc"></span></h3><p class="lvb">Performance, reconciliation, transitions and Suspense, React 19, Server Components, SSR and Next.js, state management and patterns.</p><div class="pbar" aria-hidden="true"><i></i></div><div class="cards">
+<a class="card" style="--c:#087ea4" href="/react/performance/" data-slug="performance" data-tags="react advanced performance"><span class="t">Lesson 27 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Performance: memo, useMemo, useCallback and the React Compiler</b><span class="d">When re-renders actually cost something, how memoization works, and what the React Compiler now does for you.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/reconciliation/" data-slug="reconciliation" data-tags="react advanced reconciliation"><span class="t">Lesson 28 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Reconciliation and Fiber</b><span class="d">How React compares trees, why keys and component position preserve or reset state, and what Fiber is.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/concurrent-rendering/" data-slug="concurrent-rendering" data-tags="react advanced concurrent rendering"><span class="t">Lesson 29 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Transitions and Suspense</b><span class="d">useTransition, useDeferredValue and Suspense: keeping the UI responsive while slow work happens.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/react-19/" data-slug="react-19" data-tags="react advanced react 19"><span class="t">Lesson 30 · 10 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>What&#x27;s new in React 19</b><span class="d">Actions, useActionState, useOptimistic, use, form actions, ref as a prop and the other changes interviewers ask about.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/server-components/" data-slug="server-components" data-tags="react advanced server components"><span class="t">Lesson 31 · 10 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Server Components and Server Functions</b><span class="d">What runs on the server vs the client, &#x27;use client&#x27; and &#x27;use server&#x27;, and why it matters.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/ssr-and-nextjs/" data-slug="ssr-and-nextjs" data-tags="react advanced ssr and nextjs"><span class="t">Lesson 32 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>SSR, hydration and Next.js</b><span class="d">Client vs server rendering, hydration and its errors, streaming, and how the Next.js App Router fits in.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/state-management/" data-slug="state-management" data-tags="react advanced state management"><span class="t">Lesson 33 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>State management at scale</b><span class="d">Server state vs client state, and when to reach for TanStack Query, Zustand or Redux Toolkit.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/error-handling/" data-slug="error-handling" data-tags="react advanced error handling"><span class="t">Lesson 34 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Error boundaries and error handling</b><span class="d">Catching render errors with error boundaries, what they don&#x27;t catch, and handling async errors.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/component-patterns/" data-slug="component-patterns" data-tags="react advanced component patterns"><span class="t">Lesson 35 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Component patterns</b><span class="d">Composition, children, compound components, render props, higher-order components and portals.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/code-splitting/" data-slug="code-splitting" data-tags="react advanced code splitting"><span class="t">Lesson 36 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Code splitting and profiling</b><span class="d">lazy and Suspense for smaller bundles, and finding slow components with React DevTools Profiler.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/accessibility/" data-slug="accessibility" data-tags="react advanced accessibility"><span class="t">Lesson 37 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Accessibility in React</b><span class="d">Semantic HTML, labels, keyboard support, focus management and ARIA in React components.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/security/" data-slug="security" data-tags="react advanced security"><span class="t">Lesson 38 · 8 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Security in React apps</b><span class="d">How React escapes output, dangerouslySetInnerHTML, unsafe URLs, storing tokens, and what React can&#x27;t protect you from.</span></a>
+</div></div>
+<div data-level="interview"><h3>Interview prep · 5 lessons · <span class="lvc"></span></h3><p class="lvb">How interviews run, rapid-fire answers, live-coding drills and spot-the-bug exercises.</p><div class="pbar" aria-hidden="true"><i></i></div><div class="cards">
+<a class="card" style="--c:#087ea4" href="/react/interview-playbook/" data-slug="interview-playbook" data-tags="react interview prep interview playbook"><span class="t">Lesson 39 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>How React interviews work</b><span class="d">Typical rounds, how to think out loud, and how to talk honestly about building with AI tools.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/rapid-fire-core/" data-slug="rapid-fire-core" data-tags="react interview prep rapid fire core"><span class="t">Lesson 40 · 11 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Rapid-fire questions: core</b><span class="d">Short, sayable answers to the basic and intermediate questions interviewers ask most.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/rapid-fire-advanced/" data-slug="rapid-fire-advanced" data-tags="react interview prep rapid fire advanced"><span class="t">Lesson 41 · 11 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Rapid-fire questions: advanced</b><span class="d">Short answers on rendering, performance, React 19, Server Components and architecture.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/live-coding/" data-slug="live-coding" data-tags="react interview prep live coding"><span class="t">Lesson 42 · 9 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Live coding drills</b><span class="d">Counter, todo list, fetch-and-display, debounced search and a modal: build each without AI, with solutions.</span></a>
+<a class="card" style="--c:#087ea4" href="/react/spot-the-bug/" data-slug="spot-the-bug" data-tags="react interview prep spot the bug"><span class="t">Lesson 43 · 10 min<span class="ck" aria-label="completed"> ✓ Done</span></span><b>Spot the bug</b><span class="d">Short broken components to debug: stale state, missing keys, effect loops, mutation and more.</span></a>
+</div></div>
+<p class="none">No lessons match that filter.</p>
+</div></section>
+<!-- REACT:END -->
+
 </main>
 
 <footer class="band"><div class="wrap">
-<p>Written by Kurt Wang. Source on <a href="https://github.com/moveingsun/knowledge-base">GitHub</a>. Not affiliated with Snowflake, Databricks or Microsoft; exam details change, so check the official page before you book.</p>
+<p>Written by Kurt Wang. Source on <a href="https://github.com/moveingsun/knowledge-base">GitHub</a>. Not affiliated with Snowflake, Databricks, Microsoft or Meta (React); exam details change, so check the official page before you book.</p>
 </div></footer>
 
 <script>
 (function(){
   var secs=[].slice.call(document.querySelectorAll('section.sec'));
-  secs.forEach(function(s){var n=s.querySelectorAll('.card').length,c=s.querySelector('[data-count]');if(c)c.textContent=n+(n===1?' page':' pages')});
+  secs.forEach(function(s){var n=s.querySelectorAll('.card').length,c=s.querySelector('[data-count]'),w=s.id==='react'?' lesson':' page';if(c)c.textContent=n+(n===1?w:w+'s')});
+  var tabs=[].slice.call(document.querySelectorAll('[role=tab]'));
+  function show(){var id=(location.hash||'').slice(1);if(!document.querySelector('section.sec[data-tab="'+id+'"]'))id='certifications';
+    secs.forEach(function(s){s.hidden=s.dataset.tab!==id});
+    tabs.forEach(function(t){var on=t.getAttribute('aria-controls')===id;t.setAttribute('aria-selected',on?'true':'false');t.tabIndex=on?0:-1});}
+  tabs.forEach(function(t){t.addEventListener('click',function(e){e.preventDefault();history.replaceState(null,'','#'+t.getAttribute('aria-controls'));show();window.scrollTo(0,0)});
+    t.addEventListener('keydown',function(e){var i=tabs.indexOf(t);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];n.focus();n.click()}})});
+  window.addEventListener('hashchange',show);show();
   var find=document.getElementById('find');
   find.addEventListener('input',function(){
     var q=find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -165,5 +250,6 @@ footer a{color:inherit}
   });
 })();
 </script>
+<script src="/react/progress.js"></script>
 </body>
 </html>

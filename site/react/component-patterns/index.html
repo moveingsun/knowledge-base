@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Component patterns · React interview prep</title>
+<meta name="description" content="Composition, children, compound components, render props, higher-order components and portals.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/component-patterns/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="performance,reconciliation,concurrent-rendering,react-19,server-components,ssr-and-nextjs,state-management,error-handling,component-patterns,code-splitting,accessibility,security">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Advanced · lesson 9 of 12 · about 8 min</p>
+<h1>Component patterns</h1>
+<p class="lede">Composition, children, compound components, render props, higher-order components and portals.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#composition">Composition and children</a><a href="#compound">Compound components</a><a href="#render-props-hoc">Render props and higher-order components</a><a href="#portals">Portals</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Use composition and <code>children</code> to build flexible components instead of piling on props.</li>
+<li>Build a simple compound component that shares state through context.</li>
+<li>Recognise render props and higher-order components, and explain why hooks replaced most of them.</li>
+<li>Render a modal into a different part of the DOM with a portal.</li>
+</ul>
+</div></section>
+
+<section class="band" id="composition"><div class="wrap"><h2>Composition and children</h2>
+<p><strong>Composition</strong> means building components by putting other components inside them, rather than making one component handle every case through props. The <code>children</code> prop is the main tool: whatever you put between a component's opening and closing tags arrives as <code>children</code>.</p>
+<div class="grid"><div>
+<h3>Prop explosion</h3>
+<pre><code>&lt;Card
+  title="Order #42"
+  showIcon
+  iconName="box"
+  footerText="Shipped"
+  footerButtonLabel="Track"
+  onFooterClick={track}
+/&gt;</code></pre>
+</div><div>
+<h3>Composition</h3>
+<pre><code>&lt;Card&gt;
+  &lt;Card.Title&gt;
+    &lt;BoxIcon /&gt; Order #42
+  &lt;/Card.Title&gt;
+  &lt;p&gt;Shipped&lt;/p&gt;
+  &lt;button onClick={track}&gt;Track&lt;/button&gt;
+&lt;/Card&gt;</code></pre>
+</div></div>
+<p>On the left, every new need means another prop. On the right, the caller decides what goes inside. The simplest version of a wrapper looks like this:</p>
+<pre><code>function Card({ children }) {
+  return &lt;div className="card"&gt;{children}&lt;/div&gt;;
+}
+
+function Layout({ sidebar, children }) {
+  return (
+    &lt;div className="layout"&gt;
+      &lt;aside&gt;{sidebar}&lt;/aside&gt;
+      &lt;main&gt;{children}&lt;/main&gt;
+    &lt;/div&gt;
+  );
+}
+
+// &lt;Layout sidebar={&lt;Nav /&gt;}&gt;&lt;Dashboard /&gt;&lt;/Layout&gt;</code></pre>
+<p>Notice <code>sidebar</code> is just a prop that holds JSX. You can have several of these "slots". Composition also fixes a lot of prop drilling: instead of passing <code>user</code> through five layers, the top component can create <code>&lt;Avatar user={user} /&gt;</code> and pass the finished element down as <code>children</code>.</p>
+<div class="key"><b>Interview tip</b>React's docs have long recommended composition over inheritance. You almost never extend one component class from another in React.</div>
+</div></section>
+
+<section class="band" id="compound"><div class="wrap"><h2>Compound components</h2>
+<p>A <strong>compound component</strong> is a group of components that work together and share hidden state, like the HTML <code>&lt;select&gt;</code> and <code>&lt;option&gt;</code>. The parent owns the state and shares it through context; the children read it. Component libraries like Radix and Headless UI use this pattern heavily.</p>
+<pre><code>import { createContext, useContext, useState } from 'react';
+
+const TabsContext = createContext(null);
+
+export function Tabs({ defaultValue, children }) {
+  const [active, setActive] = useState(defaultValue);
+  return (
+    &lt;TabsContext.Provider value={{ active, setActive }}&gt;
+      {children}
+    &lt;/TabsContext.Provider&gt;
+  );
+}
+
+export function Tab({ value, children }) {
+  const { active, setActive } = useContext(TabsContext);
+  return (
+    &lt;button aria-pressed={active === value} onClick={() =&gt; setActive(value)}&gt;
+      {children}
+    &lt;/button&gt;
+  );
+}
+
+export function Panel({ value, children }) {
+  const { active } = useContext(TabsContext);
+  return active === value ? &lt;div&gt;{children}&lt;/div&gt; : null;
+}</code></pre>
+<pre><code>&lt;Tabs defaultValue="a"&gt;
+  &lt;Tab value="a"&gt;Profile&lt;/Tab&gt;
+  &lt;Tab value="b"&gt;Billing&lt;/Tab&gt;
+  &lt;Panel value="a"&gt;Profile settings&lt;/Panel&gt;
+  &lt;Panel value="b"&gt;Billing settings&lt;/Panel&gt;
+&lt;/Tabs&gt;</code></pre>
+<p>The caller controls layout and order completely, but never touches the state. In React 19 you can also write <code>&lt;TabsContext value={...}&gt;</code> without <code>.Provider</code> (see "Context"). A real tabs widget also needs ARIA roles and arrow-key support (see "Accessibility in React").</p>
+</div></section>
+
+<section class="band" id="render-props-hoc"><div class="wrap"><h2>Render props and higher-order components</h2>
+<p>Before hooks (2019), these were the two main ways to share logic between components. You will still meet them in older code and libraries, and interviewers like to ask how hooks changed things.</p>
+<h3>Render props</h3>
+<p>A <strong>render prop</strong> is a prop that is a function returning JSX. The component runs its logic and calls the function with the result, letting the caller decide what to draw.</p>
+<pre><code>import { useState } from 'react';
+
+function MouseTracker({ render }) {
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  return (
+    &lt;div onMouseMove={(e) =&gt; setPos({ x: e.clientX, y: e.clientY })}&gt;
+      {render(pos)}
+    &lt;/div&gt;
+  );
+}
+
+&lt;MouseTracker render={({ x, y }) =&gt; &lt;p&gt;Mouse at {x}, {y}&lt;/p&gt;} /&gt;</code></pre>
+<h3>Higher-order components (HOCs)</h3>
+<p>A <strong>higher-order component</strong> is a function that takes a component and returns a new component with extra behaviour. Redux's old <code>connect()</code> and React Router's old <code>withRouter</code> worked this way.</p>
+<pre><code>function withLoading(Component) {
+  return function WithLoading({ isLoading, ...props }) {
+    if (isLoading) return &lt;p&gt;Loading...&lt;/p&gt;;
+    return &lt;Component {...props} /&gt;;
+  };
+}
+
+const UserListWithLoading = withLoading(UserList);</code></pre>
+<h3>Why hooks replaced most of them</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Pattern</th><th>Problem</th><th>Hook version</th></tr></thead><tbody>
+<tr><td>Render props</td><td>Nested callbacks ("wrapper hell") when you combine several</td><td><code>const pos = useMousePosition()</code></td></tr>
+<tr><td>HOCs</td><td>Hidden props, name clashes, hard to tell where a prop came from</td><td>Call the hook directly in the component</td></tr>
+</tbody></table></div>
+<p>Today, logic sharing usually means a custom hook (see "Custom hooks and the rules of hooks"). Render props are still handy when a component needs the caller to customise <em>rendering</em> (lists, virtualised tables). HOCs still appear for cross-cutting wrappers, but they are rarer.</p>
+</div></section>
+
+<section class="band" id="portals"><div class="wrap"><h2>Portals</h2>
+<p>A <strong>portal</strong> renders children into a different DOM node, outside the parent's DOM element, while keeping them in the same place in the React tree. Use it for modals, tooltips and toasts, which need to escape a parent with <code>overflow: hidden</code> or a low <code>z-index</code>.</p>
+<pre><code>import { createPortal } from 'react-dom';
+
+function Modal({ onClose, children }) {
+  return createPortal(
+    &lt;div className="backdrop" onClick={onClose}&gt;
+      &lt;div className="dialog" role="dialog" aria-modal="true"
+           onClick={(e) =&gt; e.stopPropagation()}&gt;
+        {children}
+        &lt;button onClick={onClose}&gt;Close&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;,
+    document.body
+  );
+}</code></pre>
+<p>Two things to notice. Context still works inside a portal, because it follows the React tree. And events bubble through the React tree too, so a click inside the modal reaches <code>onClick</code> handlers on the modal's React parents, even though in the DOM it lives under <code>body</code>. That surprises people.</p>
+<div class="key"><b>Remember</b>The native <code>&lt;dialog&gt;</code> element with <code>showModal()</code> now handles stacking and focus for you, and is worth considering before building your own modal.</div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Adding a boolean prop for every variation.</strong> The component becomes a maze of <code>if</code>s. Fix: accept <code>children</code> or slot props and let callers compose.</li>
+<li><strong>Using a compound child outside its parent.</strong> <code>useContext</code> returns <code>null</code> and the code crashes. Fix: throw a clear error in a small hook like <code>useTabs()</code> when the context is missing.</li>
+<li><strong>Creating a HOC inside a component body.</strong> A new component type each render means React remounts it and loses state. Fix: create HOC results at module level.</li>
+<li><strong>Reaching for render props or HOCs for logic reuse in new code.</strong> Fix: write a custom hook.</li>
+<li><strong>Forgetting that portal events bubble through React parents.</strong> Fix: stop propagation where needed, or move the handler.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What does "composition over inheritance" mean in React?</summary><p>It means you build complex components by nesting simpler ones and passing JSX through children or other props, instead of extending base components. A Card that renders its children can be reused for anything, while a Card with ten config props has to anticipate every case. Composition also reduces prop drilling, because a parent can pass a ready-made element down.</p></details>
+<details><summary>What are compound components and how would you implement them?</summary><p>They are a set of components that work together and share implicit state, like Tabs, Tab and Panel. The parent holds the state in useState and provides it through context, and each child reads it with useContext. The benefit is a flexible API where the caller controls layout; the cost is that children only work inside their parent, so I add a helpful error when the context is missing.</p></details>
+<details><summary>What is a higher-order component, and are they still used?</summary><p>A HOC is a function that takes a component and returns a new one with extra props or behaviour, like withLoading(UserList). They were common before hooks for sharing logic. Now custom hooks usually do this more clearly, because HOCs hide where props come from and can clash on prop names, but you still see HOCs in older code and some libraries.</p></details>
+<details><summary>What is a portal and when do you use one?</summary><p>A portal, created with createPortal from react-dom, renders children into a different DOM node, usually document.body, while keeping them in the same React tree. I use it for modals, tooltips and dropdowns that must escape a parent's overflow or z-index. Context and event bubbling still follow the React tree, not the DOM.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Build an <code>Accordion</code> compound component with <code>Accordion.Item</code>, where only one item can be open at a time. Each item takes a <code>title</code> and <code>children</code>; clicking a title opens it and closes the others.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { createContext, useContext, useState, useId } from 'react';
+
+const AccordionContext = createContext(null);
+
+function Accordion({ children }) {
+  const [openId, setOpenId] = useState(null);
+  return (
+    &lt;AccordionContext value={{ openId, setOpenId }}&gt;
+      &lt;div&gt;{children}&lt;/div&gt;
+    &lt;/AccordionContext&gt;
+  );
+}
+
+function Item({ title, children }) {
+  const id = useId();
+  const ctx = useContext(AccordionContext);
+  if (!ctx) throw new Error('Accordion.Item must be inside Accordion');
+  const isOpen = ctx.openId === id;
+  return (
+    &lt;div&gt;
+      &lt;button aria-expanded={isOpen} onClick={() =&gt; ctx.setOpenId(isOpen ? null : id)}&gt;
+        {title}
+      &lt;/button&gt;
+      {isOpen &amp;&amp; &lt;div&gt;{children}&lt;/div&gt;}
+    &lt;/div&gt;
+  );
+}
+
+Accordion.Item = Item;
+export default Accordion;</code></pre>
+<p>This uses the React 19 shorthand <code>&lt;AccordionContext value&gt;</code>; on React 18 write <code>AccordionContext.Provider</code>.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Prefer <code>children</code> and slot props over a long list of config props.</li>
+<li>Compound components share state through context while callers control layout.</li>
+<li>Render props and HOCs are older logic-sharing patterns; custom hooks replaced most uses.</li>
+<li>Portals move DOM output elsewhere but keep React tree behaviour for context and events.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="component-patterns"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/error-handling/">← Error boundaries and error handling</a><a class="next" href="/react/code-splitting/">Code splitting and profiling →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

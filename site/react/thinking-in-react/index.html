@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thinking in React · React interview prep</title>
+<meta name="description" content="Going from a mockup to components: splitting the UI, finding the minimal state and deciding where it lives.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/thinking-in-react/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="what-is-react,javascript-for-react,project-setup,jsx,components,props,conditional-rendering,lists-and-keys,events,state,forms,lifting-state,thinking-in-react">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Basics · lesson 13 of 13 · about 8 min</p>
+<h1>Thinking in React</h1>
+<p class="lede">Going from a mockup to components: splitting the UI, finding the minimal state and deciding where it lives.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#process">The process at a glance</a><a href="#split">Step 1 and 2: split the UI, then build it static</a><a href="#minimal-state">Step 3: find the minimal state</a><a href="#placement">Steps 4 and 5: place the state, then wire it up</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Break a mockup into a tree of components with clear jobs.</li>
+<li>Build a static version first, using only props.</li>
+<li>Find the minimal state a screen needs, and tell state apart from derived data.</li>
+<li>Decide where each piece of state should live and wire up the data flow.</li>
+</ul>
+</div></section>
+
+<section class="band" id="process"><div class="wrap"><h2>The process at a glance</h2>
+<p>You now know the building blocks: components, props, lists, events, state and lifting state. This lesson is about using them together. When someone hands you a design, or an interviewer says "build this", how do you start?</p>
+<p>The React docs describe a five-step approach. It is a habit worth learning, because it is also how you explain your thinking out loud in a live-coding interview.</p>
+<div class="flow"><div><b>1. Split</b><span>Draw boxes: the component tree</span></div><i>→</i><div><b>2. Static</b><span>Build it with props only</span></div><i>→</i><div><b>3. State</b><span>Find the minimal state</span></div><i>→</i><div><b>4. Place</b><span>Decide which component owns it</span></div><i>→</i><div class="o"><b>5. Wire</b><span>Pass callbacks for updates</span></div></div>
+<p>We'll use one running example: a movie watchlist. The mockup has a search box, a "Show unwatched only" checkbox, and a list of movies grouped by genre. Each movie shows its title, its year and a "watched" tick. The data comes in like this:</p>
+<pre><code>const MOVIES = [
+  { id: 1, title: 'Arrival', year: 2016, genre: 'Sci-fi', watched: true },
+  { id: 2, title: 'Dune', year: 2021, genre: 'Sci-fi', watched: false },
+  { id: 3, title: 'Paddington 2', year: 2017, genre: 'Family', watched: true },
+  { id: 4, title: 'Coco', year: 2017, genre: 'Family', watched: false },
+];</code></pre>
+</div></section>
+
+<section class="band" id="split"><div class="wrap"><h2>Step 1 and 2: split the UI, then build it static</h2>
+<p>Draw a box around each part of the mockup and give it a name. A good box does <strong>one job</strong>, the same rule you'd use for a function. If a box does several things, split it further. Designers' layer names and your data's shape are both useful hints.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Component</th><th>Its one job</th></tr></thead><tbody>
+<tr><td><code>Watchlist</code></td><td>The whole screen; holds everything together</td></tr>
+<tr><td><code>FilterBar</code></td><td>Shows the search box and checkbox</td></tr>
+<tr><td><code>MovieList</code></td><td>Groups movies by genre and lays them out</td></tr>
+<tr><td><code>GenreHeading</code></td><td>Shows one genre name</td></tr>
+<tr><td><code>MovieRow</code></td><td>Shows one movie</td></tr>
+</tbody></table></div>
+<p>That gives a tree: <code>Watchlist</code> contains <code>FilterBar</code> and <code>MovieList</code>; <code>MovieList</code> contains <code>GenreHeading</code> and <code>MovieRow</code> items.</p>
+<p>Next, build a version that only <em>displays</em> data, with no interactivity and no state. Pass data down through props. This separates two different kinds of work: layout (lots of typing, little thinking) and interactivity (little typing, lots of thinking).</p>
+<pre><code>function MovieRow({ movie }) {
+  return (
+    &lt;li&gt;
+      {movie.watched ? '[x] ' : '[ ] '}
+      {movie.title} ({movie.year})
+    &lt;/li&gt;
+  );
+}
+
+function MovieList({ movies }) {
+  const genres = [...new Set(movies.map((m) =&gt; m.genre))];
+  return genres.map((genre) =&gt; (
+    &lt;section key={genre}&gt;
+      &lt;h3&gt;{genre}&lt;/h3&gt;
+      &lt;ul&gt;
+        {movies.filter((m) =&gt; m.genre === genre).map((m) =&gt; (
+          &lt;MovieRow key={m.id} movie={m} /&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/section&gt;
+  ));
+}</code></pre>
+<p>Notice that a component can return an array, and that <code>GenreHeading</code> became a plain <code>&lt;h3&gt;</code>. That's fine: splitting is a judgement call, and a one-line component isn't always worth it.</p>
+<div class="key"><b>Interview tip</b>In a live-coding round, say this out loud: "I'll start with a static version using hard-coded data, then add state." It shows a plan, and you'll have something on screen early even if time runs out.</div>
+</div></section>
+
+<section class="band" id="minimal-state"><div class="wrap"><h2>Step 3: find the minimal state</h2>
+<p>State should be the <em>smallest</em> set of changing data your UI needs. Everything else should be computed from it during render. The principle is often called DRY: don't repeat yourself.</p>
+<p>List every piece of data in the example, then run each one through three questions.</p>
+<ul>
+<li>Does it stay the same over time? Then it is <strong>not</strong> state.</li>
+<li>Is it passed in from a parent through props? Then it is <strong>not</strong> state (in this component).</li>
+<li>Can you compute it from existing state or props? Then it is <strong>not</strong> state.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Data</th><th>State?</th><th>Why</th></tr></thead><tbody>
+<tr><td>The movie list</td><td>Yes, in this app</td><td>The user can tick movies as watched, so it changes. (If it were read-only, it would be a prop or constant.)</td></tr>
+<tr><td>Search text</td><td>Yes</td><td>Changes as the user types; can't be computed</td></tr>
+<tr><td>"Unwatched only" checkbox</td><td>Yes</td><td>Changes on click; can't be computed</td></tr>
+<tr><td>The filtered list</td><td>No</td><td>Computed from movies + search text + checkbox</td></tr>
+<tr><td>Genre names</td><td>No</td><td>Computed from the movies</td></tr>
+<tr><td>"3 of 4 shown" counter</td><td>No</td><td>Computed from the lengths of two arrays</td></tr>
+</tbody></table></div>
+<div class="grid">
+<div><h3>Wrong: redundant state</h3>
+<pre><code>const [query, setQuery] = useState('');
+const [filtered, setFiltered] = useState(MOVIES);
+
+function handleQuery(q) {
+  setQuery(q);
+  setFiltered(MOVIES.filter(/* ... */));
+}</code></pre></div>
+<div><h3>Right: derive it</h3>
+<pre><code>const [query, setQuery] = useState('');
+
+const filtered = movies.filter((m) =&gt;
+  m.title.toLowerCase().includes(query.toLowerCase())
+);</code></pre></div>
+</div>
+<p>The left version has two things to keep in sync, and every new feature (like toggling a movie) is a new chance to forget one. The right version can't go wrong that way. If the calculation is ever slow, you can cache it; see "Performance: memo, useMemo, useCallback and the React Compiler".</p>
+</div></section>
+
+<section class="band" id="placement"><div class="wrap"><h2>Steps 4 and 5: place the state, then wire it up</h2>
+<p>For each piece of state, find every component that <em>uses</em> it, then put the state in their closest common parent. This is the lifting idea from "Sharing state between components".</p>
+<ul>
+<li>Search text and checkbox: <code>FilterBar</code> shows them, <code>MovieList</code> needs them to filter. Common parent: <code>Watchlist</code>.</li>
+<li>Movies: <code>MovieList</code> shows them, <code>MovieRow</code> toggles them. Keeping them in <code>Watchlist</code> keeps all the data in one place.</li>
+</ul>
+<p>Then pass values down and callbacks down, so children can report changes up. This last step is sometimes called <em>inverse data flow</em>.</p>
+<pre><code>import { useState } from 'react';
+
+function FilterBar({ query, unwatchedOnly, onQueryChange, onUnwatchedChange }) {
+  return (
+    &lt;div&gt;
+      &lt;input value={query} onChange={(e) =&gt; onQueryChange(e.target.value)} placeholder="Search" /&gt;
+      &lt;label&gt;
+        &lt;input type="checkbox" checked={unwatchedOnly} onChange={(e) =&gt; onUnwatchedChange(e.target.checked)} /&gt;
+        Show unwatched only
+      &lt;/label&gt;
+    &lt;/div&gt;
+  );
+}
+
+export default function Watchlist() {
+  const [movies, setMovies] = useState(MOVIES);
+  const [query, setQuery] = useState('');
+  const [unwatchedOnly, setUnwatchedOnly] = useState(false);
+
+  const visible = movies.filter((m) =&gt;
+    m.title.toLowerCase().includes(query.toLowerCase()) &amp;&amp; (!unwatchedOnly || !m.watched)
+  );
+
+  function toggleWatched(id) {
+    setMovies(movies.map((m) =&gt; (m.id === id ? { ...m, watched: !m.watched } : m)));
+  }
+
+  return (
+    &lt;&gt;
+      &lt;FilterBar query={query} unwatchedOnly={unwatchedOnly}
+        onQueryChange={setQuery} onUnwatchedChange={setUnwatchedOnly} /&gt;
+      &lt;p&gt;{visible.length} of {movies.length} shown&lt;/p&gt;
+      &lt;MovieList movies={visible} onToggle={toggleWatched} /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>To finish, <code>MovieList</code> passes <code>onToggle</code> to each <code>MovieRow</code>, and the row renders a button or checkbox that calls <code>onToggle(movie.id)</code>. The exercise below asks you to do exactly that.</p>
+<div class="key"><b>Remember</b>Three pieces of state drive the whole screen. Everything else, the filtered list, the groups, the counter, is calculated fresh on each render.</div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Starting with state and effects.</strong> You get tangled before anything shows. Build the static version first.</li>
+<li><strong>Storing derived data.</strong> Filtered lists, totals and counts in state go stale. Compute them during render.</li>
+<li><strong>Giant components.</strong> One 300-line component is hard to read and test. Split by "one job per component".</li>
+<li><strong>State in the wrong place.</strong> If two siblings need it, it can't live in either one. Move it to the common parent.</li>
+<li><strong>Over-splitting.</strong> A component for every <code>&lt;span&gt;</code> adds noise. Split when it helps readability or reuse.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>How do you approach building a new screen in React?</summary><p>I break the design into a component tree where each component has one job, then build a static version with props and hard-coded data. Next I work out the minimal state, by asking what changes over time and can't be computed. Then I place each piece of state in the closest common parent of the components that use it, and pass callbacks down for updates.</p></details>
+<details><summary>How do you decide whether something should be state?</summary><p>If it never changes, it's a constant. If it comes from a parent, it's a prop. If I can compute it from other state or props, I derive it during render. Only what's left, data that changes and can't be computed, becomes state. Keeping state minimal avoids sync bugs.</p></details>
+<details><summary>How do you decide where state should live?</summary><p>I find every component that reads or changes that state, and put it in their lowest common ancestor. Lower than that and the components can't share it; much higher and you get unnecessary re-renders and long prop chains. If it has to go very high and many layers just pass it through, I'd consider Context.</p></details>
+<details><summary>Why build a static version first?</summary><p>It separates layout from behaviour. The static version is mostly typing and gets something visible quickly. Once the structure is right, adding state is easier because I can see exactly which components need which data. In an interview it also means I have a working UI early.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Take the watchlist code from this lesson and finish it: update <code>MovieList</code> and <code>MovieRow</code> so each row has a checkbox that toggles "watched". Then add a "Clear filters" button in <code>FilterBar</code> that resets both the search and the checkbox.</p>
+<details><summary>Show a solution</summary>
+<pre><code>function MovieRow({ movie, onToggle }) {
+  return (
+    &lt;li&gt;
+      &lt;label&gt;
+        &lt;input type="checkbox" checked={movie.watched} onChange={() =&gt; onToggle(movie.id)} /&gt;
+        {movie.title} ({movie.year})
+      &lt;/label&gt;
+    &lt;/li&gt;
+  );
+}
+
+function MovieList({ movies, onToggle }) {
+  const genres = [...new Set(movies.map((m) =&gt; m.genre))];
+  return genres.map((genre) =&gt; (
+    &lt;section key={genre}&gt;
+      &lt;h3&gt;{genre}&lt;/h3&gt;
+      &lt;ul&gt;
+        {movies.filter((m) =&gt; m.genre === genre).map((m) =&gt; (
+          &lt;MovieRow key={m.id} movie={m} onToggle={onToggle} /&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/section&gt;
+  ));
+}
+
+// In FilterBar, add an onClear prop and:
+// &lt;button type="button" onClick={onClear}&gt;Clear filters&lt;/button&gt;
+
+// In Watchlist, pass:
+// onClear={() =&gt; { setQuery(''); setUnwatchedOnly(false); }}</code></pre>
+<p>Toggling is handled in <code>Watchlist</code>, which owns the movies; rows only report which id was clicked. Clearing filters is one handler that sets two pieces of state, and React batches them into one render.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Split the mockup into components that each do one job.</li>
+<li>Build a static, props-only version before adding interactivity.</li>
+<li>State is only what changes and can't be computed; derive the rest.</li>
+<li>Put state in the closest common parent of the components that use it.</li>
+<li>Pass callbacks down so children can request changes.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="thinking-in-react"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/lifting-state/">← Sharing state between components</a><a class="next" href="/react/rendering/">How rendering works →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

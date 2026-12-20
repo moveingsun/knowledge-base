@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom hooks and the rules of hooks · React interview prep</title>
+<meta name="description" content="Extracting reusable logic into your own hooks, and why hooks must be called at the top level.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/custom-hooks/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="rendering,state-in-depth,effects,effect-pitfalls,refs,context,reducers,custom-hooks,data-fetching,routing,styling,typescript,testing">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Intermediate · lesson 8 of 13 · about 9 min</p>
+<h1>Custom hooks and the rules of hooks</h1>
+<p class="lede">Extracting reusable logic into your own hooks, and why hooks must be called at the top level.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#what">What a custom hook is</a><a href="#state-not-shared">Hooks share logic, not state</a><a href="#rules">The rules of hooks</a><a href="#design">Designing good custom hooks</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Spot repeated stateful logic and pull it out into a custom hook.</li>
+<li>Explain what a custom hook shares (logic) and what it does not share (state).</li>
+<li>State the two rules of hooks and explain why React needs them.</li>
+<li>Name and design hooks the way experienced teams do.</li>
+</ul>
+</div></section>
+
+<section class="band" id="what"><div class="wrap"><h2>What a custom hook is</h2>
+<p>A custom hook is a plain JavaScript function whose name starts with <code>use</code> and which calls other hooks inside it. That is the whole definition. There is no special API to register it.</p>
+<p>You write one when two or more components contain the same mix of state and effects. Instead of copying that code, you move it into a function and call the function from each component.</p>
+<p>Here is a component that tracks whether the browser is online:</p>
+<pre><code>import { useState, useEffect } from 'react';
+
+function StatusBar() {
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+
+  useEffect(() =&gt; {
+    const goOnline = () =&gt; setIsOnline(true);
+    const goOffline = () =&gt; setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () =&gt; {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  return &lt;p&gt;{isOnline ? 'Online' : 'Offline'}&lt;/p&gt;;
+}</code></pre>
+<p>If a save button also needs to know about the connection, you would have to copy all of that. Extract it instead:</p>
+<pre><code>// useOnlineStatus.js
+import { useState, useEffect } from 'react';
+
+export function useOnlineStatus() {
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+
+  useEffect(() =&gt; {
+    const goOnline = () =&gt; setIsOnline(true);
+    const goOffline = () =&gt; setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () =&gt; {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  return isOnline;
+}</code></pre>
+<pre><code>import { useOnlineStatus } from './useOnlineStatus';
+
+function StatusBar() {
+  const isOnline = useOnlineStatus();
+  return &lt;p&gt;{isOnline ? 'Online' : 'Offline'}&lt;/p&gt;;
+}
+
+function SaveButton() {
+  const isOnline = useOnlineStatus();
+  return &lt;button disabled={!isOnline}&gt;Save&lt;/button&gt;;
+}</code></pre>
+<p>Notice that the components now read like a description of <em>what</em> they need, not <em>how</em> it works. The event listener details live in one place.</p>
+<div class="key"><b>Analogy</b>A custom hook is like a recipe card. Two cooks can follow the same recipe, but each one ends up with their own dish. The recipe is shared; the food is not.</div>
+</div></section>
+
+<section class="band" id="state-not-shared"><div class="wrap"><h2>Hooks share logic, not state</h2>
+<p>This is the point interviewers test most. Every call to a custom hook gets its own, completely separate state. Calling <code>useCounter()</code> in two components does not connect them.</p>
+<pre><code>import { useState } from 'react';
+
+function useCounter(initial = 0) {
+  const [count, setCount] = useState(initial);
+  const increment = () =&gt; setCount(c =&gt; c + 1);
+  const reset = () =&gt; setCount(initial);
+  return { count, increment, reset };
+}
+
+function Panel() {
+  const a = useCounter();   // its own count
+  const b = useCounter(10); // a different count
+  return (
+    &lt;&gt;
+      &lt;button onClick={a.increment}&gt;A: {a.count}&lt;/button&gt;
+      &lt;button onClick={b.increment}&gt;B: {b.count}&lt;/button&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>Clicking A never changes B. If you need two components to see the <em>same</em> value, you lift state up or use context (see "Sharing state between components" and "Context"). A custom hook can wrap that context, but the hook itself is not a store.</p>
+<h3>Passing values in, getting values out</h3>
+<p>A custom hook takes any arguments you like and returns anything: a single value, an array, or an object. It re-runs on every render of the component that calls it, so it always sees the latest props and state you pass in.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Return shape</th><th>When it fits</th><th>Example</th></tr></thead><tbody>
+<tr><td>Single value</td><td>One piece of information</td><td><code>const isOnline = useOnlineStatus()</code></td></tr>
+<tr><td>Array <code>[value, setter]</code></td><td>Mirrors <code>useState</code>; caller picks the names</td><td><code>const [theme, setTheme] = useLocalStorage('theme', 'light')</code></td></tr>
+<tr><td>Object</td><td>Three or more things; caller picks only what it needs</td><td><code>const { count, reset } = useCounter()</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="rules"><div class="wrap"><h2>The rules of hooks</h2>
+<p>React has two rules. They apply to built-in hooks and to your own.</p>
+<ul>
+<li><strong>Only call hooks at the top level.</strong> Not inside <code>if</code>, loops, nested functions, event handlers, or after an early <code>return</code>.</li>
+<li><strong>Only call hooks from React functions.</strong> That means function components and other custom hooks, not plain utility functions or class components.</li>
+</ul>
+<h3>Why the order matters</h3>
+<p>React does not know your hooks by name. It stores each component's state in a list and matches hooks to slots by the <em>order</em> they are called. First <code>useState</code> call gets slot 1, second gets slot 2, and so on.</p>
+<div class="flow"><div><b>Render 1</b><span>useState(name) → slot 1, useState(age) → slot 2</span></div><i>→</i><div class="o"><b>Render 2</b><span>Same calls, same order, so each hook gets its own slot back</span></div></div>
+<p>If a hook is skipped on one render, every hook after it shifts up a slot and reads the wrong state. That is why the order must be identical every time.</p>
+<div class="grid"><div>
+<h3>Wrong</h3>
+<pre><code>function Profile({ user }) {
+  if (!user) {
+    return &lt;p&gt;Loading...&lt;/p&gt;;
+  }
+  // Skipped when user is null:
+  const [tab, setTab] = useState('posts');
+  return &lt;Tabs value={tab} onChange={setTab} /&gt;;
+}</code></pre>
+</div><div>
+<h3>Right</h3>
+<pre><code>function Profile({ user }) {
+  const [tab, setTab] = useState('posts');
+  if (!user) {
+    return &lt;p&gt;Loading...&lt;/p&gt;;
+  }
+  return &lt;Tabs value={tab} onChange={setTab} /&gt;;
+}</code></pre>
+</div></div>
+<p>Move the hook above the early return. Put conditions <em>inside</em> hooks (for example, an <code>if</code> inside an effect) rather than around them.</p>
+<div class="key"><b>Exception worth knowing</b>The React 19 <code>use</code> API can be called inside <code>if</code> statements and loops. It is the one hook-like function that does not follow the top-level rule. It is covered in "What's new in React 19".</div>
+<h3>How you catch mistakes</h3>
+<p>The <code>eslint-plugin-react-hooks</code> package enforces these rules and checks effect dependency arrays. Vite's React template includes it, and so does Next.js's ESLint config. Treat its warnings as bugs, not style hints.</p>
+</div></section>
+
+<section class="band" id="design"><div class="wrap"><h2>Designing good custom hooks</h2>
+<p>The <code>use</code> prefix is not decoration. It tells readers, and the lint plugin, that the function may call hooks, so the rules apply to it. A function that calls no hooks should not start with <code>use</code>; make it a normal helper instead.</p>
+<p>Name hooks after their purpose, not their mechanics. <code>useOnlineStatus</code>, <code>useDebouncedValue</code> and <code>useMediaQuery</code> say what you get. Hooks such as <code>useMount</code> or <code>useEffectOnce</code> just hide an effect behind a vaguer name, and the React docs advise against them.</p>
+<pre><code>import { useState, useEffect } from 'react';
+
+export function useDebouncedValue(value, delay = 300) {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() =&gt; {
+    const id = setTimeout(() =&gt; setDebounced(value), delay);
+    return () =&gt; clearTimeout(id);
+  }, [value, delay]);
+
+  return debounced;
+}
+
+// Usage: only search after the user stops typing
+// const debouncedQuery = useDebouncedValue(query, 400);</code></pre>
+<p>Notice the cleanup function. A custom hook follows all the same effect rules as a component, including cleanup and dependencies (see "useEffect").</p>
+<p>Do not extract a hook for every two lines of code. A good signal is logic that combines state and effects, appears in more than one place, or makes a component hard to read. Many teams also extract a hook used only once if it gives a messy effect a clear name. That part is a judgement call, not a rule.</p>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Expecting two hook calls to share state.</strong> Each call is independent. Lift state up or use context when components must stay in sync.</li>
+<li><strong>Calling a hook after an early return or inside a condition.</strong> Move every hook to the top of the component, before any <code>return</code>.</li>
+<li><strong>Calling a hook inside an event handler.</strong> Call it at the top level and use the value or function it returns inside the handler.</li>
+<li><strong>Using the <code>use</code> prefix on a function with no hooks.</strong> It misleads readers and the linter. Rename it to a plain helper.</li>
+<li><strong>Forgetting cleanup in a hook's effect.</strong> Every listener, timer or subscription the hook starts needs a cleanup function.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What is a custom hook and why would you write one?</summary><p>It is a function starting with <code>use</code> that calls other hooks, so I can reuse stateful logic across components. I reach for one when the same state-plus-effect pattern shows up in several places, or when an effect makes a component hard to read. It replaces older patterns like higher-order components and render props for most logic reuse. I would not extract one for trivial code, because a layer of indirection has a cost too.</p></details>
+<details><summary>If two components call the same custom hook, do they share state?</summary><p>No. Each call creates its own state, exactly as if each component called <code>useState</code> directly. A custom hook shares the logic, not the data. If I need shared data, I lift the state to a common parent or put it in context, and the hook can read that context.</p></details>
+<details><summary>What are the rules of hooks, and why do they exist?</summary><p>Call hooks only at the top level of a component or custom hook, and only from React functions. React identifies each hook by its call order on every render, not by name. If a condition skips a hook, everything after it reads the wrong slot of state. The ESLint hooks plugin catches violations automatically.</p></details>
+<details><summary>How would you use a hook conditionally?</summary><p>I keep the hook call unconditional and move the condition inside it. For example, I put the <code>if</code> inside the effect body, or pass a flag into my custom hook so it skips its work. The one exception is React 19's <code>use</code>, which is allowed inside conditions.</p></details>
+<details><summary>Why must custom hooks start with "use"?</summary><p>It is a convention that tools rely on. The lint plugin uses the prefix to know which functions to check against the rules of hooks, and the React Compiler also uses naming to understand code. It also tells other developers that calling this function has hook rules attached.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>In a Vite app or StackBlitz, write <code>useLocalStorage(key, initialValue)</code>. It should work like <code>useState</code>, return <code>[value, setValue]</code>, read the saved value on first render, and save to <code>localStorage</code> whenever the value changes. Use it for a theme toggle and confirm the choice survives a page refresh.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useState, useEffect } from 'react';
+
+export function useLocalStorage(key, initialValue) {
+  const [value, setValue] = useState(() =&gt; {
+    const saved = localStorage.getItem(key);
+    return saved !== null ? JSON.parse(saved) : initialValue;
+  });
+
+  useEffect(() =&gt; {
+    localStorage.setItem(key, JSON.stringify(value));
+  }, [key, value]);
+
+  return [value, setValue];
+}
+
+export default function App() {
+  const [theme, setTheme] = useLocalStorage('theme', 'light');
+  return (
+    &lt;button onClick={() =&gt; setTheme(theme === 'light' ? 'dark' : 'light')}&gt;
+      Theme: {theme}
+    &lt;/button&gt;
+  );
+}</code></pre>
+<p>The function passed to <code>useState</code> is a lazy initialiser, so <code>localStorage</code> is read only once, not on every render.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>A custom hook is a <code>use</code>-prefixed function that calls other hooks.</li>
+<li>It shares logic between components; each call has its own state.</li>
+<li>Call hooks only at the top level, never in conditions, loops or after an early return.</li>
+<li>React matches hooks by call order, which is why the rules exist.</li>
+<li>Name hooks after what they give you, and let the lint plugin catch rule breaks.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="custom-hooks"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/reducers/">← useReducer</a><a class="next" href="/react/data-fetching/">Fetching data →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

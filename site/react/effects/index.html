@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>useEffect · React interview prep</title>
+<meta name="description" content="Synchronising with things outside React: the dependency array, cleanup, and Strict Mode running effects twice.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/effects/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="rendering,state-in-depth,effects,effect-pitfalls,refs,context,reducers,custom-hooks,data-fetching,routing,styling,typescript,testing">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Intermediate · lesson 3 of 13 · about 9 min</p>
+<h1>useEffect</h1>
+<p class="lede">Synchronising with things outside React: the dependency array, cleanup, and Strict Mode running effects twice.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#what">What an effect is</a><a href="#deps">The dependency array</a><a href="#cleanup">Cleanup</a><a href="#strict-mode">Strict Mode runs effects twice</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Explain what an effect is for: keeping a component in sync with something outside React.</li>
+<li>Use the dependency array correctly: none, empty, and with values.</li>
+<li>Write cleanup functions for subscriptions, timers and connections.</li>
+<li>Explain why effects run twice in development under Strict Mode, and why that is a good thing.</li>
+</ul>
+</div></section>
+
+<section class="band" id="what"><div class="wrap"><h2>What an effect is</h2>
+<p>Most of your code lives in two places: rendering (calculating JSX) and event handlers (responding to clicks and typing). Sometimes, though, a component needs to do something just because it is <em>on the screen</em>, not because the user did something. Examples: connecting to a chat server, starting a timer, subscribing to window resize, or controlling a non-React widget like a map.</p>
+<p>That is what <code>useEffect</code> is for. It lets you run code <strong>after</strong> React has committed the render to the DOM, to synchronise with an external system.</p>
+<pre><code>import { useState, useEffect } from 'react';
+
+export default function PageTitle() {
+  const [count, setCount] = useState(0);
+
+  useEffect(() =&gt; {
+    document.title = `Clicked ${count} times`;
+  }, [count]);
+
+  return &lt;button onClick={() =&gt; setCount(count + 1)}&gt;Click&lt;/button&gt;;
+}</code></pre>
+<p>The browser tab title lives outside React, so we sync it with an effect. The effect runs after the first render and again whenever <code>count</code> changes.</p>
+<div class="flow"><div><b>Render</b><span>React calls your component</span></div><i>→</i><div class="o"><b>Commit</b><span>DOM is updated, browser usually paints</span></div><i>→</i><div><b>Effect</b><span>Your effect code runs</span></div></div>
+<div class="key"><b>Remember</b>Effects are an escape hatch for talking to the outside world. If no external system is involved, you probably do not need one. The next lesson, "When you don't need an effect", is all about this.</div>
+</div></section>
+
+<section class="band" id="deps"><div class="wrap"><h2>The dependency array</h2>
+<p>The second argument to <code>useEffect</code> tells React <em>when</em> to re-run the effect. React compares each value with its value from the previous render using <code>Object.is</code>. If any of them changed, the effect runs again.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Code</th><th>Runs</th><th>Typical use</th></tr></thead><tbody>
+<tr><td><code>useEffect(fn)</code></td><td>After every render</td><td>Rare. Usually a sign you forgot the array.</td></tr>
+<tr><td><code>useEffect(fn, [])</code></td><td>Once after the component appears (mount)</td><td>A subscription that does not depend on props or state</td></tr>
+<tr><td><code>useEffect(fn, [a, b])</code></td><td>On mount, and whenever <code>a</code> or <code>b</code> changes</td><td>Syncing with something that depends on props or state</td></tr>
+</tbody></table></div>
+<p>The important rule: <strong>you do not choose your dependencies</strong>. Every reactive value your effect reads (props, state, and anything calculated from them inside the component) must be in the array. The <code>react-hooks/exhaustive-deps</code> lint rule checks this for you, and you should treat its warnings as errors.</p>
+<div class="grid"><div>
+<h3>Wrong: missing dependency</h3>
+<pre><code>function ChatRoom({ roomId }) {
+  useEffect(() =&gt; {
+    const conn = connect(roomId);
+    return () =&gt; conn.disconnect();
+  }, []); // roomId is missing
+  // Switching rooms keeps you
+  // in the old room.
+}</code></pre>
+</div><div>
+<h3>Right: all dependencies</h3>
+<pre><code>function ChatRoom({ roomId }) {
+  useEffect(() =&gt; {
+    const conn = connect(roomId);
+    return () =&gt; conn.disconnect();
+  }, [roomId]);
+  // Changing roomId disconnects
+  // and reconnects.
+}</code></pre>
+</div></div>
+<p>If an effect re-runs too often, do not remove a dependency to silence the linter. Instead, change the code so the effect does not need that value. Common moves are covered in "When you don't need an effect".</p>
+<div class="key"><b>Interview tip</b>Think of the array as "this effect syncs with these values", not "run this at these lifecycle moments". Interviewers like hearing that you think in synchronisation, not in mount and update.</div>
+</div></section>
+
+<section class="band" id="cleanup"><div class="wrap"><h2>Cleanup</h2>
+<p>If your effect starts something, it should usually stop it. You do that by returning a <strong>cleanup function</strong> from the effect. React calls it before running the effect again with new values, and once more when the component is removed (unmount).</p>
+<pre><code>import { useState, useEffect } from 'react';
+
+export default function WindowWidth() {
+  const [width, setWidth] = useState(window.innerWidth);
+
+  useEffect(() =&gt; {
+    function handleResize() {
+      setWidth(window.innerWidth);
+    }
+    window.addEventListener('resize', handleResize);
+
+    return () =&gt; {
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
+  return &lt;p&gt;Window is {width}px wide&lt;/p&gt;;
+}</code></pre>
+<p>Without the cleanup, every time this component mounted it would add another listener and never remove it, leaking memory and calling <code>setWidth</code> on a component that is gone.</p>
+<p>Here is the order of events for the chat example when <code>roomId</code> changes from <code>"general"</code> to <code>"music"</code>:</p>
+<div class="flow"><div><b>Mount</b><span>connect("general")</span></div><i>→</i><div class="o"><b>roomId changes</b><span>cleanup: disconnect "general"</span></div><i>→</i><div><b>Re-run</b><span>connect("music")</span></div><i>→</i><div class="o"><b>Unmount</b><span>cleanup: disconnect "music"</span></div></div>
+<p>Each cleanup sees the values from its own render, so it always disconnects the right room. That is the snapshot idea from "State in depth" at work.</p>
+<h3>What needs cleanup</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Effect starts</th><th>Cleanup does</th></tr></thead><tbody>
+<tr><td><code>addEventListener</code></td><td><code>removeEventListener</code> with the same function</td></tr>
+<tr><td><code>setInterval</code> / <code>setTimeout</code></td><td><code>clearInterval</code> / <code>clearTimeout</code></td></tr>
+<tr><td>A connection or subscription</td><td>Disconnect or unsubscribe</td></tr>
+<tr><td>A fetch request</td><td>Ignore the result with a flag, or abort with <code>AbortController</code></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="strict-mode"><div class="wrap"><h2>Strict Mode runs effects twice</h2>
+<p>Most React projects wrap the app in <code>&lt;StrictMode&gt;</code>. In development only, Strict Mode simulates mounting each component, immediately unmounting it, and mounting it again (on the first mount, not on every update). So your effect runs, its cleanup runs, and the effect runs a second time.</p>
+<pre><code>import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App';
+
+createRoot(document.getElementById('root')).render(
+  &lt;StrictMode&gt;
+    &lt;App /&gt;
+  &lt;/StrictMode&gt;
+);
+
+// In development you will see in the console:
+// connect -&gt; disconnect -&gt; connect</code></pre>
+<p>This is deliberate. It is a stress test that checks your cleanup really undoes your effect. If your app works the same after "setup, cleanup, setup" as after a single "setup", your effect is correct. If you see two connections, two subscriptions, or a doubled counter, your cleanup is missing or incomplete.</p>
+<div class="key"><b>Remember</b>The double run only happens in development. Production runs each effect once per change. Do not "fix" it by removing Strict Mode or adding a ref flag to skip the second run; fix the cleanup instead.</div>
+<p>Fetching data is the case people ask about most. Two requests in development is fine as long as the first result is ignored:</p>
+<pre><code>useEffect(() =&gt; {
+  let ignore = false;
+
+  fetch(`/api/users/${userId}`)
+    .then(res =&gt; res.json())
+    .then(data =&gt; {
+      if (!ignore) setUser(data);
+    });
+
+  return () =&gt; {
+    ignore = true;
+  };
+}, [userId]);</code></pre>
+<p>The <code>ignore</code> flag also prevents a real production bug called a race condition: if <code>userId</code> changes quickly, an older slow response cannot overwrite a newer one. In real apps you will often use a library or framework for data fetching instead, as covered in "Fetching data".</p>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Leaving out dependencies to make an effect run "only once".</strong> Fix: include every reactive value; restructure the code if it re-runs too often.</li>
+<li><strong>No cleanup for listeners, timers or subscriptions.</strong> Fix: return a function that undoes exactly what the effect set up.</li>
+<li><strong>Making the effect function itself <code>async</code></strong>, like <code>useEffect(async () =&gt; ...)</code>. It returns a promise instead of a cleanup. Fix: define an async function inside the effect and call it.</li>
+<li><strong>Disabling Strict Mode because effects run twice.</strong> Fix: treat the double run as a bug detector and make the effect resilient.</li>
+<li><strong>Using effects for work that belongs in an event handler</strong>, like submitting a form. Fix: see "When you don't need an effect".</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What is useEffect for?</summary><p>It synchronises a component with something outside React, like a network connection, a browser API, a timer or a third-party widget. The effect runs after React commits to the DOM. If there is no external system involved, I usually do not need an effect and can compute the value during render or handle it in an event handler.</p></details>
+<details><summary>Explain the dependency array.</summary><p>It lists the reactive values the effect reads. React re-runs the effect after a render where any of them changed, compared with <code>Object.is</code>. No array means every render, an empty array means only on mount. I let the lint rule decide what goes in, and if an effect runs too often I change the code rather than lying about dependencies.</p></details>
+<details><summary>When does the cleanup function run?</summary><p>Before the effect runs again because a dependency changed, and when the component unmounts. It sees the values from the render it belongs to, so it cleans up exactly what that effect set up.</p></details>
+<details><summary>Why does my effect run twice in development?</summary><p>Strict Mode intentionally mounts, unmounts and remounts components in development to check that effects have proper cleanup. It does not happen in production. The right fix is to make sure cleanup fully undoes the setup, not to turn Strict Mode off.</p></details>
+<details><summary>How do effects map to class lifecycle methods?</summary><p>Roughly, an effect with an empty array is like <code>componentDidMount</code> plus cleanup in <code>componentWillUnmount</code>, and dependencies cover <code>componentDidUpdate</code>. But I find it better to think in terms of synchronising with values than in lifecycle events, because one effect handles start, update and stop together.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Build a <code>Stopwatch</code> with Start and Stop buttons that shows elapsed seconds. While running, it should tick every second using <code>setInterval</code> inside an effect. Stopping, or unmounting the component, must clear the interval. Check that in Strict Mode it still ticks at one second per second, not two.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useState, useEffect } from 'react';
+
+export default function Stopwatch() {
+  const [running, setRunning] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() =&gt; {
+    if (!running) return;
+    const id = setInterval(() =&gt; {
+      setSeconds(s =&gt; s + 1);
+    }, 1000);
+    return () =&gt; clearInterval(id);
+  }, [running]);
+
+  return (
+    &lt;div&gt;
+      &lt;p&gt;{seconds}s&lt;/p&gt;
+      &lt;button onClick={() =&gt; setRunning(true)}&gt;Start&lt;/button&gt;
+      &lt;button onClick={() =&gt; setRunning(false)}&gt;Stop&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>The updater <code>s =&gt; s + 1</code> means the effect does not need <code>seconds</code> as a dependency, so it does not restart every tick. The cleanup clears the interval, so Strict Mode's extra setup does not leave two timers running.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Effects synchronise a component with systems outside React, after the commit.</li>
+<li>The dependency array lists every reactive value the effect reads; let the linter guide you.</li>
+<li>Return a cleanup function that undoes whatever the effect started.</li>
+<li>Strict Mode runs setup, cleanup, setup in development to catch missing cleanup.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="effects"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/state-in-depth/">← State in depth</a><a class="next" href="/react/effect-pitfalls/">When you don&#x27;t need an effect →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

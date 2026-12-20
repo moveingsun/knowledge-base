@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>React with TypeScript · React interview prep</title>
+<meta name="description" content="Typing props, state, events, refs and children, and the common TypeScript errors in React code.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/typescript/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="rendering,state-in-depth,effects,effect-pitfalls,refs,context,reducers,custom-hooks,data-fetching,routing,styling,typescript,testing">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Intermediate · lesson 12 of 13 · about 9 min</p>
+<h1>React with TypeScript</h1>
+<p class="lede">Typing props, state, events, refs and children, and the common TypeScript errors in React code.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#why">Why TypeScript, and how files work</a><a href="#props">Typing props</a><a href="#state-events">Typing state and events</a><a href="#refs">Typing refs</a><a href="#errors">Errors you will see most</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Type props, including optional props, children and callback props.</li>
+<li>Type state, events and refs with the current React 19 types.</li>
+<li>Read and fix the TypeScript errors you will hit most often in React code.</li>
+<li>Explain why teams use TypeScript with React.</li>
+</ul>
+</div></section>
+
+<section class="band" id="why"><div class="wrap"><h2>Why TypeScript, and how files work</h2>
+<p>TypeScript is JavaScript with type annotations. A compiler checks that you use values correctly, such as passing a number where a number is expected, and then strips the types out. The browser only ever runs plain JavaScript.</p>
+<p>In React, the big win is props. If a component needs a <code>title</code> and you forget it, your editor underlines the mistake before you even run the app. Most React job listings expect TypeScript, and the Vite <code>react-ts</code> template sets it up for you.</p>
+<p>Files that contain JSX use the <code>.tsx</code> extension. Files without JSX use <code>.ts</code>.</p>
+<div class="key"><b>Remember</b>Types are checked at build time only. They do not validate data at runtime. If an API returns something unexpected, TypeScript will not catch it; you need runtime validation (for example with a schema library such as Zod) for that.</div>
+</div></section>
+
+<section class="band" id="props"><div class="wrap"><h2>Typing props</h2>
+<p>Describe the props object with a <code>type</code> (or an <code>interface</code>; both work, and teams pick one by convention). Then annotate the destructured parameter.</p>
+<pre><code>type ButtonProps = {
+  label: string;
+  variant?: 'primary' | 'secondary'; // optional, limited to two strings
+  disabled?: boolean;
+  onClick: () =&gt; void;              // a function with no args and no return
+};
+
+export function Button({ label, variant = 'primary', disabled = false, onClick }: ButtonProps) {
+  return (
+    &lt;button className={variant} disabled={disabled} onClick={onClick}&gt;
+      {label}
+    &lt;/button&gt;
+  );
+}
+
+// &lt;Button label="Save" onClick={() =&gt; save()} /&gt;   OK
+// &lt;Button label="Save" variant="danger" /&gt;           Error: wrong variant, missing onClick</code></pre>
+<p>Notice the <strong>union type</strong> <code>'primary' | 'secondary'</code>. It restricts the prop to exact values and gives you autocomplete. The <code>?</code> makes a prop optional, and the default value in the destructuring fills it in.</p>
+<h3>Children</h3>
+<p>Type <code>children</code> as <code>React.ReactNode</code>. That covers anything React can render: JSX, strings, numbers, arrays, <code>null</code> and so on.</p>
+<pre><code>import type { ReactNode } from 'react';
+
+type CardProps = {
+  title: string;
+  children: ReactNode;
+};
+
+export function Card({ title, children }: CardProps) {
+  return (
+    &lt;section&gt;
+      &lt;h2&gt;{title}&lt;/h2&gt;
+      {children}
+    &lt;/section&gt;
+  );
+}</code></pre>
+<h3>Extending native elements</h3>
+<p>For a wrapper around a real HTML element, reuse its built-in prop types so callers can pass <code>type</code>, <code>aria-label</code> and so on:</p>
+<pre><code>import type { ComponentProps } from 'react';
+
+type InputProps = ComponentProps&lt;'input'&gt; &amp; { label: string };
+
+export function TextInput({ label, ...rest }: InputProps) {
+  return (
+    &lt;label&gt;
+      {label} &lt;input {...rest} /&gt;
+    &lt;/label&gt;
+  );
+}</code></pre>
+<p>In React 19, <code>ref</code> is a normal prop for function components, so <code>ComponentProps&lt;'input'&gt;</code> already includes it and <code>forwardRef</code> is no longer needed for new code.</p>
+<div class="key"><b>About React.FC</b>You will see <code>const Button: React.FC&lt;ButtonProps&gt; = ...</code> in older code. It still works, but most teams and the React TypeScript cheatsheet now prefer typing the props parameter directly, as above. This is common practice, not an official rule.</div>
+</div></section>
+
+<section class="band" id="state-events"><div class="wrap"><h2>Typing state and events</h2>
+<p>For simple state, let TypeScript <strong>infer</strong> the type from the initial value. You do not need to write anything.</p>
+<pre><code>const [count, setCount] = useState(0);       // number
+const [name, setName] = useState('');        // string</code></pre>
+<p>Give an explicit type when the initial value does not show the full picture, such as <code>null</code> now and an object later, or an empty array:</p>
+<pre><code>type User = { id: number; name: string };
+
+const [user, setUser] = useState&lt;User | null&gt;(null);
+const [todos, setTodos] = useState&lt;string[]&gt;([]);
+
+// Later, TypeScript makes you handle the null case:
+// user.name        Error: 'user' is possibly 'null'
+// user?.name       OK</code></pre>
+<h3>Events</h3>
+<p>React provides event types that take the element type as a parameter. The easiest trick: write the handler inline first, hover over the parameter in your editor, and copy the type it shows.</p>
+<pre><code>import { useState, type ChangeEvent, type SubmitEvent } from 'react';
+
+export function SearchForm({ onSearch }: { onSearch: (q: string) =&gt; void }) {
+  const [query, setQuery] = useState('');
+
+  function handleChange(e: ChangeEvent&lt;HTMLInputElement&gt;) {
+    setQuery(e.target.value);
+  }
+
+  function handleSubmit(e: SubmitEvent&lt;HTMLFormElement&gt;) {
+    e.preventDefault();
+    onSearch(query);
+  }
+
+  return (
+    &lt;form onSubmit={handleSubmit}&gt;
+      &lt;input value={query} onChange={handleChange} /&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Event</th><th>Type</th></tr></thead><tbody>
+<tr><td>Typing in an input</td><td><code>ChangeEvent&lt;HTMLInputElement&gt;</code></td></tr>
+<tr><td>Select or textarea change</td><td><code>ChangeEvent&lt;HTMLSelectElement&gt;</code>, <code>ChangeEvent&lt;HTMLTextAreaElement&gt;</code></td></tr>
+<tr><td>Button click</td><td><code>MouseEvent&lt;HTMLButtonElement&gt;</code></td></tr>
+<tr><td>Form submit</td><td><code>SubmitEvent&lt;HTMLFormElement&gt;</code></td></tr>
+<tr><td>Key press</td><td><code>KeyboardEvent&lt;HTMLInputElement&gt;</code></td></tr>
+</tbody></table></div>
+<p>Most existing code, tutorials and interviewers type submit handlers as <code>React.FormEvent&lt;HTMLFormElement&gt;</code>. Since early 2026 (<code>@types/react</code> 19.2.10 and later), <code>FormEvent</code> is marked deprecated in favour of <code>SubmitEvent</code> for submits and <code>ChangeEvent</code> or <code>InputEvent</code> for changes, so your editor shows it struck through. Both still compile. Use <code>SubmitEvent</code> in new code, and know that <code>FormEvent</code> is the name you will see most.</p>
+<p>Import these types from <code>react</code>, not the global DOM types of the same name. The DOM's <code>MouseEvent</code> is a different type.</p>
+</div></section>
+
+<section class="band" id="refs"><div class="wrap"><h2>Typing refs</h2>
+<p>For a DOM ref, pass the element type and start with <code>null</code>. React fills it in after the element mounts.</p>
+<pre><code>import { useRef } from 'react';
+
+export function FocusInput() {
+  const inputRef = useRef&lt;HTMLInputElement&gt;(null);
+
+  function focus() {
+    inputRef.current?.focus(); // current is HTMLInputElement | null
+  }
+
+  return (
+    &lt;&gt;
+      &lt;input ref={inputRef} /&gt;
+      &lt;button onClick={focus}&gt;Focus&lt;/button&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>The optional chaining <code>?.</code> handles the moment before mount, when <code>current</code> is still <code>null</code>. For refs that hold a plain value, such as a timer id, include every type it can hold: <code>useRef&lt;number | null&gt;(null)</code>. In React 19 types, <code>useRef</code> always needs an argument, so <code>useRef()</code> with nothing is an error. Refs themselves are covered in "useRef and the DOM".</p>
+</div></section>
+
+<section class="band" id="errors"><div class="wrap"><h2>Errors you will see most</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Error message (shortened)</th><th>What it means</th><th>Fix</th></tr></thead><tbody>
+<tr><td>Property 'x' is missing in type ... but required</td><td>You forgot a required prop</td><td>Pass the prop, or mark it optional with <code>?</code></td></tr>
+<tr><td>'user' is possibly 'null'</td><td>State or ref may not be set yet</td><td>Check first (<code>if (!user) return</code>) or use <code>?.</code></td></tr>
+<tr><td>Type 'string' is not assignable to type 'number'</td><td>Input values are always strings</td><td>Convert with <code>Number(e.target.value)</code></td></tr>
+<tr><td>Parameter 'e' implicitly has an 'any' type</td><td>A handler defined outside JSX has no type</td><td>Add the event type, or define it inline</td></tr>
+<tr><td>Argument of type 'never[]' ...</td><td><code>useState([])</code> inferred an empty array type</td><td>Use <code>useState&lt;Item[]&gt;([])</code></td></tr>
+</tbody></table></div>
+<p>Avoid silencing errors with <code>any</code> or the non-null assertion <code>!</code>. Both turn off checking, so the bug just moves to runtime. Use them only when you genuinely know more than the compiler.</p>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Typing <code>children</code> as <code>JSX.Element</code>.</strong> That rejects strings and arrays. Use <code>ReactNode</code>.</li>
+<li><strong>Using <code>any</code> to make an error go away.</strong> Write the real type, or <code>unknown</code> and narrow it.</li>
+<li><strong>Annotating every <code>useState</code>.</strong> Let inference do simple cases; annotate only <code>null</code> starts and empty arrays.</li>
+<li><strong>Using DOM event types instead of React's.</strong> Import <code>ChangeEvent</code>, <code>MouseEvent</code> and friends from <code>react</code>.</li>
+<li><strong>Trusting types for API data.</strong> A type on <code>res.json()</code> is a promise you make, not a check. Validate at runtime when it matters.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>Why use TypeScript with React?</summary><p>It catches mistakes like missing or wrong props while I type, instead of in the browser. It also gives better autocomplete and makes refactoring safer, because renaming a prop shows every place that breaks. The cost is some extra syntax and a build step, and it does not validate runtime data, so I still validate API responses.</p></details>
+<details><summary>How do you type a component's children?</summary><p>I use <code>React.ReactNode</code>, because it covers everything React can render: elements, strings, numbers, arrays, <code>null</code> and so on. <code>JSX.Element</code> is too narrow, since it only accepts a single element.</p></details>
+<details><summary>Type or interface for props?</summary><p>Both work for props. Interfaces can be extended and merged; type aliases can express unions and intersections more easily. Most teams just pick one for consistency. I tend to use <code>type</code> because I often need unions for variants.</p></details>
+<details><summary>How do you type useState when the initial value is null?</summary><p>I pass a generic: <code>useState&lt;User | null&gt;(null)</code>. Then TypeScript forces me to handle the <code>null</code> case before reading properties, which prevents the classic "cannot read property of null" crash.</p></details>
+<details><summary>How would you type a reusable input that accepts all native input props?</summary><p>I would use <code>ComponentProps&lt;'input'&gt;</code> and intersect it with my extra props, then spread the rest onto the real input. In React 19 that type includes <code>ref</code>, so I do not need <code>forwardRef</code>.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Create a Vite app with the <code>react-ts</code> template (<code>npm create vite@latest my-app -- --template react-ts</code>). Build a typed <code>TodoList</code>: a <code>Todo</code> type with <code>id</code>, <code>text</code> and <code>done</code>, a controlled input, a submit handler, and a <code>TodoItem</code> component that receives a todo and an <code>onToggle(id)</code> callback. Make sure there are no type errors.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useState, type SubmitEvent } from 'react';
+
+type Todo = { id: number; text: string; done: boolean };
+
+type TodoItemProps = { todo: Todo; onToggle: (id: number) =&gt; void };
+
+function TodoItem({ todo, onToggle }: TodoItemProps) {
+  return (
+    &lt;li&gt;
+      &lt;label&gt;
+        &lt;input type="checkbox" checked={todo.done} onChange={() =&gt; onToggle(todo.id)} /&gt;
+        {todo.text}
+      &lt;/label&gt;
+    &lt;/li&gt;
+  );
+}
+
+export default function TodoList() {
+  const [todos, setTodos] = useState&lt;Todo[]&gt;([]);
+  const [text, setText] = useState('');
+
+  function handleSubmit(e: SubmitEvent&lt;HTMLFormElement&gt;) {
+    e.preventDefault();
+    if (!text.trim()) return;
+    setTodos([...todos, { id: Date.now(), text, done: false }]);
+    setText('');
+  }
+
+  function toggle(id: number) {
+    setTodos(todos.map(t =&gt; (t.id === id ? { ...t, done: !t.done } : t)));
+  }
+
+  return (
+    &lt;form onSubmit={handleSubmit}&gt;
+      &lt;input value={text} onChange={e =&gt; setText(e.target.value)} /&gt;
+      &lt;ul&gt;{todos.map(t =&gt; &lt;TodoItem key={t.id} todo={t} onToggle={toggle} /&gt;)}&lt;/ul&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+<p>The inline <code>onChange</code> needs no annotation: TypeScript infers <code>e</code> from the <code>input</code> element.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Type props with a <code>type</code> or <code>interface</code> on the destructured parameter.</li>
+<li>Use <code>ReactNode</code> for children and <code>ComponentProps&lt;'tag'&gt;</code> for wrappers.</li>
+<li>Let <code>useState</code> infer simple types; add a generic for <code>null</code> or empty arrays.</li>
+<li>Use React's event types; prefer <code>SubmitEvent</code> over the deprecated <code>FormEvent</code> for submits.</li>
+<li>DOM refs: <code>useRef&lt;HTMLInputElement&gt;(null)</code> and <code>?.</code> when reading.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="typescript"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/styling/">← Styling React apps</a><a class="next" href="/react/testing/">Testing React components →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

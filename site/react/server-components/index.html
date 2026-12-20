@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server Components and Server Functions · React interview prep</title>
+<meta name="description" content="What runs on the server vs the client, &#x27;use client&#x27; and &#x27;use server&#x27;, and why it matters.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/server-components/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="performance,reconciliation,concurrent-rendering,react-19,server-components,ssr-and-nextjs,state-management,error-handling,component-patterns,code-splitting,accessibility,security">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Advanced · lesson 5 of 12 · about 10 min</p>
+<h1>Server Components and Server Functions</h1>
+<p class="lede">What runs on the server vs the client, &#x27;use client&#x27; and &#x27;use server&#x27;, and why it matters.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#what">What a Server Component is</a><a href="#use-client">'use client': marking the boundary</a><a href="#use-server">'use server': Server Functions</a><a href="#why">Why it matters</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Explain what a Server Component is and what it can and cannot do.</li>
+<li>Use <code>'use client'</code> to draw the boundary between server and client code.</li>
+<li>Use <code>'use server'</code> to write Server Functions and call them from forms.</li>
+<li>Explain why this model matters: less JavaScript, simpler data access, and new security responsibilities.</li>
+</ul>
+</div></section>
+
+<section class="band" id="what"><div class="wrap"><h2>What a Server Component is</h2>
+<p>Normally all your component code is shipped to the browser and runs there. <strong>React Server Components</strong> (RSC) are components that run only on the server, either at build time or per request. Their code never reaches the browser; only their rendered result does.</p>
+<p>Server Components are stable in React 19, but you use them through a framework that supports them, most commonly the Next.js App Router. In the App Router, every component is a Server Component unless you say otherwise.</p>
+<pre><code>// app/products/page.jsx  (a Server Component by default)
+import { db } from '@/lib/db';
+
+export default async function ProductsPage() {
+  const products = await db.product.findMany();   // direct database access
+
+  return (
+    &lt;ul&gt;
+      {products.map(p =&gt; &lt;li key={p.id}&gt;{p.name}: ${p.price}&lt;/li&gt;)}
+    &lt;/ul&gt;
+  );
+}</code></pre>
+<p>Notice three things: the component is <code>async</code>, it talks to the database directly with no API route or <code>useEffect</code>, and the database library is never sent to the browser.</p>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Server Component</th><th>Client Component</th></tr></thead><tbody>
+<tr><td>Runs on</td><td>Server only</td><td>Server (for the first HTML) and browser</td></tr>
+<tr><td>Can be async / await data</td><td>Yes</td><td>No (use <code>use</code> or a data library)</td></tr>
+<tr><td>useState, useEffect, event handlers</td><td>No</td><td>Yes</td></tr>
+<tr><td>Browser APIs (window, localStorage)</td><td>No</td><td>Yes, in effects and handlers</td></tr>
+<tr><td>Secrets, database, file system</td><td>Yes</td><td>No</td></tr>
+<tr><td>Adds to the JS bundle</td><td>No</td><td>Yes</td></tr>
+</tbody></table></div>
+<div class="key"><b>Analogy</b>A Server Component is like a chef who cooks in the kitchen and sends out the finished plate. A Client Component is like a dish finished at your table: the ingredients and the cook come to you.</div>
+</div></section>
+
+<section class="band" id="use-client"><div class="wrap"><h2>'use client': marking the boundary</h2>
+<p>When you need interactivity (state, effects, event handlers, browser APIs), you put <code>'use client'</code> at the very top of a file. That file, and everything it imports, becomes client code.</p>
+<pre><code>// app/products/LikeButton.jsx
+'use client';
+
+import { useState } from 'react';
+
+export default function LikeButton({ initialLikes }) {
+  const [likes, setLikes] = useState(initialLikes);
+  return &lt;button onClick={() =&gt; setLikes(l =&gt; l + 1)}&gt;Like ({likes})&lt;/button&gt;;
+}</code></pre>
+<pre><code>// app/products/[id]/page.jsx  (Server Component)
+import LikeButton from '../LikeButton';
+import { getProduct } from '@/lib/data';
+
+export default async function ProductPage({ params }) {
+  const { id } = await params;
+  const product = await getProduct(id);
+  return (
+    &lt;article&gt;
+      &lt;h1&gt;{product.name}&lt;/h1&gt;
+      &lt;LikeButton initialLikes={product.likes} /&gt;
+    &lt;/article&gt;
+  );
+}</code></pre>
+<p>The page fetches data on the server and renders a small interactive island. Only <code>LikeButton</code>'s code is sent to the browser.</p>
+<h3>Rules at the boundary</h3>
+<ul>
+<li><strong>Props must be serializable.</strong> Passing strings, numbers, plain objects, arrays, Dates and promises from server to client is fine. Functions (except Server Functions) and class instances are not.</li>
+<li><strong>Client files can't import Server Components.</strong> But a Server Component can pass another Server Component as <code>children</code> to a Client Component. That's how you put server content inside a client wrapper.</li>
+<li><strong>Push <code>'use client'</code> down.</strong> Mark the smallest interactive pieces, not the whole page, so more stays on the server.</li>
+</ul>
+<pre><code>// Server Component
+import Modal from './Modal';           // 'use client' inside
+import Cart from './Cart';             // Server Component
+
+export default function Page() {
+  return &lt;Modal&gt;&lt;Cart /&gt;&lt;/Modal&gt;;     // Cart still renders on the server
+}</code></pre>
+<div class="key"><b>Remember</b>"Client Component" does not mean "client-only". Client Components are still rendered to HTML on the server for the first load, then hydrated in the browser. "SSR, hydration and Next.js" explains hydration.</div>
+</div></section>
+
+<section class="band" id="use-server"><div class="wrap"><h2>'use server': Server Functions</h2>
+<p>A <strong>Server Function</strong> is an async function that runs on the server but can be called from the client. You mark it with <code>'use server'</code>, either at the top of an async function body (inside server code) or at the top of a file, which makes every export a Server Function; client code can only import them from such a file. Until September 2024 React called all of these "Server Actions". Today a Server Function is a <strong>Server Action</strong> only when it is passed to an action prop or called from inside an Action, and Next.js docs still use "Server Actions" a lot.</p>
+<p>Server Functions are designed for mutations (saving, deleting, updating). react.dev does not recommend them for data fetching: fetch in Server Components instead.</p>
+<p>Under the hood, the framework gives the client a reference to the function. Calling it sends a network request to the server, runs the function, and returns the serialized result.</p>
+<pre><code>// app/actions.js
+'use server';
+
+import { db } from '@/lib/db';
+import { auth } from '@/lib/auth';
+import { revalidatePath } from 'next/cache';
+
+// Signature (prevState, formData) so it can go straight into useActionState
+export async function addComment(prevState, formData) {
+  const user = await auth();
+  if (!user) throw new Error('Not signed in');
+
+  const text = String(formData.get('text') ?? '').trim();
+  if (!text || text.length &gt; 500) return { error: 'Comment must be 1 to 500 characters.' };
+
+  await db.comment.create({ data: { text, userId: user.id } });
+  revalidatePath('/posts');            // Next.js: refresh the cached page
+  return { ok: true };
+}</code></pre>
+<pre><code>// app/posts/CommentForm.jsx
+'use client';
+
+import { useActionState } from 'react';
+import { addComment } from '../actions';
+
+export default function CommentForm() {
+  const [state, formAction, isPending] = useActionState(addComment, null);
+
+  return (
+    &lt;form action={formAction}&gt;
+      &lt;textarea name="text" /&gt;
+      &lt;button disabled={isPending}&gt;Post&lt;/button&gt;
+      {state?.error &amp;&amp; &lt;p&gt;{state.error}&lt;/p&gt;}
+    &lt;/form&gt;
+  );
+}</code></pre>
+<p>This uses the form hooks from "What's new in React 19". Because the Server Function is passed to <code>useActionState</code> directly (not wrapped in a client-side arrow function), the form can even submit before JavaScript has loaded, which is called <strong>progressive enhancement</strong>.</p>
+<div class="key"><b>Common confusion</b><code>'use server'</code> marks Server Functions, not Server Components. There is no directive for Server Components; in a framework like Next.js they are the default.</div>
+<h3>Security: treat every Server Function as a public endpoint</h3>
+<p>Anyone can call a Server Function with any arguments, not just your form. So always check authentication and authorization inside it, validate input (a schema library like Zod is common practice), and never return more data than the client should see. To stop a module with secrets from ever being bundled for the browser, add <code>import 'server-only';</code> at its top. Keep React and your framework updated, too; RSC packages have had critical security patches, including in December 2025.</p>
+</div></section>
+
+<section class="band" id="why"><div class="wrap"><h2>Why it matters</h2>
+<ul>
+<li><strong>Smaller bundles.</strong> Heavy libraries used only for rendering (markdown parsers, date libraries) stay on the server.</li>
+<li><strong>Simpler data fetching.</strong> Fetch where you render, with <code>await</code>, close to the data source. No loading-state effects, fewer client-server waterfalls.</li>
+<li><strong>Secrets stay secret.</strong> API keys and database credentials never reach the browser.</li>
+<li><strong>Streaming.</strong> Combined with Suspense, slow parts of a server-rendered page can stream in later (see "SSR, hydration and Next.js").</li>
+</ul>
+<p>The trade-offs: you need a framework and a server, the mental model of two environments takes time to learn, and some libraries only work in Client Components. For a small internal tool or a pure single-page app, plain client-side React is still a reasonable choice. That is a judgment call, not official guidance.</p>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Using useState or onClick in a Server Component.</strong> You'll get an error. Move the interactive part into a small <code>'use client'</code> component.</li>
+<li><strong>Putting <code>'use client'</code> on the root layout.</strong> Everything below becomes client code and you lose the benefits. Mark leaves, not roots.</li>
+<li><strong>Passing a regular function or class instance as a prop to a Client Component.</strong> It can't be serialized. Pass plain data, or a Server Function.</li>
+<li><strong>Skipping auth checks in Server Functions because "only my form calls it".</strong> It's a public endpoint. Check the user and validate input every time.</li>
+<li><strong>Thinking <code>'use server'</code> makes a Server Component.</strong> It creates Server Functions only.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What are React Server Components?</summary><p>They're components that run only on the server, at build time or per request, and send their rendered output to the client instead of their code. They can be async and read from databases or files directly, and they add nothing to the JavaScript bundle. They can't use state, effects or event handlers, so interactive parts go in Client Components.</p></details>
+<details><summary>What does 'use client' do?</summary><p>It marks a module as the boundary where code starts being sent to the browser. That file and everything it imports become Client Components that can use hooks and handlers. They are still pre-rendered to HTML on the server and then hydrated. I try to place it as low in the tree as possible.</p></details>
+<details><summary>What's the difference between SSR and Server Components?</summary><p>SSR renders your whole component tree to HTML on the server for the first load, but all the component code still ships to the browser and hydrates. Server Components never ship their code; their output is sent as a special serialized format that the client merges into the tree. You usually use both together: Server Components for the non-interactive parts, SSR for fast first paint of everything.</p></details>
+<details><summary>What is a Server Function and how do you keep it secure?</summary><p>It's an async function marked with 'use server' that runs on the server but can be called from client code or used as a form action. The framework turns the call into a network request. It's meant for mutations, not for fetching data. Since anyone can call it, I authenticate and authorize inside it, validate the input, and return only the data the client needs.</p></details>
+<details><summary>How can a Client Component display server-rendered content?</summary><p>It can't import a Server Component, but it can accept one through props, usually children. The Server Component parent renders both and passes the server part as children, so it still renders on the server and arrives as output.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Create a Next.js app (<code>npx create-next-app@latest</code>). In <code>app/page.jsx</code>, write an async Server Component that reads a list of quotes from a local array (pretend it's a database) and renders them. Add a <code>'use client'</code> <code>FavoriteButton</code> next to each quote that toggles a star. Check in the browser's network tab that the quotes array and <code>getQuotes</code> aren't in any JavaScript bundle (the quote text only appears as rendered output in the HTML and RSC payload).</p>
+<details><summary>Show a solution</summary>
+<pre><code>// app/FavoriteButton.jsx
+'use client';
+import { useState } from 'react';
+
+export default function FavoriteButton() {
+  const [fav, setFav] = useState(false);
+  return &lt;button onClick={() =&gt; setFav(f =&gt; !f)}&gt;{fav ? '★' : '☆'}&lt;/button&gt;;
+}
+
+// app/page.jsx  (Server Component)
+import FavoriteButton from './FavoriteButton';
+
+const quotes = [
+  { id: 1, text: 'Simple is better than clever.' },
+  { id: 2, text: 'Make it work, then make it fast.' },
+];
+
+async function getQuotes() {
+  return quotes;            // imagine a database query here
+}
+
+export default async function Page() {
+  const list = await getQuotes();
+  return (
+    &lt;ul&gt;
+      {list.map(q =&gt; (
+        &lt;li key={q.id}&gt;{q.text} &lt;FavoriteButton /&gt;&lt;/li&gt;
+      ))}
+    &lt;/ul&gt;
+  );
+}</code></pre>
+<p>Only <code>FavoriteButton</code> ships as JavaScript. The quote text arrives as rendered output, not as code.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Server Components run only on the server, can be async, and ship no JavaScript.</li>
+<li><code>'use client'</code> marks where client code starts; keep it near the leaves.</li>
+<li><code>'use server'</code> marks Server Functions, callable from the client like an API.</li>
+<li>Props crossing the boundary must be serializable; pass server content to client components as children.</li>
+<li>Every Server Function is a public endpoint: authenticate, authorize and validate.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="server-components"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/react-19/">← What&#x27;s new in React 19</a><a class="next" href="/react/ssr-and-nextjs/">SSR, hydration and Next.js →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

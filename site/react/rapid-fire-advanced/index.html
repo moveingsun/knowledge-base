@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rapid-fire questions: advanced · React interview prep</title>
+<meta name="description" content="Short answers on rendering, performance, React 19, Server Components and architecture.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/rapid-fire-advanced/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="interview-playbook,rapid-fire-core,rapid-fire-advanced,live-coding,spot-the-bug">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Interview prep · lesson 3 of 5 · about 11 min</p>
+<h1>Rapid-fire questions: advanced</h1>
+<p class="lede">Short answers on rendering, performance, React 19, Server Components and architecture.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#rendering">Rendering and reconciliation</a><a href="#performance">Performance</a><a href="#concurrent">Transitions and Suspense</a><a href="#react19">React 19 features</a><a href="#server">Server Components, SSR and architecture</a><a href="#mistakes">Common mistakes when answering</a><a href="#interview">Interview questions: open-ended</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap">
+<h2>In this lesson</h2>
+<ul>
+<li>Give short, confident answers on rendering internals, performance, and concurrent features.</li>
+<li>Explain what changed in React 19 through 19.3 without mixing up APIs.</li>
+<li>Talk about Server Components, SSR and architecture at the level expected of a junior who has done their homework.</li>
+</ul>
+<div class="key"><b>Interview tip</b>For a junior role nobody expects you to know all of this deeply. Answering one or two of these well, and saying "I haven't used that in production, but here's how I understand it" for the rest, makes a strong impression.</div>
+</div></section>
+
+<section class="band" id="rendering"><div class="wrap">
+<h2>Rendering and reconciliation</h2>
+<details><summary>What are the render and commit phases?</summary><p>In the render phase React calls your components to work out what the UI should be. That work must be pure and can be paused or thrown away. In the commit phase React applies the changes to the DOM, then runs layout effects and, after paint, regular effects. Only the commit touches the screen.</p></details>
+<details><summary>What is reconciliation?</summary><p>It's how React compares the new element tree with the previous one to decide what to update. It uses two shortcuts: elements of a different type replace the whole subtree, and keys identify children in a list. That makes the comparison fast instead of a full tree diff.</p></details>
+<details><summary>What is Fiber?</summary><p>Fiber is React's internal engine since React 16. Each component instance has a fiber, a unit of work, and React can work through them in small chunks, pause for more urgent updates, and resume. That's what makes concurrent features like transitions possible.</p></details>
+<details><summary>How can you reset a component's state on purpose?</summary><p>Give it a different <code>key</code>. React treats a new key as a new component, so it unmounts the old one and mounts a fresh one with initial state. For example, <code>&lt;Profile key={userId} /&gt;</code> resets the form when the user changes.</p></details>
+<details><summary>useEffect vs useLayoutEffect?</summary><p><code>useEffect</code> usually runs after the browser paints, so it doesn't block the screen. <code>useLayoutEffect</code> runs after DOM changes but before paint, so you can measure layout and adjust without a flicker, like positioning a tooltip. Default to <code>useEffect</code>; layout effects block painting.</p></details>
+<details><summary>What is useEffectEvent?</summary><p>Added in React 19.2, it lets you pull logic out of an effect that should read the latest props or state without making the effect re-run. For example, a chat connection effect that depends on <code>roomId</code> but shows a notification using the latest <code>theme</code>. Effect events are only for calling from inside effects, not as general event handlers.</p></details>
+</div></section>
+
+<section class="band" id="performance"><div class="wrap">
+<h2>Performance</h2>
+<details><summary>What does React.memo do?</summary><p>It wraps a component so it skips re-rendering when its props are shallowly equal to last time. It only helps if the props are actually stable, which is why it's often paired with <code>useMemo</code> and <code>useCallback</code>. Use it after measuring, for components that are slow to render.</p></details>
+<details><summary>useMemo vs useCallback?</summary><p><code>useMemo</code> caches the result of a calculation; <code>useCallback</code> caches a function itself. <code>useCallback(fn, deps)</code> is the same as <code>useMemo(() =&gt; fn, deps)</code>. Both are for expensive calculations or keeping references stable for memoised children or effect dependencies.</p></details>
+<details><summary>What is the React Compiler, and does it replace memoisation?</summary><p>The React Compiler, stable since version 1.0 in October 2025, is a build-time tool that automatically memoises components and values. In a project that uses it you rarely need manual <code>memo</code>, <code>useMemo</code> or <code>useCallback</code>. It relies on your code following the rules of React, so purity still matters, and many existing codebases still memoise by hand.</p></details>
+<details><summary>How do you find a performance problem?</summary><p>Measure first. Use the React DevTools Profiler to see which components render and how long they take, and the browser Performance panel, which in React 19.2+ shows React's own tracks. Then fix the actual cause: move state down, split context, virtualise long lists, or memoise.</p></details>
+<details><summary>What is code splitting?</summary><p>Splitting your bundle so users only download code when they need it. In React you use <code>lazy(() =&gt; import('./Page'))</code> with a <code>Suspense</code> boundary for the loading state. Routes are the most common split points; frameworks often do this for you.</p></details>
+<details><summary>How do you render a list of 10,000 items?</summary><p>Virtualise it: only render the rows that are visible, using a library like TanStack Virtual or react-window. Also check whether you need pagination or server-side filtering, because rendering fewer items is the best optimisation.</p></details>
+</div></section>
+
+<section class="band" id="concurrent"><div class="wrap">
+<h2>Transitions and Suspense</h2>
+<details><summary>What is a transition?</summary><p>A transition marks a state update as non-urgent with <code>startTransition</code> or <code>useTransition</code>. React can interrupt it to handle urgent updates like typing, which keeps the UI responsive. <code>useTransition</code> also gives you <code>isPending</code> to show a loading hint.</p></details>
+<details><summary>useTransition vs useDeferredValue?</summary><p>Use <code>useTransition</code> when you control the state update and can wrap it. Use <code>useDeferredValue</code> when you receive a value, often a prop, and want a lagging version of it for the slow part of the UI. Neither replaces debouncing network requests.</p></details>
+<details><summary>What does Suspense do?</summary><p><code>&lt;Suspense fallback={...}&gt;</code> shows a fallback while something inside is not ready yet: lazy-loaded code, or data read with a Suspense-enabled source like <code>use</code> with a cached promise or a framework loader. It lets you declare loading states in the tree instead of with <code>isLoading</code> flags everywhere. It doesn't catch data fetched inside a <code>useEffect</code>.</p></details>
+<details><summary>What is the Activity component?</summary><p><code>&lt;Activity mode="hidden"&gt;</code>, added in React 19.2, hides part of the UI while keeping its state and DOM, cleans up its effects (re-creating them when shown again), and renders its updates at low priority. It's useful for tabs or a sidebar you want to restore instantly. It's like <code>display: none</code> but React-aware.</p></details>
+<details><summary>What is ViewTransition?</summary><p>A component that animates UI changes using the browser's View Transitions API. It became stable in React 19.3. You wrap content in <code>&lt;ViewTransition&gt;</code>, and updates inside a transition, such as a route change, animate automatically. It's DOM-only for now.</p></details>
+</div></section>
+
+<section class="band" id="react19"><div class="wrap">
+<h2>React 19 features</h2>
+<details><summary>What are Actions?</summary><p>An Action is an async function used inside a transition, usually to submit data. React tracks its pending state, errors, and optimistic updates for you. You can pass a function to a form's <code>action</code> prop, and React calls it with the <code>FormData</code> and resets the form after success.</p></details>
+<details><summary>What does useActionState do?</summary><p>It wraps an action and gives you <code>[state, formAction, isPending]</code>. The action receives the previous state and the form data and returns the new state, such as an error message. It replaces a lot of hand-written loading and error state for forms.</p></details>
+<details><summary>What is useOptimistic?</summary><p>It shows a temporary value while an action is running, like a new comment appearing instantly before the server confirms. When the action finishes, React swaps in the real state. If it fails, the optimistic value disappears.</p></details>
+<details><summary>What is the use API?</summary><p><code>use</code> reads a value from a promise or a context. With a promise it suspends until the promise resolves, so it works with Suspense. Unlike other hooks it can be called inside conditions. The promise should come from a cache or a Server Component, not be created fresh on every render.</p></details>
+<details><summary>What changed about refs in React 19?</summary><p>Function components can now accept <code>ref</code> as a regular prop, so you rarely need <code>forwardRef</code>. Ref callbacks can also return a cleanup function. And in 19.3, a ref on a Fragment gives you a handle for focusing or observing all of its children.</p></details>
+</div></section>
+
+<section class="band" id="server"><div class="wrap">
+<h2>Server Components, SSR and architecture</h2>
+<details><summary>What are React Server Components?</summary><p>Components that run only on the server (or at build time). They can be async, read databases or files directly, and their code isn't sent to the browser, which shrinks bundles. They can't use state, effects, or browser APIs. They're used through a framework like Next.js App Router.</p></details>
+<details><summary>What does "use client" mean?</summary><p>It marks a file as a boundary: that module and everything it imports become client code that is also sent to the browser. It doesn't mean "client only"; client components are still server-rendered to HTML first. Put it as low in the tree as possible, on the interactive parts.</p></details>
+<details><summary>What does "use server" mean?</summary><p>It marks Server Functions: async functions that run on the server but can be called from client code, often as form actions. Treat each one like a public API endpoint: validate input and check authorisation. React shipped critical security fixes for Server Components in December 2025, a reminder to keep React and your framework patched.</p></details>
+<details><summary>SSR vs Server Components?</summary><p>SSR renders your components to HTML on the server for a fast first paint, then sends all the JavaScript so the page can hydrate. Server Components are components whose code never ships to the browser at all. They work together: a Next.js page uses both.</p></details>
+<details><summary>What is hydration, and what is a hydration mismatch?</summary><p>Hydration is React attaching event handlers and state to HTML that was rendered on the server. A mismatch happens when the first client render differs from the server HTML, often because of dates, random values, or reading <code>window</code> during render. Fix it by rendering the same thing first and updating in an effect.</p></details>
+<details><summary>How do you decide where state lives in a large app?</summary><p>Split it by type. Server data goes in a cache like TanStack Query or framework loaders. URL state, like filters or page, goes in the URL. Form state stays local or uses a form library. Truly global client state, like theme or auth, uses context or a small store like Zustand. Most "global state" problems are really server-cache problems.</p></details>
+<details><summary>What are error boundaries?</summary><p>Components that catch errors during rendering in their subtree and show a fallback instead of a blank page. They're still written as class components with <code>getDerivedStateFromError</code>, or with the react-error-boundary library. They don't catch errors in event handlers or async code; handle those with try/catch.</p></details>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap">
+<h2>Common mistakes when answering</h2>
+<ul>
+<li><strong>Saying "wrap everything in useMemo".</strong> Fix: measure first, and mention the React Compiler.</li>
+<li><strong>Confusing SSR with Server Components.</strong> Fix: SSR is about HTML; RSC is about where code runs and ships.</li>
+<li><strong>Thinking "use client" means no server rendering.</strong> Fix: client components are still pre-rendered.</li>
+<li><strong>Inventing API details.</strong> Fix: say what you know and that you'd check react.dev.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap">
+<h2>Interview questions: open-ended</h2>
+<details><summary>"Our app feels slow when typing in a search box. How would you investigate?"</summary><p>"I'd profile it first to see what renders on each keystroke. Common causes are the whole list re-rendering, or filtering a big list synchronously. Fixes could be moving state down, <code>useDeferredValue</code> for the results, virtualising the list, and debouncing any network request."</p></details>
+<details><summary>"Would you use Server Components for a new project?"</summary><p>"It depends. For a content-heavy site with SEO needs, a framework with Server Components like Next.js is a good fit. For a dashboard behind login, a client-side app with Vite and React Router may be simpler. I'd weigh team experience and hosting too."</p></details>
+<details><summary>"What's one recent React feature you find useful, and why?"</summary><p>Pick one you can explain with an example: form actions with <code>useActionState</code>, <code>useOptimistic</code>, <code>Activity</code>, or <code>ViewTransition</code>. Explain the problem it solves and what you'd have written before it.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap">
+<h2>Try it</h2>
+<p>Explain the difference between SSR, Server Components, and client components to a friend (or a voice memo) in under two minutes, using a blog page with a "like" button as the example.</p>
+<details><summary>Show a solution</summary>
+<p>"The blog post itself can be a Server Component: it reads the post from the database on the server, and none of that code ships to the browser. The like button needs state and a click handler, so it's a client component in a file marked <code>'use client'</code>. With SSR, the whole page, including the button, arrives as HTML for a fast first paint. Then the browser downloads only the button's JavaScript and hydrates it so the clicks work."</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap">
+<h2>Key takeaways</h2>
+<ul>
+<li>Render works out the UI and must be pure; commit updates the DOM.</li>
+<li>Measure before optimising; the React Compiler handles most memoisation.</li>
+<li>Transitions keep urgent updates responsive; Suspense declares loading states.</li>
+<li>React 19 added Actions, useActionState, useOptimistic, use and ref as a prop; 19.2 and 19.3 added Activity, useEffectEvent and ViewTransition.</li>
+<li>Server Components change where code runs; SSR changes when HTML arrives.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="rapid-fire-advanced"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/rapid-fire-core/">← Rapid-fire questions: core</a><a class="next" href="/react/live-coding/">Live coding drills →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

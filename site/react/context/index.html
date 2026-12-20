@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context · React interview prep</title>
+<meta name="description" content="Avoiding prop drilling with createContext and useContext, providers, and when context is the wrong tool.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/context/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="rendering,state-in-depth,effects,effect-pitfalls,refs,context,reducers,custom-hooks,data-fetching,routing,styling,typescript,testing">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Intermediate · lesson 6 of 13 · about 9 min</p>
+<h1>Context</h1>
+<p class="lede">Avoiding prop drilling with createContext and useContext, providers, and when context is the wrong tool.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#drilling">The problem: prop drilling</a><a href="#basics">createContext, the provider, and useContext</a><a href="#with-state">Context plus state</a><a href="#wrong-tool">When context is the wrong tool</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Explain what prop drilling is and why it becomes a problem.</li>
+<li>Create, provide and read a context with <code>createContext</code> and <code>useContext</code>.</li>
+<li>Combine context with state so deep components can read and update shared data.</li>
+<li>Explain when context is the wrong tool, including its re-render cost.</li>
+</ul>
+</div></section>
+
+<section class="band" id="drilling"><div class="wrap"><h2>The problem: prop drilling</h2>
+<p>Props are the normal way to pass data down. But sometimes a value is needed by a component many levels deep, and every component in between has to accept the prop and pass it along without using it. This is called <strong>prop drilling</strong>.</p>
+<pre><code>function App() {
+  const [theme, setTheme] = useState('light');
+  return &lt;Layout theme={theme} /&gt;;
+}
+
+function Layout({ theme }) {
+  return &lt;Sidebar theme={theme} /&gt;; // does not use theme
+}
+
+function Sidebar({ theme }) {
+  return &lt;Button theme={theme} /&gt;; // does not use theme
+}
+
+function Button({ theme }) {
+  return &lt;button className={theme}&gt;Save&lt;/button&gt;;
+}</code></pre>
+<p><code>Layout</code> and <code>Sidebar</code> only pass <code>theme</code> through. Renaming the prop, or adding another one, means editing every level. In a real app with ten levels, this gets painful.</p>
+<div class="key"><b>Remember</b>A few levels of props is fine and often clearer than context. Drilling becomes a problem when many unrelated components in between have to know about data they never use.</div>
+</div></section>
+
+<section class="band" id="basics"><div class="wrap"><h2>createContext, the provider, and useContext</h2>
+<p>Context lets a parent make a value available to <em>every</em> component below it, at any depth, without passing props. It takes three steps.</p>
+<div class="flow"><div><b>1. Create</b><span><code>createContext(default)</code> in its own file</span></div><i>→</i><div class="o"><b>2. Provide</b><span>Wrap part of the tree and give it a value</span></div><i>→</i><div><b>3. Use</b><span><code>useContext(MyContext)</code> in any child</span></div></div>
+<pre><code>// ThemeContext.js
+import { createContext } from 'react';
+
+export const ThemeContext = createContext('light');</code></pre>
+<pre><code>// App.jsx
+import { useState, useContext } from 'react';
+import { ThemeContext } from './ThemeContext';
+
+export default function App() {
+  const [theme, setTheme] = useState('dark');
+  return (
+    &lt;ThemeContext value={theme}&gt;
+      &lt;Layout /&gt;
+    &lt;/ThemeContext&gt;
+  );
+}
+
+function Layout() {
+  return &lt;Sidebar /&gt;; // no theme prop
+}
+
+function Sidebar() {
+  return &lt;Button /&gt;; // no theme prop
+}
+
+function Button() {
+  const theme = useContext(ThemeContext);
+  return &lt;button className={theme}&gt;Save&lt;/button&gt;;
+}</code></pre>
+<p>The middle components no longer mention <code>theme</code>. <code>Button</code> reads the value from the <strong>nearest provider above it</strong>. If there is no provider above, it gets the default value passed to <code>createContext</code>.</p>
+<h3>Provider syntax: React 19 versus older code</h3>
+<p>In React 19 you render the context itself as the provider: <code>&lt;ThemeContext value={theme}&gt;</code>. In older code you will see <code>&lt;ThemeContext.Provider value={theme}&gt;</code>. Both work in React 19. react.dev calls <code>.Provider</code> the legacy way and the React team has said it will be deprecated in a future version, so use the shorter form in new code.</p>
+<div class="key"><b>Analogy</b>Context is like Wi-Fi in a building. The provider is the router. Any device inside the building can connect without running a cable through every room. Leave the building and you lose the signal (you get the default value).</div>
+<p>React 19 also lets you read context with the <code>use</code> API, which, unlike <code>useContext</code>, can be called inside conditions. That is covered in "What's new in React 19".</p>
+</div></section>
+
+<section class="band" id="with-state"><div class="wrap"><h2>Context plus state</h2>
+<p>Context on its own just passes a value down. To let deep components <em>change</em> it, put state in the provider component and pass both the value and the setter. A common pattern is a custom provider component plus a small hook.</p>
+<pre><code>// AuthContext.jsx
+import { createContext, useContext, useState } from 'react';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+
+  const login = name =&gt; setUser({ name });
+  const logout = () =&gt; setUser(null);
+
+  return (
+    &lt;AuthContext value={{ user, login, logout }}&gt;
+      {children}
+    &lt;/AuthContext&gt;
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
+}</code></pre>
+<pre><code>// Anywhere inside &lt;AuthProvider&gt;
+function Header() {
+  const { user, login, logout } = useAuth();
+  return user
+    ? &lt;button onClick={logout}&gt;Log out {user.name}&lt;/button&gt;
+    : &lt;button onClick={() =&gt; login('Ana')}&gt;Log in&lt;/button&gt;;
+}</code></pre>
+<p>Notice three things. The provider takes <code>children</code>, so you can wrap your app with <code>&lt;AuthProvider&gt;</code> in one place. The <code>useAuth</code> hook hides the context object and gives a clear error if someone forgets the provider. And the context value is an object holding both data and functions. Custom hooks are covered in depth in "Custom hooks and the rules of hooks".</p>
+<h3>Good uses for context</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Good fit</th><th>Why</th></tr></thead><tbody>
+<tr><td>Theme, light or dark</td><td>Read in many places, changes rarely</td></tr>
+<tr><td>Current user, auth</td><td>Needed across the app, changes on login and logout</td></tr>
+<tr><td>Language, locale</td><td>Global and changes rarely</td></tr>
+<tr><td>Shared state for a compound component, like Tabs</td><td>Children need parent state without props on every child</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="wrong-tool"><div class="wrap"><h2>When context is the wrong tool</h2>
+<p>When a provider's value changes, <strong>every component that reads that context re-renders</strong>, even if it only uses one part of the value. Context does not let a component subscribe to a slice.</p>
+<pre><code>function AppProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [cartCount, setCartCount] = useState(0);
+
+  // A new object every render. Every consumer re-renders
+  // when user OR cartCount changes.
+  return (
+    &lt;AppContext value={{ user, setUser, cartCount, setCartCount }}&gt;
+      {children}
+    &lt;/AppContext&gt;
+  );
+}</code></pre>
+<p>Here, a component that only shows the user's name re-renders every time an item is added to the cart. For a small app this is fine. For a large app with fast-changing data, it adds up.</p>
+<h3>Ways to reduce the cost</h3>
+<ul>
+<li><strong>Split contexts</strong> by how often they change: a <code>UserContext</code> and a <code>CartContext</code> instead of one big <code>AppContext</code>.</li>
+<li><strong>Separate data from setters.</strong> Setters from <code>useState</code> never change, so components that only update can read a setter-only context and skip re-renders.</li>
+<li><strong>Memoise the value</strong> with <code>useMemo</code> so it is not a new object when the provider re-renders for other reasons. The React Compiler can do this for you.</li>
+</ul>
+<h3>Consider something else when</h3>
+<ul>
+<li><strong>The data is only two or three levels deep.</strong> Props are more explicit. Another option is passing JSX as <code>children</code> so the middle components do not need the data at all.</li>
+<li><strong>It is server data</strong>, like a list of products from an API. A data-fetching library handles caching and refetching better (see "Fetching data").</li>
+<li><strong>It changes very often and many components need different slices</strong>, like a big editor's state. A state library with selectors is usually a better fit (see "State management at scale").</li>
+</ul>
+<div class="key"><b>Interview tip</b>Interviewers often ask "is context a replacement for Redux?" A balanced answer: "Context is a way to pass values down, not a state manager. Combined with useState or useReducer it covers many apps, but it re-renders all consumers on any change, so for large, frequently changing state a library with selectors scales better."</div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Using a component outside its provider</strong> and silently getting the default value. Fix: use a custom hook that throws a clear error when the context is missing.</li>
+<li><strong>One giant context for everything.</strong> Fix: split by concern and by update frequency.</li>
+<li><strong>Reaching for context to avoid passing props two levels.</strong> Fix: pass props, or restructure with <code>children</code>.</li>
+<li><strong>Putting server data in context with manual fetching.</strong> Fix: use a data-fetching library or your framework's data APIs.</li>
+<li><strong>Expecting <code>useContext</code> to read a provider in the same component.</strong> It looks only at providers <em>above</em> the calling component. Fix: read the context in a child.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What problem does Context solve?</summary><p>It avoids prop drilling, which is passing a prop through many components that do not need it just to reach a deep child. A provider makes a value available to every component below it, and any of them can read it with <code>useContext</code>. It is best for global, rarely changing values like theme, auth and locale.</p></details>
+<details><summary>What happens when a context value changes?</summary><p>React re-renders every component that reads that context, even if it uses only part of the value, and even if a parent in between is memoised. That is why I split contexts by concern, keep setters separate from data when it matters, and avoid putting fast-changing data in a widely used context.</p></details>
+<details><summary>Is Context a replacement for Redux or Zustand?</summary><p>Not exactly. Context is a transport mechanism, not a state manager. With <code>useState</code> or <code>useReducer</code> it handles a lot of app state well. But libraries like Zustand or Redux let components subscribe to slices, which avoids unnecessary re-renders, and they add tooling. I would start with context and move to a library if performance or complexity demands it.</p></details>
+<details><summary>What does the default value in createContext do?</summary><p>It is what <code>useContext</code> returns when there is no matching provider above the component. It is useful for tests or simple cases, but for contexts that hold state I usually pass <code>null</code> and throw an error in a custom hook, so a missing provider is caught immediately.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Build a theme switcher. Create a <code>ThemeProvider</code> that holds <code>'light'</code> or <code>'dark'</code> and a <code>useTheme</code> hook. Add a <code>ThemeToggle</code> button nested three components deep and a <code>Panel</code> elsewhere whose background changes with the theme. No props may carry the theme.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { createContext, useContext, useState } from 'react';
+
+const ThemeContext = createContext(null);
+
+function ThemeProvider({ children }) {
+  const [theme, setTheme] = useState('light');
+  const toggle = () =&gt; setTheme(t =&gt; (t === 'light' ? 'dark' : 'light'));
+  return &lt;ThemeContext value={{ theme, toggle }}&gt;{children}&lt;/ThemeContext&gt;;
+}
+
+function useTheme() {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) throw new Error('useTheme must be used inside ThemeProvider');
+  return ctx;
+}
+
+function ThemeToggle() {
+  const { theme, toggle } = useTheme();
+  return &lt;button onClick={toggle}&gt;Switch from {theme}&lt;/button&gt;;
+}
+
+function Panel() {
+  const { theme } = useTheme();
+  const style = theme === 'dark'
+    ? { background: '#222', color: '#eee' }
+    : { background: '#fff', color: '#222' };
+  return &lt;div style={{ ...style, padding: 16 }}&gt;Themed panel&lt;/div&gt;;
+}
+
+const Toolbar = () =&gt; &lt;nav&gt;&lt;Menu /&gt;&lt;/nav&gt;;
+const Menu = () =&gt; &lt;div&gt;&lt;ThemeToggle /&gt;&lt;/div&gt;;
+
+export default function App() {
+  return (
+    &lt;ThemeProvider&gt;
+      &lt;Toolbar /&gt;
+      &lt;Panel /&gt;
+    &lt;/ThemeProvider&gt;
+  );
+}</code></pre>
+<p>On React 18, replace <code>&lt;ThemeContext value=...&gt;</code> with <code>&lt;ThemeContext.Provider value=...&gt;</code>.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Context passes a value to any depth without prop drilling.</li>
+<li>Create it, provide it with <code>&lt;MyContext value={...}&gt;</code> (React 19), and read it with <code>useContext</code>.</li>
+<li>Pair it with state and wrap it in a provider component and custom hook.</li>
+<li>Every consumer re-renders when the value changes, so split contexts and avoid it for fast-changing or server data.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="context"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/refs/">← useRef and the DOM</a><a class="next" href="/react/reducers/">useReducer →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

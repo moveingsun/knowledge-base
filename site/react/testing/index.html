@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing React components · React interview prep</title>
+<meta name="description" content="Vitest and React Testing Library: rendering, querying by role, user events and testing async code.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/testing/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="rendering,state-in-depth,effects,effect-pitfalls,refs,context,reducers,custom-hooks,data-fetching,routing,styling,typescript,testing">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Intermediate · lesson 13 of 13 · about 8 min</p>
+<h1>Testing React components</h1>
+<p class="lede">Vitest and React Testing Library: rendering, querying by role, user events and testing async code.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#tools">The tools and the idea behind them</a><a href="#render-query">Rendering and querying</a><a href="#user-events">Simulating the user</a><a href="#async">Testing async code</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Set up Vitest and React Testing Library in a Vite project.</li>
+<li>Render a component and find elements the way a user would, by role and label.</li>
+<li>Simulate clicks and typing with <code>user-event</code>, and test async results.</li>
+<li>Explain the "test behaviour, not implementation" idea in an interview.</li>
+</ul>
+</div></section>
+
+<section class="band" id="tools"><div class="wrap"><h2>The tools and the idea behind them</h2>
+<p>A React component test renders a component in a fake browser, interacts with it, and checks what appears on screen. Three tools usually work together:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Tool</th><th>Job</th></tr></thead><tbody>
+<tr><td><strong>Vitest</strong></td><td>The test runner: finds test files, runs them, and gives you <code>describe</code>, <code>test</code> and <code>expect</code>. Built for Vite projects; its API is almost identical to Jest.</td></tr>
+<tr><td><strong>jsdom</strong></td><td>A fake browser DOM that runs in Node, so components can render without a real browser.</td></tr>
+<tr><td><strong>React Testing Library (RTL)</strong></td><td>Renders components and gives you queries to find elements, plus <code>user-event</code> to simulate a person using the page.</td></tr>
+</tbody></table></div>
+<p>RTL's guiding idea is that a test is most trustworthy when it uses the component the same way a real person would. A user does not know your state variable names or which hook you used. They see text, buttons and inputs. So you test what they see and do.</p>
+<div class="key"><b>Why it matters</b>Tests tied to implementation details break whenever you refactor, even if the app still works. Tests based on behaviour only break when something a user would notice breaks.</div>
+<h3>Setup</h3>
+<pre><code>npm install -D vitest jsdom @testing-library/react @testing-library/dom @testing-library/user-event @testing-library/jest-dom</code></pre>
+<pre><code>// vite.config.js
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: './src/setupTests.js',
+  },
+});</code></pre>
+<pre><code>// src/setupTests.js
+import '@testing-library/jest-dom/vitest';</code></pre>
+<p>The setup file adds readable matchers like <code>toBeInTheDocument()</code> and <code>toBeDisabled()</code>. Add <code>"test": "vitest"</code> to your <code>package.json</code> scripts and run <code>npm test</code>.</p>
+</div></section>
+
+<section class="band" id="render-query"><div class="wrap"><h2>Rendering and querying</h2>
+<p>A test has three steps, often called <strong>Arrange, Act, Assert</strong>: render the component, interact with it, then check the result. Here is the simplest case, with no interaction:</p>
+<pre><code>// Greeting.jsx
+export function Greeting({ name }) {
+  return &lt;h1&gt;Hello, {name}&lt;/h1&gt;;
+}</code></pre>
+<pre><code>// Greeting.test.jsx
+import { render, screen } from '@testing-library/react';
+import { Greeting } from './Greeting';
+
+test('greets the user by name', () =&gt; {
+  render(&lt;Greeting name="Ada" /&gt;);
+  expect(
+    screen.getByRole('heading', { name: 'Hello, Ada' })
+  ).toBeInTheDocument();
+});</code></pre>
+<p><code>render</code> puts the component into the fake DOM. <code>screen</code> lets you search the whole page. <code>getByRole('heading', ...)</code> finds an element by its accessibility role and its accessible name, which is exactly how screen readers find things.</p>
+<h3>Which query to use</h3>
+<p>RTL recommends a priority order. Prefer the ones near the top because they match how real users, including those using assistive technology, find things.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Priority</th><th>Query</th><th>Use for</th></tr></thead><tbody>
+<tr><td>1</td><td><code>getByRole</code></td><td>Almost everything: buttons, links, headings, checkboxes, text boxes</td></tr>
+<tr><td>2</td><td><code>getByLabelText</code></td><td>Form fields with a <code>&lt;label&gt;</code></td></tr>
+<tr><td>3</td><td><code>getByPlaceholderText</code>, <code>getByText</code></td><td>Fields without labels; non-interactive text</td></tr>
+<tr><td>Last resort</td><td><code>getByTestId</code></td><td>When nothing visible identifies the element</td></tr>
+</tbody></table></div>
+<p>A nice side effect: if you cannot find a button by role, your markup is probably not accessible either (see "Accessibility in React").</p>
+<h3>get, query and find</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Prefix</th><th>If not found</th><th>Use when</th></tr></thead><tbody>
+<tr><td><code>getBy...</code></td><td>Throws an error</td><td>The element should be there now</td></tr>
+<tr><td><code>queryBy...</code></td><td>Returns <code>null</code></td><td>Checking something is <em>not</em> there</td></tr>
+<tr><td><code>findBy...</code></td><td>Waits, then rejects (returns a promise)</td><td>The element appears later, after async work</td></tr>
+</tbody></table></div>
+<p>Each has an <code>...AllBy</code> version that returns an array, for example <code>getAllByRole('listitem')</code>.</p>
+</div></section>
+
+<section class="band" id="user-events"><div class="wrap"><h2>Simulating the user</h2>
+<p>The <code>user-event</code> library simulates real interactions. A real click fires pointer, mouse, focus and click events in order; typing fires key events for every character. That makes tests closer to reality than firing a single fake event.</p>
+<pre><code>// Counter.jsx
+import { useState } from 'react';
+
+export function Counter() {
+  const [count, setCount] = useState(0);
+  return (
+    &lt;&gt;
+      &lt;p&gt;Count: {count}&lt;/p&gt;
+      &lt;button onClick={() =&gt; setCount(c =&gt; c + 1)}&gt;Increment&lt;/button&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<pre><code>// Counter.test.jsx
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Counter } from './Counter';
+
+test('increments when the button is clicked', async () =&gt; {
+  const user = userEvent.setup();
+  render(&lt;Counter /&gt;);
+
+  await user.click(screen.getByRole('button', { name: 'Increment' }));
+  await user.click(screen.getByRole('button', { name: 'Increment' }));
+
+  expect(screen.getByText('Count: 2')).toBeInTheDocument();
+});</code></pre>
+<p>Notice three things. You call <code>userEvent.setup()</code> before rendering. Every <code>user</code> method returns a promise, so you <code>await</code> it and mark the test <code>async</code>. And the test never touches <code>count</code> or <code>setCount</code>; it only uses what is on screen.</p>
+<h3>Testing callbacks with mock functions</h3>
+<p>To check that a component calls a prop, pass a mock function from <code>vi.fn()</code>:</p>
+<pre><code>import { vi } from 'vitest';
+
+test('submits the typed name', async () =&gt; {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn();
+  render(&lt;NameForm onSubmit={onSubmit} /&gt;);
+
+  await user.type(screen.getByLabelText('Name'), 'Ada');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+
+  expect(onSubmit).toHaveBeenCalledWith('Ada');
+});</code></pre>
+</div></section>
+
+<section class="band" id="async"><div class="wrap"><h2>Testing async code</h2>
+<p>When a component fetches data, the result is not on screen right away. Use a <code>findBy</code> query, which retries until the element appears or a timeout passes (one second by default).</p>
+<pre><code>// UserName.jsx
+import { useEffect, useState } from 'react';
+
+export function UserName({ fetchUser }) {
+  const [user, setUser] = useState(null);
+  useEffect(() =&gt; {
+    fetchUser().then(setUser);
+  }, [fetchUser]);
+  return user ? &lt;h2&gt;{user.name}&lt;/h2&gt; : &lt;p&gt;Loading...&lt;/p&gt;;
+}</code></pre>
+<pre><code>// UserName.test.jsx
+import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
+import { UserName } from './UserName';
+
+test('shows the user after loading', async () =&gt; {
+  const fetchUser = vi.fn().mockResolvedValue({ name: 'Ada' });
+  render(&lt;UserName fetchUser={fetchUser} /&gt;);
+
+  expect(screen.getByText('Loading...')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Ada' })).toBeInTheDocument();
+  expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+});</code></pre>
+<p>Here the fetch function is passed in as a prop, which makes it easy to fake. In real apps that call <code>fetch</code> directly, teams commonly use <strong>Mock Service Worker (MSW)</strong>, which intercepts network requests in tests and returns fake responses, so your components stay unchanged. That is a popular practice, not an official React recommendation.</p>
+<div class="key"><b>About act()</b>You may see warnings about updates "not wrapped in act(...)". RTL's <code>render</code>, <code>user-event</code> and <code>findBy</code> already handle <code>act</code> for you. The warning usually means a state update happened after the test stopped waiting, so add a <code>findBy</code> or <code>waitFor</code> for the final state.</div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Testing implementation details.</strong> Checking state values or calling component methods breaks on refactors. Assert on what the user sees.</li>
+<li><strong>Using <code>getBy</code> for something that appears later.</strong> It fails instantly. Use <code>await findBy...</code>.</li>
+<li><strong>Using <code>getBy</code> to check something is absent.</strong> It throws. Use <code>queryBy...</code> with <code>not.toBeInTheDocument()</code>.</li>
+<li><strong>Forgetting to <code>await</code> user-event calls.</strong> Assertions then run before the interaction finishes. Make the test <code>async</code> and await each call.</li>
+<li><strong>Reaching for <code>data-testid</code> first.</strong> Prefer roles and labels; test ids are a last resort.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>How do you test React components?</summary><p>I use Vitest (or Jest) as the runner and React Testing Library to render components and query them the way a user would, mostly by role and label. I simulate interactions with <code>user-event</code> and assert on what appears on screen. For full user journeys across pages I would add a few end-to-end tests with a tool like Playwright.</p></details>
+<details><summary>What does "test behaviour, not implementation" mean?</summary><p>It means tests interact with the component through its rendered output, like clicking a labelled button and checking the text that appears, instead of inspecting state or internal functions. Then I can refactor, for example swap <code>useState</code> for <code>useReducer</code>, and the tests still pass as long as the user experience is the same.</p></details>
+<details><summary>What is the difference between getBy, queryBy and findBy?</summary><p><code>getBy</code> returns the element or throws, so I use it when the element should already be there. <code>queryBy</code> returns <code>null</code> instead of throwing, which is right for asserting something is absent. <code>findBy</code> returns a promise and retries, so I use it for elements that appear after async work.</p></details>
+<details><summary>Why prefer getByRole?</summary><p>It finds elements the way assistive technology does, by role and accessible name, so the test reflects real usage. It also nudges me toward accessible markup: if <code>getByRole('button', { name: 'Save' })</code> fails, a screen reader user probably cannot find that button either.</p></details>
+<details><summary>How do you test a component that fetches data?</summary><p>I mock the network, either by injecting a fake function or, more commonly, with Mock Service Worker so the component code stays real. Then I assert the loading state, await a <code>findBy</code> for the loaded content, and also test the error path by making the mock fail.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Write a <code>Toggle</code> component that shows a button labelled "Show details" and, when clicked, reveals a paragraph "Here are the details" and changes the button label to "Hide details". Write a test that checks the paragraph is hidden at first, appears after one click, and disappears after a second click.</p>
+<details><summary>Show a solution</summary>
+<pre><code>// Toggle.jsx
+import { useState } from 'react';
+
+export function Toggle() {
+  const [open, setOpen] = useState(false);
+  return (
+    &lt;&gt;
+      &lt;button onClick={() =&gt; setOpen(o =&gt; !o)}&gt;
+        {open ? 'Hide details' : 'Show details'}
+      &lt;/button&gt;
+      {open &amp;&amp; &lt;p&gt;Here are the details&lt;/p&gt;}
+    &lt;/&gt;
+  );
+}</code></pre>
+<pre><code>// Toggle.test.jsx
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Toggle } from './Toggle';
+
+test('shows and hides details', async () =&gt; {
+  const user = userEvent.setup();
+  render(&lt;Toggle /&gt;);
+
+  expect(screen.queryByText('Here are the details')).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Show details' }));
+  expect(screen.getByText('Here are the details')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Hide details' }));
+  expect(screen.queryByText('Here are the details')).not.toBeInTheDocument();
+});</code></pre>
+<p>Notice that finding the button by its new name in the last step also checks that the label changed.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Vitest runs tests; React Testing Library renders and queries; jsdom fakes the browser.</li>
+<li>Find elements by role and label first, test ids last.</li>
+<li><code>getBy</code> for present, <code>queryBy</code> for absent, <code>findBy</code> for async.</li>
+<li>Use <code>userEvent.setup()</code> and <code>await</code> every interaction.</li>
+<li>Test what the user sees and does, not internal state.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="testing"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/typescript/">← React with TypeScript</a><a class="next" href="/react/performance/">Performance: memo, useMemo, useCallback and the React Compiler →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>useRef and the DOM · React interview prep</title>
+<meta name="description" content="Refs for values that don&#x27;t trigger renders, focusing inputs, measuring elements, and ref as a prop in React 19.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/refs/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="rendering,state-in-depth,effects,effect-pitfalls,refs,context,reducers,custom-hooks,data-fetching,routing,styling,typescript,testing">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Intermediate · lesson 5 of 13 · about 9 min</p>
+<h1>useRef and the DOM</h1>
+<p class="lede">Refs for values that don&#x27;t trigger renders, focusing inputs, measuring elements, and ref as a prop in React 19.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#what">A ref is a box React does not watch</a><a href="#values">Refs for values that should not re-render</a><a href="#dom">Refs to DOM nodes</a><a href="#ref-prop">Ref as a prop in React 19</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Explain what a ref is and how it differs from state.</li>
+<li>Use refs to store values like timer IDs that should not cause re-renders.</li>
+<li>Access DOM nodes to focus inputs, scroll and measure elements.</li>
+<li>Pass a ref to your own component using <code>ref</code> as a prop in React 19, and explain what <code>forwardRef</code> was.</li>
+</ul>
+</div></section>
+
+<section class="band" id="what"><div class="wrap"><h2>A ref is a box React does not watch</h2>
+<p><code>useRef</code> gives you a plain object with one property, <code>current</code>. You can read and change <code>current</code> whenever you like. React keeps the same object for the whole life of the component, but it does <strong>not</strong> re-render when you change it.</p>
+<pre><code>import { useRef } from 'react';
+
+export default function ClickCounter() {
+  const clicks = useRef(0);
+
+  function handleClick() {
+    clicks.current = clicks.current + 1;
+    console.log(`Clicked ${clicks.current} times`);
+  }
+
+  return &lt;button onClick={handleClick}&gt;Click me&lt;/button&gt;;
+}</code></pre>
+<p>The console shows the count going up, but nothing on screen changes, because changing a ref does not trigger a render. That is the whole point of a ref.</p>
+<div class="key"><b>Analogy</b>State is like a scoreboard: when it changes, everyone sees it. A ref is like a note in your pocket: you can update it whenever you want, but nobody else notices.</div>
+<div class="tw"><table class="stack"><thead><tr><th></th><th><code>useState</code></th><th><code>useRef</code></th></tr></thead><tbody>
+<tr><td>Change triggers a re-render</td><td>Yes</td><td>No</td></tr>
+<tr><td>How you change it</td><td>Call the setter</td><td>Assign <code>ref.current = ...</code></td></tr>
+<tr><td>Value during a render</td><td>A fixed snapshot</td><td>Whatever was last assigned</td></tr>
+<tr><td>Kept between renders</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Use for</td><td>Anything shown on screen</td><td>Timer IDs, DOM nodes, latest values for callbacks</td></tr>
+</tbody></table></div>
+<p>One rule: <strong>do not read or write <code>ref.current</code> during rendering</strong> (except to initialise it once). Rendering should be pure, and a ref changing silently during render makes the output unpredictable. Use refs in event handlers and effects.</p>
+</div></section>
+
+<section class="band" id="values"><div class="wrap"><h2>Refs for values that should not re-render</h2>
+<p>The most common non-DOM use is remembering something you need later in an event handler, such as an interval ID.</p>
+<pre><code>import { useState, useRef } from 'react';
+
+export default function Stopwatch() {
+  const [seconds, setSeconds] = useState(0);
+  const intervalRef = useRef(null);
+
+  function start() {
+    if (intervalRef.current) return; // already running
+    intervalRef.current = setInterval(() =&gt; {
+      setSeconds(s =&gt; s + 1);
+    }, 1000);
+  }
+
+  function stop() {
+    clearInterval(intervalRef.current);
+    intervalRef.current = null;
+  }
+
+  return (
+    &lt;&gt;
+      &lt;p&gt;{seconds}s&lt;/p&gt;
+      &lt;button onClick={start}&gt;Start&lt;/button&gt;
+      &lt;button onClick={stop}&gt;Stop&lt;/button&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>The interval ID is not shown on screen, so it does not belong in state. A plain <code>let</code> variable would not work either, because it is reset on every render. A ref survives renders without causing them.</p>
+<div class="grid"><div>
+<h3>Wrong: ref for displayed data</h3>
+<pre><code>const count = useRef(0);
+// Screen never updates
+&lt;button onClick={() =&gt; count.current++}&gt;
+  {count.current}
+&lt;/button&gt;</code></pre>
+</div><div>
+<h3>Right: state for displayed data</h3>
+<pre><code>const [count, setCount] = useState(0);
+// Screen updates on every click
+&lt;button onClick={() =&gt; setCount(c =&gt; c + 1)}&gt;
+  {count}
+&lt;/button&gt;</code></pre>
+</div></div>
+<div class="key"><b>Remember</b>If the value appears in your JSX, it is state. If only your handlers and effects need it, a ref may be right.</div>
+</div></section>
+
+<section class="band" id="dom"><div class="wrap"><h2>Refs to DOM nodes</h2>
+<p>React normally handles the DOM for you, but some things have no declarative equivalent: focusing an input, scrolling to an element, measuring size, or handing a node to a non-React library. For these, pass a ref object to a JSX element's <code>ref</code> attribute. After React creates the DOM node, it puts the node in <code>ref.current</code>. When the node is removed, React sets it back to <code>null</code>.</p>
+<h3>Focusing an input</h3>
+<pre><code>import { useRef } from 'react';
+
+export default function SearchBox() {
+  const inputRef = useRef(null);
+
+  return (
+    &lt;&gt;
+      &lt;input ref={inputRef} placeholder="Search" /&gt;
+      &lt;button onClick={() =&gt; inputRef.current.focus()}&gt;
+        Focus search
+      &lt;/button&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>For focusing on page load, the plain HTML <code>autoFocus</code> attribute is often enough. Refs shine when focus depends on what the user does.</p>
+<h3>Measuring an element</h3>
+<pre><code>import { useRef, useState, useLayoutEffect } from 'react';
+
+export default function Measured() {
+  const boxRef = useRef(null);
+  const [height, setHeight] = useState(0);
+
+  useLayoutEffect(() =&gt; {
+    setHeight(boxRef.current.getBoundingClientRect().height);
+  }, []);
+
+  return (
+    &lt;div ref={boxRef}&gt;
+      &lt;p&gt;Some content of unknown size.&lt;/p&gt;
+      &lt;p&gt;This box is {height}px tall.&lt;/p&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p><code>useLayoutEffect</code> works like <code>useEffect</code>, but it runs after the DOM is updated and <em>before</em> the browser paints. Use it for measurements that change what you render, to avoid a visible flicker. Prefer <code>useEffect</code> otherwise, since layout effects block painting.</p>
+<h3>Ref callbacks</h3>
+<p>Instead of a ref object, you can pass a function. React calls it with the node when it is attached. Since React 19, the function can return a cleanup function that runs when the node is removed (if you return one, React no longer calls your function with <code>null</code>). This is handy for lists, where you cannot call <code>useRef</code> in a loop.</p>
+<pre><code>&lt;li ref={node =&gt; {
+  itemsMap.set(item.id, node);
+  return () =&gt; itemsMap.delete(item.id);
+}}&gt;
+  {item.name}
+&lt;/li&gt;</code></pre>
+</div></section>
+
+<section class="band" id="ref-prop"><div class="wrap"><h2>Ref as a prop in React 19</h2>
+<p>What if you want a ref to the <code>&lt;input&gt;</code> inside your own <code>TextField</code> component? In React 19, function components can simply accept <code>ref</code> as a regular prop and pass it on.</p>
+<pre><code>// React 19
+import { useRef } from 'react';
+
+function TextField({ label, ref, ...rest }) {
+  return (
+    &lt;label&gt;
+      {label}
+      &lt;input ref={ref} {...rest} /&gt;
+    &lt;/label&gt;
+  );
+}
+
+export default function Form() {
+  const nameRef = useRef(null);
+  return (
+    &lt;&gt;
+      &lt;TextField label="Name" ref={nameRef} /&gt;
+      &lt;button onClick={() =&gt; nameRef.current.focus()}&gt;Edit name&lt;/button&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>Before React 19, <code>ref</code> was special and was not passed to components as a prop. You had to wrap the component in <code>forwardRef</code>:</p>
+<pre><code>// React 18 and earlier
+import { forwardRef } from 'react';
+
+const TextField = forwardRef(function TextField({ label, ...rest }, ref) {
+  return &lt;label&gt;{label}&lt;input ref={ref} {...rest} /&gt;&lt;/label&gt;;
+});</code></pre>
+<p><code>forwardRef</code> still works in React 19, but it is no longer needed for function components and the React team plans to deprecate it. You will see it in lots of existing code and component libraries, so recognise it. Other React 19 changes are summarised in "What's new in React 19".</p>
+<div class="key"><b>Interview tip</b>A nice answer to "how do you pass a ref to a child?" is: "In React 19 I just accept <code>ref</code> as a prop. In older code you wrap the child in <code>forwardRef</code>." It shows you know both the current way and the legacy way.</div>
+<p>Exposing the raw DOM node gives the parent full control. If you want to expose only a few methods, <code>useImperativeHandle</code> lets the child decide what <code>ref.current</code> contains. It is rare in app code but comes up in design systems.</p>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Using a ref for something displayed on screen.</strong> Fix: use state when the UI must update.</li>
+<li><strong>Reading <code>ref.current</code> during render</strong>, for example to show a DOM node's width. Fix: read it in an effect or handler, and store anything displayed in state.</li>
+<li><strong>Accessing a DOM ref before it is attached</strong>, such as in the component body on first render, where it is still <code>null</code>. Fix: use it in effects or event handlers, after the commit.</li>
+<li><strong>Using refs to manipulate DOM that React manages</strong>, like removing children React rendered. Fix: change state and let React update the DOM; use refs only for non-destructive actions like focus, scroll and measure.</li>
+<li><strong>Adding <code>forwardRef</code> to new React 19 code out of habit.</strong> Fix: accept <code>ref</code> as a prop.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What is the difference between useRef and useState?</summary><p>Both keep a value between renders. Changing state triggers a re-render and the value is a snapshot during each render. Changing <code>ref.current</code> does not trigger a render and is mutable. I use state for anything shown in the UI, and refs for things like timer IDs, DOM nodes or the latest value a callback needs.</p></details>
+<details><summary>When would you need direct DOM access in React?</summary><p>For things React has no declarative API for: focusing an input, scrolling an element into view, measuring size or position, playing media, or integrating a non-React library like a chart or map. I attach a ref to the element and use it in an event handler or effect.</p></details>
+<details><summary>How do you pass a ref to a child component?</summary><p>In React 19, a function component can accept <code>ref</code> as a normal prop and put it on the element it wants to expose. Before React 19 you had to wrap the component in <code>forwardRef</code>, which still works but is being phased out. If I only want to expose specific methods I can use <code>useImperativeHandle</code>.</p></details>
+<details><summary>Why can't you use a plain variable instead of a ref?</summary><p>Because the component function runs again on every render, so a local variable is recreated and loses its value. A ref is stored by React with the component, so it survives renders, but unlike state it does not cause them.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Build a chat view: a list of messages, an input and a Send button. After sending, clear the input, put focus back in it, and scroll the newest message into view.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useState, useRef, useEffect } from 'react';
+
+export default function Chat() {
+  const [messages, setMessages] = useState([]);
+  const [text, setText] = useState('');
+  const inputRef = useRef(null);
+  const endRef = useRef(null);
+
+  useEffect(() =&gt; {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  function send() {
+    if (!text.trim()) return;
+    setMessages(prev =&gt; [...prev, { id: Date.now(), text }]);
+    setText('');
+    inputRef.current.focus();
+  }
+
+  return (
+    &lt;div&gt;
+      &lt;ul style={{ height: 150, overflowY: 'auto' }}&gt;
+        {messages.map(m =&gt; &lt;li key={m.id}&gt;{m.text}&lt;/li&gt;)}
+        &lt;li ref={endRef} /&gt;
+      &lt;/ul&gt;
+      &lt;input ref={inputRef} value={text} onChange={e =&gt; setText(e.target.value)} /&gt;
+      &lt;button onClick={send}&gt;Send&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>Focus happens in the handler because it is a response to a click. Scrolling happens in an effect because it should follow any change to <code>messages</code>, after the new item is in the DOM.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>A ref is a mutable box that survives renders but never causes one.</li>
+<li>Use state for what is displayed; use refs for timer IDs, DOM nodes and other behind-the-scenes values.</li>
+<li>Attach refs to elements to focus, scroll and measure, and use them in handlers or effects, not during render.</li>
+<li>In React 19, pass <code>ref</code> as a normal prop; <code>forwardRef</code> is the legacy way.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="refs"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/effect-pitfalls/">← When you don&#x27;t need an effect</a><a class="next" href="/react/context/">Context →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

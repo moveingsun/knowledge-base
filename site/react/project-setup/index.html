@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setting up a React project · React interview prep</title>
+<meta name="description" content="Node and npm, creating an app with Vite, what each file does, and why Create React App is gone.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/project-setup/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="what-is-react,javascript-for-react,project-setup,jsx,components,props,conditional-rendering,lists-and-keys,events,state,forms,lifting-state,thinking-in-react">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Basics · lesson 3 of 13 · about 8 min</p>
+<h1>Setting up a React project</h1>
+<p class="lede">Node and npm, creating an app with Vite, what each file does, and why Create React App is gone.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#node">Node and npm: the tools around React</a><a href="#vite">Creating an app with Vite</a><a href="#files">What each file does</a><a href="#cra">Why Create React App is gone</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Explain what Node.js and npm do in a React project, even though React runs in the browser.</li>
+<li>Create and run a new React app with Vite from the command line.</li>
+<li>Walk through every important file in a fresh project and say what it does.</li>
+<li>Explain why Create React App was deprecated and what the React team recommends instead.</li>
+</ul>
+</div></section>
+
+<section class="band" id="node"><div class="wrap"><h2>Node and npm: the tools around React</h2>
+<p>Your finished React app runs in the browser. But while you develop, you need tools that run on your computer: a dev server, a compiler that turns JSX into plain JavaScript, and a bundler that packages everything for production. Those tools are written in JavaScript and run on <strong>Node.js</strong>, a JavaScript runtime outside the browser.</p>
+<p><strong>npm</strong> (Node Package Manager) comes with Node. It downloads packages such as <code>react</code> into a <code>node_modules</code> folder and runs scripts defined in <code>package.json</code>. Alternatives like pnpm, Yarn and Bun do the same job; which one a team uses is a preference.</p>
+<pre><code># Check what you have installed
+node --version
+npm --version
+
+# Common npm commands
+npm install            # install everything listed in package.json
+npm install zod        # add a package to "dependencies"
+npm install -D vitest  # add a dev-only package to "devDependencies"
+npm run dev            # run the "dev" script from package.json</code></pre>
+<p>Install a current LTS ("long-term support") version of Node from nodejs.org. At the time of writing (Vite 8), Vite requires Node 20.19+ or 22.12+, so anything older will fail with confusing errors. Node 20 reached end of life in April 2026, so in practice pick Node 22 or a newer LTS.</p>
+<div class="key"><b>Remember</b>Node is only for tooling here. Your users never need Node; they download the HTML, CSS and JavaScript files that the build produces.</div>
+</div></section>
+
+<section class="band" id="vite"><div class="wrap"><h2>Creating an app with Vite</h2>
+<p><strong>Vite</strong> (French for "fast", said "veet") is a build tool with a very fast dev server. It is the most common way to start a plain React app for learning, demos or a single-page app without a framework.</p>
+<pre><code># Create a project called my-app using the React template
+npm create vite@latest my-app -- --template react
+
+# Or the TypeScript version
+npm create vite@latest my-app -- --template react-ts
+
+cd my-app
+npm install
+npm run dev</code></pre>
+<p>The extra <code>--</code> passes <code>--template react</code> through npm to Vite's setup script. If you leave out the template, Vite asks you questions interactively, and it may offer to install and start the app for you. Recent versions also offer <code>react-compiler</code> and <code>react-compiler-ts</code> templates that turn on the React Compiler. After <code>npm run dev</code>, open <code>http://localhost:5173</code>. Edit <code>src/App.jsx</code>, save, and the browser updates instantly without losing your place. That is called <strong>Hot Module Replacement</strong> (HMR).</p>
+<h3>The scripts you will use</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>npm run dev</code></td><td>Starts the dev server with HMR. Use this while coding.</td></tr>
+<tr><td><code>npm run build</code></td><td>Creates an optimised production bundle in <code>dist/</code>.</td></tr>
+<tr><td><code>npm run preview</code></td><td>Serves the built <code>dist/</code> folder locally so you can check it.</td></tr>
+<tr><td><code>npm run lint</code></td><td>Runs ESLint, including React hooks rules, over your code.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="files"><div class="wrap"><h2>What each file does</h2>
+<p>A fresh Vite React project looks roughly like this (exact files vary a little between versions):</p>
+<pre><code>my-app/
+  index.html          the single HTML page; has &lt;div id="root"&gt;
+  package.json        project name, scripts, dependencies
+  package-lock.json   exact installed versions (commit this)
+  vite.config.js      Vite settings; adds the React plugin
+  eslint.config.js    lint rules
+  public/             files copied as-is (favicon, robots.txt)
+  node_modules/       installed packages (never commit this)
+  src/
+    main.jsx          entry point: mounts React into #root
+    App.jsx           your top-level component
+    App.css, index.css
+    assets/           images imported from code</code></pre>
+<p>The key chain is <code>index.html</code> → <code>main.jsx</code> → <code>App.jsx</code>. The HTML page has an empty <code>div</code> and a script tag that loads <code>main.jsx</code>. That file tells React to take control of the div.</p>
+<pre><code>// src/main.jsx
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './index.css';
+import App from './App.jsx';
+
+createRoot(document.getElementById('root')).render(
+  &lt;StrictMode&gt;
+    &lt;App /&gt;
+  &lt;/StrictMode&gt;
+);</code></pre>
+<p>Notice three things. <code>createRoot</code> comes from <code>react-dom/client</code>, the browser renderer. Everything inside the root is managed by React from now on. And <code>StrictMode</code> is a development-only helper that runs some checks, including rendering components twice and running effects an extra time, to surface bugs. It does nothing in production. The double logging it causes surprises many beginners; "useEffect" explains why it is useful.</p>
+<h3>package.json in brief</h3>
+<pre><code>{
+  "name": "my-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "...",
+    "vite": "..."
+  }
+}</code></pre>
+<p><code>dependencies</code> ship with your app; <code>devDependencies</code> are only for building and testing. The caret (<code>^</code>) allows newer minor and patch versions. The lock file records the exact versions so every teammate gets the same install. Your version numbers will differ from this example.</p>
+<div class="key"><b>Interview tip</b>Be ready to explain the boot sequence: the browser loads index.html, which loads main.jsx, which calls createRoot on the root div and renders App. Many candidates who use AI tools have never looked at main.jsx.</div>
+</div></section>
+
+<section class="band" id="cra"><div class="wrap"><h2>Why Create React App is gone</h2>
+<p>For years, tutorials started with <code>npx create-react-app</code>. On 14 February 2025 the React team officially deprecated Create React App (CRA). New installs now print a deprecation warning. If an interviewer asks, give two reasons:</p>
+<ul>
+<li><strong>No active maintainers.</strong> This was the main reason the React team gave. It had also fallen behind faster tools like Vite.</li>
+<li><strong>It solved too little.</strong> CRA gave you a blank client-side app with no routing, data fetching or code splitting, so every team rebuilt those pieces, often poorly.</li>
+</ul>
+<h3>What the React team recommends now</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Situation</th><th>Recommended start</th></tr></thead><tbody>
+<tr><td>A new production app</td><td>A framework: <strong>Next.js</strong> (App Router), <strong>React Router</strong> v7 (framework mode) or <strong>Expo</strong> for mobile. react.dev also lists TanStack Start and RedwoodSDK as up-and-coming. These can still produce a plain client-side app if you want one.</td></tr>
+<tr><td>Learning, small SPAs, custom setups, adding React to an existing site</td><td>A build tool: <strong>Vite</strong>, Parcel or Rsbuild, adding a router and data library yourself.</td></tr>
+</tbody></table></div>
+<p>In this track we use Vite because it shows React with nothing extra on top. "Routing" and "SSR, hydration and Next.js" cover the framework side. In practice, many companies still maintain older CRA apps, so you may meet one at work; migrating it to Vite is a common task.</p>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Starting a new project with <code>create-react-app</code></strong> because an old tutorial says so. Fix: use Vite or a framework.</li>
+<li><strong>Committing <code>node_modules</code></strong>. Fix: keep it in <code>.gitignore</code> (Vite's template already does) and commit the lock file instead.</li>
+<li><strong>Opening <code>index.html</code> directly from disk</strong> and seeing a blank page. Fix: run <code>npm run dev</code>; the JSX needs Vite to compile it.</li>
+<li><strong>Using an outdated Node version.</strong> Fix: install a current LTS release and check with <code>node --version</code>.</li>
+<li><strong>Panicking when logs appear twice in development.</strong> Fix: that is StrictMode doing its job; it does not happen in production.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>How would you start a new React project today?</summary><p>For a real production app I would follow the React team's advice and pick a framework like Next.js or React Router, because they include routing, data loading and code splitting. For a small single-page app, a prototype or learning, I would use Vite with <code>npm create vite@latest</code> and add a router myself. I would not use Create React App, which was deprecated in 2025.</p></details>
+<details><summary>Why was Create React App deprecated?</summary><p>It no longer had active maintainers and it fell behind faster tools like Vite. More importantly, it only produced a bare client-side app with no routing, data fetching or code splitting, so the React team now points people to frameworks, or to build tools like Vite when they want to set things up themselves.</p></details>
+<details><summary>Why do you need Node.js if React runs in the browser?</summary><p>Node runs the development tooling: the dev server, the JSX compiler, the bundler, linters and tests. npm, which ships with Node, installs packages. The production output is static HTML, CSS and JavaScript, so end users do not need Node unless you use server rendering.</p></details>
+<details><summary>What does StrictMode do?</summary><p>It is a development-only wrapper that helps find bugs. It renders components twice and runs effects setup and cleanup an extra time, which exposes impure rendering and missing cleanup. It has no effect on the production build.</p></details>
+<details><summary>What is the difference between dependencies and devDependencies?</summary><p>Dependencies are packages your app needs at runtime, such as react and react-dom. DevDependencies are only needed for development and building, such as Vite, ESLint or a testing library. Bundlers only include code you actually import, so the split mainly matters for clarity and for server-side installs.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Create a Vite React app called <code>hello-react</code>, run it, and then: (1) replace the contents of <code>App.jsx</code> with a heading showing your name and today's date, (2) delete <code>App.css</code> and its import, (3) run <code>npm run build</code> and <code>npm run preview</code> and look inside the <code>dist</code> folder.</p>
+<details><summary>Show a solution</summary>
+<pre><code># terminal
+npm create vite@latest hello-react -- --template react
+cd hello-react
+npm install
+npm run dev</code></pre>
+<pre><code>// src/App.jsx
+export default function App() {
+  const today = new Date().toLocaleDateString();
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Hi, I am Sam&lt;/h1&gt;
+      &lt;p&gt;Today is {today}&lt;/p&gt;
+    &lt;/main&gt;
+  );
+}</code></pre>
+<p>Then stop the server and run <code>npm run build</code> followed by <code>npm run preview</code>. The <code>dist</code> folder contains one <code>index.html</code> and hashed JavaScript and CSS files in <code>dist/assets</code>. That is everything a static host needs.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Node and npm run the tooling; the browser runs the built app.</li>
+<li><code>npm create vite@latest my-app -- --template react</code>, then <code>npm install</code> and <code>npm run dev</code>.</li>
+<li>Boot chain: index.html → main.jsx (createRoot) → App.jsx.</li>
+<li>Create React App was deprecated in February 2025; use a framework or Vite.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="project-setup"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/javascript-for-react/">← The JavaScript you need for React</a><a class="next" href="/react/jsx/">JSX →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

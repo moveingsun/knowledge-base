@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Components · React interview prep</title>
+<meta name="description" content="Function components, naming rules, splitting a page into components, and importing and exporting them.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/components/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="what-is-react,javascript-for-react,project-setup,jsx,components,props,conditional-rendering,lists-and-keys,events,state,forms,lifting-state,thinking-in-react">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Basics · lesson 5 of 13 · about 8 min</p>
+<h1>Components</h1>
+<p class="lede">Function components, naming rules, splitting a page into components, and importing and exporting them.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#function">A component is a function that returns UI</a><a href="#purity">Two rules that prevent subtle bugs</a><a href="#splitting">Splitting a page into components</a><a href="#files">Importing and exporting components</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Write function components and explain the rules for naming them.</li>
+<li>Explain why components must be pure and must not be defined inside other components.</li>
+<li>Break a page design into a tree of components.</li>
+<li>Organise components into files with default and named exports.</li>
+</ul>
+</div></section>
+
+<section class="band" id="function"><div class="wrap"><h2>A component is a function that returns UI</h2>
+<p>A <strong>function component</strong> is a JavaScript function that returns JSX (or <code>null</code> to render nothing). React calls the function for you whenever it needs to know what that part of the screen should look like. Calling it is called <strong>rendering</strong>.</p>
+<pre><code>function Avatar() {
+  return (
+    &lt;img
+      className="avatar"
+      src="https://i.pravatar.cc/80?img=5"
+      alt="Ana Lima"
+    /&gt;
+  );
+}
+
+export default function TeamPage() {
+  return (
+    &lt;section&gt;
+      &lt;h1&gt;Our team&lt;/h1&gt;
+      &lt;Avatar /&gt;
+      &lt;Avatar /&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+<p>Notice that you never write <code>Avatar()</code> yourself. You write <code>&lt;Avatar /&gt;</code> and React decides when to call it. This lets React manage state, effects and updates for each instance. Every <code>Avatar</code> right now is identical; the lesson "Props" shows how to pass in different data.</p>
+<h3>Naming rules</h3>
+<ul>
+<li><strong>Start with a capital letter.</strong> JSX treats lowercase tags (<code>&lt;div&gt;</code>) as HTML elements and capitalised tags (<code>&lt;Avatar&gt;</code>) as components. Name it <code>avatar</code> and React will try to create an unknown <code>&lt;avatar&gt;</code> HTML element.</li>
+<li><strong>Use PascalCase</strong>: <code>UserProfile</code>, <code>NavBar</code>, <code>TodoItem</code>.</li>
+<li><strong>Name by what it is</strong>, not how it looks: <code>PriceTag</code> is better than <code>GreenBox</code>.</li>
+</ul>
+<div class="key"><b>Legacy note</b>Before hooks arrived in React 16.8 (2019), stateful components were written as classes extending <code>React.Component</code> with a <code>render()</code> method. You will see them in older codebases, and they are still needed for error boundaries (see "Error boundaries and error handling"). For new code, use function components.</div>
+</div></section>
+
+<section class="band" id="purity"><div class="wrap"><h2>Two rules that prevent subtle bugs</h2>
+<h3>Rule 1: keep rendering pure</h3>
+<p>A <strong>pure</strong> function returns the same output for the same inputs and does not change anything outside itself. React expects components to be pure during rendering, because it may render them more than once, in a different order, or throw the result away. StrictMode renders twice in development precisely to catch impure components.</p>
+<div class="grid"><div>
+<h3>Wrong: changes outside data</h3>
+<pre><code>let guestCount = 0;
+
+function Guest() {
+  guestCount = guestCount + 1;
+  return &lt;p&gt;Guest #{guestCount}&lt;/p&gt;;
+}
+// Numbers jump around, especially
+// in StrictMode</code></pre>
+</div><div>
+<h3>Right: output from inputs</h3>
+<pre><code>function Guest({ number }) {
+  return &lt;p&gt;Guest #{number}&lt;/p&gt;;
+}
+
+// &lt;Guest number={1} /&gt;
+// &lt;Guest number={2} /&gt;</code></pre>
+</div></div>
+<p>Side effects such as fetching data, setting timers or changing the document title belong in event handlers or in effects, not in the render body. "Handling events" and "useEffect" cover where they go.</p>
+<h3>Rule 2: define components at the top level</h3>
+<p>Never declare a component inside another component. Each render of the parent creates a brand-new function, so React sees a different component type every time. It throws away the child's DOM and state and rebuilds it, which is slow and causes inputs to lose focus.</p>
+<div class="grid"><div>
+<h3>Wrong</h3>
+<pre><code>function Page() {
+  function SearchBox() {
+    return &lt;input placeholder="Search" /&gt;;
+  }
+  return &lt;SearchBox /&gt;;
+}</code></pre>
+</div><div>
+<h3>Right</h3>
+<pre><code>function SearchBox() {
+  return &lt;input placeholder="Search" /&gt;;
+}
+
+function Page() {
+  return &lt;SearchBox /&gt;;
+}</code></pre>
+</div></div>
+<p>If the inner component needed data from the parent, pass it as a prop instead.</p>
+</div></section>
+
+<section class="band" id="splitting"><div class="wrap"><h2>Splitting a page into components</h2>
+<p>Real pages are built as a <strong>component tree</strong>: a root component (usually <code>App</code>) renders children, which render their own children. A good way to start is to draw boxes around parts of a design and name each box.</p>
+<pre><code>App
+├── Header
+│   ├── Logo
+│   └── NavLinks
+├── ProductList
+│   └── ProductCard   (repeated for each product)
+└── Footer</code></pre>
+<pre><code>function Logo() {
+  return &lt;strong className="logo"&gt;ShopCo&lt;/strong&gt;;
+}
+
+function NavLinks() {
+  return (
+    &lt;nav&gt;
+      &lt;a href="/"&gt;Home&lt;/a&gt; &lt;a href="/cart"&gt;Cart&lt;/a&gt;
+    &lt;/nav&gt;
+  );
+}
+
+function Header() {
+  return (
+    &lt;header&gt;
+      &lt;Logo /&gt;
+      &lt;NavLinks /&gt;
+    &lt;/header&gt;
+  );
+}
+
+export default function App() {
+  return (
+    &lt;&gt;
+      &lt;Header /&gt;
+      &lt;main&gt;Products go here&lt;/main&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<h3>When should something be its own component?</h3>
+<p>There is no official rule; these are common practices:</p>
+<ul>
+<li><strong>It repeats</strong>: cards, list items, buttons with the same style.</li>
+<li><strong>It has one clear job</strong> you can name. If you need "and" to describe it, consider splitting.</li>
+<li><strong>The file is getting long</strong>, often a sign at around 150 to 250 lines.</li>
+<li><strong>It has its own state</strong> that the rest of the page does not care about.</li>
+</ul>
+<p>Do not go too far the other way: a component for every single <code>div</code> makes code harder to follow. The full process for designing a component tree is in "Thinking in React".</p>
+</div></section>
+
+<section class="band" id="files"><div class="wrap"><h2>Importing and exporting components</h2>
+<p>As an app grows, you move components into their own files. A common convention is one main component per file, with the file named after the component.</p>
+<pre><code>// src/components/Avatar.jsx
+export default function Avatar({ src, name }) {
+  return &lt;img className="avatar" src={src} alt={name} /&gt;;
+}
+
+// src/components/Buttons.jsx: several small related components
+export function PrimaryButton({ children }) {
+  return &lt;button className="btn primary"&gt;{children}&lt;/button&gt;;
+}
+export function GhostButton({ children }) {
+  return &lt;button className="btn ghost"&gt;{children}&lt;/button&gt;;
+}
+
+// src/App.jsx
+import Avatar from './components/Avatar.jsx';
+import { PrimaryButton, GhostButton } from './components/Buttons.jsx';</code></pre>
+<p>Default exports suit "this file is one component". Named exports suit files with several related exports. Some teams use named exports only, because the import name must match and editors refactor them more reliably. Both are fine; consistency within a project matters more.</p>
+<div class="key"><b>Remember</b>The <code>.jsx</code> extension is a convention that tells tools the file contains JSX. Vite's React template uses it. TypeScript projects use <code>.tsx</code>.</div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Lowercase component names</strong>, so <code>&lt;card /&gt;</code> renders an unknown HTML tag. Fix: <code>Card</code>.</li>
+<li><strong>Defining a component inside another</strong>, which resets its state every render. Fix: move it to the top level and pass props.</li>
+<li><strong>Side effects in the render body</strong>, like fetching or changing a global variable. Fix: use event handlers or effects.</li>
+<li><strong>Calling a component as a function</strong>, <code>{Avatar()}</code>. React no longer sees it as a component, so its hooks become part of the parent and can break the Rules of Hooks. Fix: render it as <code>&lt;Avatar /&gt;</code>.</li>
+<li><strong>Forgetting to return</strong>, or returning nothing with braces on an arrow component. Fix: return JSX or <code>null</code>.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>What is a component in React?</summary><p>A component is a reusable, self-contained piece of UI. In modern React it is a function, named with a capital letter, that takes props and returns JSX. Components compose into a tree, which is how you build entire pages from small pieces.</p></details>
+<details><summary>Why must component names start with a capital letter?</summary><p>JSX uses the first letter to decide what a tag is. Lowercase tags compile to strings like <code>'div'</code> and become HTML elements, while capitalised tags compile to a reference to your function. A lowercase component would be treated as an unknown HTML element.</p></details>
+<details><summary>What does it mean for a component to be pure, and why does React care?</summary><p>It means that for the same props, state and context, it always returns the same JSX and does not modify anything outside itself during render. React relies on that because it may render components multiple times, pause rendering, or discard results, especially with concurrent features. Side effects belong in event handlers or effects instead.</p></details>
+<details><summary>Function components vs class components?</summary><p>Function components are plain functions that use hooks for state and lifecycle behaviour; they are shorter and are what the React docs teach. Class components extend <code>React.Component</code> and use methods like <code>componentDidMount</code>. Classes still appear in legacy code and are needed for error boundaries, but I write new components as functions.</p></details>
+<details><summary>Why should you not define a component inside another component?</summary><p>Each parent render creates a new function, so React treats it as a different component type and unmounts and remounts it. The child loses its state and DOM, inputs lose focus, and performance suffers. I define it at the top level and pass data through props.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Build a simple blog layout with three files in <code>src/components</code>: <code>Header.jsx</code> (site title and nav), <code>PostPreview.jsx</code> (a title, a date and a short paragraph), and <code>Footer.jsx</code>. Render a header, three post previews and a footer from <code>App.jsx</code>. Use default exports.</p>
+<details><summary>Show a solution</summary>
+<pre><code>// src/components/Header.jsx
+export default function Header() {
+  return (
+    &lt;header&gt;
+      &lt;h1&gt;My Dev Blog&lt;/h1&gt;
+      &lt;nav&gt;&lt;a href="/"&gt;Home&lt;/a&gt; &lt;a href="/about"&gt;About&lt;/a&gt;&lt;/nav&gt;
+    &lt;/header&gt;
+  );
+}
+
+// src/components/PostPreview.jsx
+export default function PostPreview() {
+  return (
+    &lt;article&gt;
+      &lt;h2&gt;Learning React&lt;/h2&gt;
+      &lt;time&gt;2026-12-01&lt;/time&gt;
+      &lt;p&gt;Notes from my first week without AI help.&lt;/p&gt;
+    &lt;/article&gt;
+  );
+}
+
+// src/components/Footer.jsx
+export default function Footer() {
+  return &lt;footer&gt;Built with React&lt;/footer&gt;;
+}
+
+// src/App.jsx
+import Header from './components/Header.jsx';
+import PostPreview from './components/PostPreview.jsx';
+import Footer from './components/Footer.jsx';
+
+export default function App() {
+  return (
+    &lt;&gt;
+      &lt;Header /&gt;
+      &lt;main&gt;
+        &lt;PostPreview /&gt;
+        &lt;PostPreview /&gt;
+        &lt;PostPreview /&gt;
+      &lt;/main&gt;
+      &lt;Footer /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<p>All three previews are identical for now. Making each one different is the exercise in the next lesson, "Props".</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>A component is a capitalised function that returns JSX; React calls it, you render it as a tag.</li>
+<li>Keep rendering pure; side effects go in handlers or effects.</li>
+<li>Define components at the top level, never inside other components.</li>
+<li>Split UI by responsibility and repetition, and organise it into files with imports and exports.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="components"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/jsx/">← JSX</a><a class="next" href="/react/props/">Props →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>

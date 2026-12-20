@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State in depth · React interview prep</title>
+<meta name="description" content="State as a snapshot, batching, updater functions, and updating objects and arrays without mutating them.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/state-in-depth/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="rendering,state-in-depth,effects,effect-pitfalls,refs,context,reducers,custom-hooks,data-fetching,routing,styling,typescript,testing">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">Intermediate · lesson 2 of 13 · about 9 min</p>
+<h1>State in depth</h1>
+<p class="lede">State as a snapshot, batching, updater functions, and updating objects and arrays without mutating them.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#snapshot">State is a snapshot</a><a href="#batching">Batching and updater functions</a><a href="#objects">Updating objects without mutating</a><a href="#arrays">Updating arrays without mutating</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Explain why state behaves like a snapshot, and why <code>console.log</code> right after <code>setState</code> shows the old value.</li>
+<li>Describe batching and use updater functions like <code>setCount(c =&gt; c + 1)</code>.</li>
+<li>Update objects and arrays in state without mutating them.</li>
+<li>Answer the "why is my count only going up by one?" interview question.</li>
+</ul>
+</div></section>
+
+<section class="band" id="snapshot"><div class="wrap"><h2>State is a snapshot</h2>
+<p>When React renders your component, it hands it the state values <em>for that render</em>. Those values are fixed for the whole render, including inside any event handlers created during it. Calling a set function does not change the variable you already have. It asks React for a new render with a new value.</p>
+<pre><code>import { useState } from 'react';
+
+export default function Counter() {
+  const [count, setCount] = useState(0);
+
+  function handleClick() {
+    setCount(count + 1);
+    console.log(count); // logs 0, not 1
+  }
+
+  return &lt;button onClick={handleClick}&gt;{count}&lt;/button&gt;;
+}</code></pre>
+<p>On the first click the log shows <code>0</code>. Inside this render, <code>count</code> is a plain constant equal to <code>0</code>. The new value <code>1</code> only exists in the <em>next</em> render, when React calls <code>Counter</code> again.</p>
+<div class="key"><b>Analogy</b>Each render is a photograph. Event handlers in that render can only see what is in their photograph. Setting state asks React to take a new photograph; it does not edit the old one.</div>
+<p>The snapshot rule also holds for async code. If a handler sets a timeout, the callback still sees the values from the render that created it:</p>
+<pre><code>function handleSend() {
+  setTimeout(() =&gt; {
+    alert(`You said: ${message}`); // message from the click's render
+  }, 3000);
+}</code></pre>
+<p>Even if the user edits <code>message</code> during those three seconds, the alert shows the old text. This is usually what you want. When you truly need the latest value inside a callback, a ref can help (see "useRef and the DOM").</p>
+</div></section>
+
+<section class="band" id="batching"><div class="wrap"><h2>Batching and updater functions</h2>
+<p>React does not re-render after every single set call. It waits until your event handler has finished, collects all the updates, and then does one render. This is called <strong>batching</strong>. Since React 18, batching happens everywhere: in event handlers, promises, timeouts and native event listeners.</p>
+<p>Batching plus snapshots explains a classic bug:</p>
+<div class="grid"><div>
+<h3>Wrong: adds 1, not 3</h3>
+<pre><code>function handleClick() {
+  setCount(count + 1); // 0 + 1
+  setCount(count + 1); // 0 + 1
+  setCount(count + 1); // 0 + 1
+}
+// Next render: count is 1</code></pre>
+</div><div>
+<h3>Right: adds 3</h3>
+<pre><code>function handleClick() {
+  setCount(c =&gt; c + 1); // 0 -&gt; 1
+  setCount(c =&gt; c + 1); // 1 -&gt; 2
+  setCount(c =&gt; c + 1); // 2 -&gt; 3
+}
+// Next render: count is 3</code></pre>
+</div></div>
+<p>On the left, every call reads the same snapshot, so you queue "set to 1" three times. On the right you pass an <strong>updater function</strong>. React puts the functions in a queue and, during the next render, runs them in order, feeding each one the result of the previous one.</p>
+<div class="tw"><table class="stack"><thead><tr><th>You call</th><th>What React queues</th><th>Use it when</th></tr></thead><tbody>
+<tr><td><code>setCount(5)</code></td><td>"Replace with 5"</td><td>The new value does not depend on the old one</td></tr>
+<tr><td><code>setCount(count + 1)</code></td><td>"Replace with (snapshot + 1)"</td><td>A single update based on the current render's value</td></tr>
+<tr><td><code>setCount(c =&gt; c + 1)</code></td><td>"Take the latest value and add 1"</td><td>Several updates in a row, or updates from async code</td></tr>
+</tbody></table></div>
+<p>Updater functions should be pure: just calculate and return the next value. Name the argument after the state (<code>c</code>, <code>prevCount</code>, <code>prev</code>) so it is clear what it holds. Using them everywhere is a matter of team style, not a rule.</p>
+<div class="key"><b>Interview tip</b>If asked "is setState asynchronous?", a precise answer is: "The set call itself runs immediately, but it does not change the current variable. React batches updates and applies them in the next render."</div>
+</div></section>
+
+<section class="band" id="objects"><div class="wrap"><h2>Updating objects without mutating</h2>
+<p>You can technically change an object stored in state, but React will not notice. React decides whether to re-render by comparing the old and new value with <code>Object.is</code>. If you mutate the object and pass the same object back, nothing looks different, so React may skip the render. Treat state as <strong>read-only</strong> and always pass a new object.</p>
+<div class="grid"><div>
+<h3>Wrong: mutation</h3>
+<pre><code>const [user, setUser] = useState({
+  name: 'Ana',
+  age: 30,
+});
+
+function birthday() {
+  user.age = user.age + 1;
+  setUser(user); // same object
+}</code></pre>
+</div><div>
+<h3>Right: a copy</h3>
+<pre><code>const [user, setUser] = useState({
+  name: 'Ana',
+  age: 30,
+});
+
+function birthday() {
+  setUser({ ...user, age: user.age + 1 });
+}</code></pre>
+</div></div>
+<p>The spread syntax <code>...user</code> copies all existing properties into a new object, and then <code>age</code> overrides one of them. Spread is shallow: it copies only one level. For nested objects you have to copy every level you change.</p>
+<pre><code>const [profile, setProfile] = useState({
+  name: 'Ana',
+  address: { city: 'Lisbon', zip: '1000' },
+});
+
+function moveTo(city) {
+  setProfile({
+    ...profile,
+    address: { ...profile.address, city },
+  });
+}</code></pre>
+<p>If the nesting gets deep, that is a hint to flatten your state. Some teams use the Immer library (or the <code>use-immer</code> hook) so they can write mutating-style code that produces copies behind the scenes. That is a common practice, not something React requires.</p>
+</div></section>
+
+<section class="band" id="arrays"><div class="wrap"><h2>Updating arrays without mutating</h2>
+<p>The same rule applies to arrays. Avoid methods that change the array in place, and use ones that return a new array.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Goal</th><th>Avoid (mutates)</th><th>Use (returns new array)</th></tr></thead><tbody>
+<tr><td>Add</td><td><code>push</code>, <code>unshift</code></td><td><code>[...items, newItem]</code>, <code>[newItem, ...items]</code></td></tr>
+<tr><td>Remove</td><td><code>splice</code>, <code>pop</code>, <code>shift</code></td><td><code>filter</code></td></tr>
+<tr><td>Change an item</td><td><code>items[i] = x</code></td><td><code>map</code></td></tr>
+<tr><td>Sort or reverse</td><td><code>sort</code>, <code>reverse</code></td><td><code>toSorted</code>, <code>toReversed</code>, or copy first: <code>[...items].sort()</code></td></tr>
+</tbody></table></div>
+<pre><code>import { useState } from 'react';
+
+export default function TodoList() {
+  const [todos, setTodos] = useState([
+    { id: 1, text: 'Learn state', done: false },
+  ]);
+
+  function add(text) {
+    setTodos(prev =&gt; [...prev, { id: Date.now(), text, done: false }]);
+  }
+
+  function remove(id) {
+    setTodos(prev =&gt; prev.filter(t =&gt; t.id !== id));
+  }
+
+  function toggle(id) {
+    setTodos(prev =&gt;
+      prev.map(t =&gt; (t.id === id ? { ...t, done: !t.done } : t))
+    );
+  }
+  // ...render the list with buttons that call add, remove and toggle
+}</code></pre>
+<p>Notice the <code>toggle</code> function. Using <code>map</code> creates a new array, but the items inside are still the old objects. So for the one item that changes, we also create a new object with <code>{ ...t, done: !t.done }</code>. Writing <code>t.done = !t.done</code> inside <code>map</code> would still be a mutation.</p>
+<div class="key"><b>Remember</b>New value in, new render out. If you hand React the same object or array, it assumes nothing changed.</div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Reading state right after setting it</strong> and expecting the new value. Fix: use the value you computed (<code>const next = count + 1; setCount(next); use(next);</code>), or react to it in the next render.</li>
+<li><strong>Several <code>setX(x + 1)</code> calls in a row.</strong> Fix: use the updater form <code>setX(prev =&gt; prev + 1)</code>.</li>
+<li><strong>Mutating then setting the same object</strong>, like <code>arr.push(x); setArr(arr)</code>. Fix: <code>setArr([...arr, x])</code>.</li>
+<li><strong>Copying only the top level of nested state.</strong> Fix: spread every level along the path you change, or flatten the state.</li>
+<li><strong>Using <code>sort()</code> directly on state.</strong> Fix: use <code>toSorted()</code> or sort a copy.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>Why does console.log show the old value right after I call setState?</summary><p>Because state is a snapshot for each render. The <code>count</code> variable in my handler is a constant from the render that created the handler. Calling <code>setCount</code> schedules a new render where <code>count</code> will have the new value, but it does not change the variable I already have.</p></details>
+<details><summary>What is batching?</summary><p>React groups several state updates that happen together, for example in one event handler, and does a single re-render at the end instead of one per update. Since React 18 this applies everywhere, including promises and timeouts. It avoids wasted renders and prevents the UI from showing half-updated state.</p></details>
+<details><summary>When should you pass a function to a state setter?</summary><p>When the next state depends on the previous state and there might be more than one update queued, or when the update runs later, for example in a timeout or after an await. The updater receives the latest queued value, so updates do not overwrite each other. For a simple one-off update, passing the value directly is fine.</p></details>
+<details><summary>Why should you not mutate state directly?</summary><p>React compares old and new state with <code>Object.is</code>. If I mutate an object and set the same reference, React may not re-render at all. Immutability also keeps old snapshots intact, which makes features like undo easy and lets optimisations like <code>memo</code> rely on cheap reference checks.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Build a shopping cart. Start with <code>[{ id: 1, name: 'Apple', qty: 1 }, { id: 2, name: 'Bread', qty: 2 }]</code>. Each row has "+" and "-" buttons. "-" on a quantity of 1 removes the item. Add a "+3" button on each row that calls the increase function three times in a row and really adds 3. No mutation allowed.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useState } from 'react';
+
+export default function Cart() {
+  const [items, setItems] = useState([
+    { id: 1, name: 'Apple', qty: 1 },
+    { id: 2, name: 'Bread', qty: 2 },
+  ]);
+
+  function increase(id) {
+    setItems(prev =&gt;
+      prev.map(i =&gt; (i.id === id ? { ...i, qty: i.qty + 1 } : i))
+    );
+  }
+
+  function decrease(id) {
+    setItems(prev =&gt;
+      prev
+        .map(i =&gt; (i.id === id ? { ...i, qty: i.qty - 1 } : i))
+        .filter(i =&gt; i.qty &gt; 0)
+    );
+  }
+
+  return (
+    &lt;ul&gt;
+      {items.map(i =&gt; (
+        &lt;li key={i.id}&gt;
+          {i.name} x {i.qty}
+          &lt;button onClick={() =&gt; increase(i.id)}&gt;+&lt;/button&gt;
+          &lt;button onClick={() =&gt; decrease(i.id)}&gt;-&lt;/button&gt;
+          &lt;button onClick={() =&gt; { increase(i.id); increase(i.id); increase(i.id); }}&gt;
+            +3
+          &lt;/button&gt;
+        &lt;/li&gt;
+      ))}
+    &lt;/ul&gt;
+  );
+}</code></pre>
+<p>"+3" works because <code>increase</code> uses an updater function, so each call builds on the previous result instead of the stale snapshot.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>State is a snapshot: values are fixed for the whole render.</li>
+<li>React batches updates and re-renders once after your handler finishes.</li>
+<li>Use <code>setX(prev =&gt; ...)</code> when the next value depends on the previous one.</li>
+<li>Never mutate state; create new objects and arrays with spread, <code>map</code> and <code>filter</code>.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="state-in-depth"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/rendering/">← How rendering works</a><a class="next" href="/react/effects/">useEffect →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Checked against react.dev, December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>
