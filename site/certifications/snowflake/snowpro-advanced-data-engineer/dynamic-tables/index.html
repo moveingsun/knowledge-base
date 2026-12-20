@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic tables and declarative pipelines · Data Engineer study guide</title>
+<meta name="description" content="Target lag and DOWNSTREAM, refresh modes, incremental refresh limits, initialization, warehouses and cost, monitoring, dynamic Iceberg tables, and choosing dynamic tables vs streams and tasks vs materialized views.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-data-engineer/dynamic-tables/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-data-engineer/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Data Engineer study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 4 of 12 · Domain 1 · Data Movement · 28%</p>
+<h1>Dynamic tables and declarative pipelines</h1>
+<p class="lede">Target lag and DOWNSTREAM, refresh modes, incremental refresh limits, initialization, warehouses and cost, monitoring, dynamic Iceberg tables, and choosing dynamic tables vs streams and tasks vs materialized views.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#dt-model">What a dynamic table is and how it refreshes</a><a href="#dt-syntax">CREATE DYNAMIC TABLE syntax and parameters</a><a href="#target-lag">Target lag, DOWNSTREAM and scheduling</a><a href="#refresh-modes">Refresh modes and what blocks incremental refresh</a><a href="#init-ops">Initialization, suspend and resume, and manual refresh</a><a href="#cost-optimize">Warehouses, cost and optimizing incremental refresh</a><a href="#monitoring">Monitoring and troubleshooting</a><a href="#frozen-iceberg">Frozen regions, backfill and dynamic Iceberg tables</a><a href="#decision">Choosing dynamic tables, streams and tasks, materialized views or views</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="dt-model"><div class="wrap">
+<h2>What a dynamic table is and how it refreshes</h2>
+<p>A <span class="hi">dynamic table</span> is a table whose contents are defined by a single <code>SELECT</code> query. You do not insert into it. You state what the result should be, how stale it may get (the <em>target lag</em>), and which warehouse pays for refreshes. Snowflake then works out what changed in the sources and brings the table up to date. This is the "declarative" approach: you describe the end state, and Snowflake handles scheduling, ordering and change processing.</p>
+<p>Compare this with the procedural approach in chapter 3 (Streams, tasks and task graphs), where you write a stream to capture changes, a task to run on a schedule, and a <code>MERGE</code> that applies the changes. Dynamic tables replace all three for pipelines that can be written as SQL queries.</p>
+<h3>The refresh cycle</h3>
+<div class="flow"><div><b>Create</b><span>Snowflake parses the query and finds base objects</span></div><i>→</i><div><b>Detect</b><span>Checks sources for changes on a schedule driven by target lag</span></div><i>→</i><div class="o"><b>Compute</b><span>Incremental (changed rows) or full (whole result)</span></div><i>→</i><div><b>Apply</b><span>Result committed atomically; readers never see a partial refresh</span></div></div>
+<ul>
+<li><b>Change tracking</b> must be enabled on every base object. If you own the base tables, Snowflake turns it on at creation. If you do not, the owner must enable it first or creation fails.</li>
+<li><b>Pipelines</b>: when one dynamic table reads another, Snowflake infers the dependency graph (a DAG) from the queries. You never declare dependencies. Refreshes run in dependency order.</li>
+<li><b>Snapshot isolation</b>: in one refresh cycle, all tables in the graph read the sources as of the same point in time (the <em>data timestamp</em>). Joins across two dynamic tables therefore see consistent data.</li>
+<li><b>Owner role runs refreshes</b>: background refreshes run as the owning role (by default under an internal system user). If that role loses <code>SELECT</code> on a source or <code>USAGE</code> on the warehouse, refreshes fail.</li>
+</ul>
+<h3>Where dynamic tables fit and where they do not</h3>
+<div class="grid"><div>
+<p><b>Good fit</b></p>
+<ul>
+<li>Multi-step SQL transformations (bronze, silver, gold layers).</li>
+<li>Joins, aggregations, window functions, <code>LATERAL FLATTEN</code> of semi-structured data.</li>
+<li>Freshness of one minute or more is acceptable.</li>
+<li>Pipelines managed as code with dbt or DCM projects, using <code>CREATE OR ALTER</code>.</li>
+</ul>
+</div><div>
+<p><b>Poor fit</b></p>
+<ul>
+<li>Freshness under 60 seconds (minimum target lag is 60 seconds).</li>
+<li>Logic needing stored procedures, external functions, loops, branches or multi-statement transactions.</li>
+<li>Strict, guaranteed refresh times such as "run at 02:00 every day" (use a task with a CRON schedule).</li>
+<li>Base objects that are external tables, streams, materialized views or directory tables (not supported).</li>
+</ul>
+</div></div>
+<div class="tw"><table class="stack"><thead><tr><th>Limit or rule</th><th>Value</th></tr></thead><tbody>
+<tr><td>Minimum target lag</td><td>60 seconds</td></tr>
+<tr><td>Dynamic tables per account</td><td>Up to 50,000</td></tr>
+<tr><td>Temporary dynamic tables</td><td>Not supported (transient is supported)</td></tr>
+<tr><td>DML on the dynamic table</td><td>Not allowed, except on frozen regions and custom incremental tables</td></tr>
+<tr><td>Supported sources</td><td>Standard tables, views, other dynamic tables, Snowflake-managed and externally managed Iceberg tables, Delta Direct tables, <code>VALUES</code></td></tr>
+<tr><td>Auto-suspend on failure</td><td>After 5 consecutive failed scheduled refreshes</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>A scenario lists a stream, a task and a hand-written MERGE that keep breaking on dependency order, and asks for the simplest fix: a chain of dynamic tables. If the requirement is "data within 30 seconds", dynamic tables are wrong. If the source is an external table or a stream, the dynamic table cannot read it directly.</div>
+</div></section>
+
+<section class="band" id="dt-syntax"><div class="wrap">
+<h2>CREATE DYNAMIC TABLE syntax and parameters</h2>
+<p>The minimum is a name, a target lag, a warehouse and a query. Everything else has a default.</p>
+<pre><code>CREATE OR REPLACE DYNAMIC TABLE analytics.silver.orders_enriched
+  TARGET_LAG = DOWNSTREAM
+  WAREHOUSE = transform_wh
+  INITIALIZATION_WAREHOUSE = transform_wh_xl   -- bigger compute for first build and reinitializations
+  REFRESH_MODE = ADAPTIVE
+  INITIALIZE = ON_CREATE
+  COMMENT = 'Orders joined to customers'
+AS
+SELECT o.order_id, o.order_ts, o.amount, c.customer_id, c.region
+FROM raw.sales.orders o
+JOIN raw.sales.customers c ON o.customer_id = c.customer_id
+WHERE o.status &lt;&gt; 'CANCELLED';
+
+CREATE OR REPLACE DYNAMIC TABLE analytics.gold.daily_region_sales
+  TARGET_LAG = '15 minutes'          -- the leaf table drives the whole pipeline
+  WAREHOUSE = transform_wh
+  REFRESH_MODE = ADAPTIVE
+AS
+SELECT region, DATE_TRUNC('day', order_ts) AS order_day, SUM(amount) AS revenue
+FROM analytics.silver.orders_enriched
+GROUP BY region, order_day;</code></pre>
+<h3>Key parameters</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter</th><th>What it does</th><th>Default and notes</th></tr></thead><tbody>
+<tr><td><code>TARGET_LAG</code></td><td>Maximum staleness relative to the root base tables, or <code>DOWNSTREAM</code></td><td>Required when the scheduler is on. Minimum 60 seconds.</td></tr>
+<tr><td><code>WAREHOUSE</code></td><td>Warehouse used for refreshes</td><td>Required. Owner needs <code>USAGE</code>.</td></tr>
+<tr><td><code>INITIALIZATION_WAREHOUSE</code></td><td>Warehouse for the initial build and reinitializations</td><td>Falls back to <code>WAREHOUSE</code>. Not useful for full-refresh tables.</td></tr>
+<tr><td><code>REFRESH_MODE</code></td><td><code>AUTO</code>, <code>FULL</code>, <code>INCREMENTAL</code>, <code>ADAPTIVE</code>, <code>CUSTOM_INCREMENTAL</code></td><td><code>AUTO</code>. Cannot be changed with <code>ALTER</code>.</td></tr>
+<tr><td><code>INITIALIZE</code></td><td><code>ON_CREATE</code> or <code>ON_SCHEDULE</code></td><td><code>ON_CREATE</code>. Cannot be changed after creation.</td></tr>
+<tr><td><code>SCHEDULER</code></td><td><code>ENABLE</code> or <code>DISABLE</code> automatic refresh</td><td>Unset means scheduler-managed. <code>DISABLE</code> forbids <code>TARGET_LAG</code>.</td></tr>
+<tr><td><code>TRANSIENT</code></td><td>No Fail-safe storage</td><td>Permanent by default. Lowers storage cost for heavily refreshed tables.</td></tr>
+<tr><td><code>CLUSTER BY</code></td><td>Clustering key for large outputs</td><td>Needs an explicit column list. Automatic Clustering does the work later.</td></tr>
+<tr><td><code>DATA_RETENTION_TIME_IN_DAYS</code></td><td>Time Travel window</td><td>1 day. Up to 90 on Enterprise Edition and above for permanent tables.</td></tr>
+<tr><td><code>FROZEN WHERE</code> / <code>BACKFILL FROM</code></td><td>Frozen region and seeding from existing data</td><td>See the frozen regions section. Old name <code>IMMUTABLE WHERE</code>.</td></tr>
+<tr><td><code>EXECUTE AS USER</code></td><td>Run refreshes as a named user instead of the system user</td><td>Owner role needs <code>IMPERSONATE</code> on the user.</td></tr>
+<tr><td><code>COPY GRANTS</code></td><td>Keep grants when replacing</td><td>Must appear before <code>AS</code>. Valid with <code>CREATE OR REPLACE</code> and clones; not supported in <code>CREATE OR ALTER</code>.</td></tr>
+</tbody></table></div>
+<h3>CREATE OR REPLACE versus CREATE OR ALTER</h3>
+<ul>
+<li><code>CREATE OR REPLACE</code> builds a hidden replacement, refreshes it, then swaps it in atomically. It reinitializes the table and its downstream incremental tables. Schedule it in a maintenance window.</li>
+<li><code>CREATE OR ALTER</code> is the declarative form used by dbt, DCM projects and CI/CD. It keeps data for property-only changes. It reinitializes when you change the query, add or drop columns, rename existing columns, change the refresh mode between <code>FULL</code> and <code>INCREMENTAL</code>/<code>ADAPTIVE</code> (switching between <code>INCREMENTAL</code> and <code>ADAPTIVE</code> does not reinitialize), or remove or change a frozen region (adding one does not). Changes to target lag, warehouse, scheduler or clustering keep data. It is not atomic: a failure can leave partial changes.</li>
+<li><code>CREATE OR ALTER</code> cannot suspend, resume, rename, swap, clone, convert transient status, or convert between regular and Iceberg tables.</li>
+<li>Omitting a property in <code>CREATE OR ALTER</code> resets it to its default. A common mistake is dropping <code>INITIALIZATION_WAREHOUSE</code> from the file and losing it.</li>
+<li>Prefix a DDL statement that targets a dynamic table with <code>EXPLAIN CHANGES</code> to predict the next refresh without running the statement. The <code>effects</code> column gives <code>effective_refresh_action</code>: <code>NO_DATA</code>, <code>INCREMENTAL</code>, <code>CUSTOM_INCREMENTAL</code>, <code>FULL</code>, <code>REINITIALIZE</code>, or the prediction-only values <code>CREATE</code> and <code>FAILURE</code>. You can also prefix a manual refresh. It covers only the target table, not upstream tables. (The docs' own examples use <code>ALTER DYNAMIC TABLE</code>; the <code>CREATE OR ALTER</code> example below follows the general "any DDL statement" rule.)</li>
+</ul>
+<pre><code>EXPLAIN CHANGES
+CREATE OR ALTER DYNAMIC TABLE analytics.gold.daily_region_sales
+  TARGET_LAG = '15 minutes' WAREHOUSE = transform_wh REFRESH_MODE = ADAPTIVE
+AS SELECT region, DATE_TRUNC('day', order_ts) AS order_day, SUM(amount) AS revenue, COUNT(*) AS orders
+FROM analytics.silver.orders_enriched GROUP BY region, order_day;
+-- effects column shows effective_refresh_action = REINITIALIZE (query text changed)</code></pre>
+<h3>Other usage rules</h3>
+<ul>
+<li><code>ORDER BY</code> in the definition is accepted but does not guarantee row order. Sort when you query.</li>
+<li>You need a column list to rename columns or to define clustering.</li>
+<li>Read the current definition with <code>GET_DDL</code> before replacing it.</li>
+<li>Grants on <code>TABLE</code> do not apply. Grant on <code>DYNAMIC TABLE</code>, and use <code>ON FUTURE DYNAMIC TABLES</code> for future grants.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"The team changed TARGET_LAG and the table rebuilt" is false: lag and warehouse changes never reinitialize. Changing the SELECT text always does. A deploy that silently lost a setting points to CREATE OR ALTER resetting omitted properties. A role with only SELECT sees the table in SHOW output but with text, warehouse and scheduling_state hidden: it lacks MONITOR.</div>
+</div></section>
+
+<section class="band" id="target-lag"><div class="wrap">
+<h2>Target lag, DOWNSTREAM and scheduling</h2>
+<p>Target lag is a <span class="hi">staleness goal</span>, not a refresh interval. A lag of 10 minutes means the content should never be more than about 10 minutes behind the base tables at the root of the pipeline. Snowflake uses heuristics to choose when to start each refresh so the goal is met. It is best effort: if a refresh takes longer than the lag, actual lag goes above the target.</p>
+<h3>Time-based lag versus DOWNSTREAM</h3>
+<ul>
+<li><b>Time-based</b> (<code>'5 minutes'</code>, <code>'2 hours'</code>, <code>'1 day'</code>): the table has its own freshness target.</li>
+<li><b><code>DOWNSTREAM</code></b>: the table has no schedule of its own. It refreshes only when a dynamic table that reads it needs fresh data, and it adopts the shortest lag among those consumers.</li>
+<li>A <code>DOWNSTREAM</code> table with no dynamic table consumer <span class="hi">never refreshes</span>, and Snowflake raises no error or warning. Ad hoc queries and BI tools are not consumers.</li>
+<li>Consumers that read through <code>DYNAMIC_TABLE_REFRESH_BOUNDARY()</code> do not count as downstream consumers.</li>
+</ul>
+<h3>Lag rules in a pipeline</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Upstream lag</th><th>Downstream lag</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>DOWNSTREAM</code></td><td>10 minutes</td><td>Recommended. Upstream refreshes only as needed to keep the leaf within 10 minutes.</td></tr>
+<tr><td>5 minutes</td><td>10 minutes</td><td>Valid. Upstream refreshes more often than strictly needed, costing more.</td></tr>
+<tr><td>10 minutes</td><td><code>DOWNSTREAM</code></td><td>Avoid. The leaf has no consumer, so it never refreshes.</td></tr>
+<tr><td><code>DOWNSTREAM</code></td><td><code>DOWNSTREAM</code></td><td>Nothing refreshes automatically.</td></tr>
+<tr><td>1 hour</td><td>10 minutes</td><td>Invalid. A table cannot be fresher than its source; Snowflake raises an error.</td></tr>
+</tbody></table></div>
+<ul>
+<li>If a refresh is still running when the next is due, Snowflake waits. Two refreshes of the same table never overlap.</li>
+<li>Snowflake can skip a downstream refresh if nothing upstream changed.</li>
+<li><code>DYNAMIC_TABLE_REFRESH_BOUNDARY(&lt;dynamic table&gt;)</code> in a query splits the pipeline. Refreshes no longer cascade across the boundary and snapshot consistency is lost there. Use it to wrap views or tables owned by another team, but not for inputs that must match in time.</li>
+</ul>
+<h3>Scheduler off: external orchestration</h3>
+<p>Set <code>SCHEDULER = DISABLE</code> when dbt, Airflow or another tool decides when to refresh. The table is excluded from scheduled and cascading refreshes; only <code>ALTER DYNAMIC TABLE ... REFRESH</code> updates it, and that manual refresh does not refresh upstream tables. <code>TARGET_LAG</code> shows as NULL. Changing the scheduler requires <code>OWNERSHIP</code>, not just <code>OPERATE</code>. Re-enable with <code>ALTER DYNAMIC TABLE t SET SCHEDULER = ENABLE TARGET_LAG = '30 minutes';</code>.</p>
+<div class="key"><b>Rule to memorize</b>Put an explicit lag on leaf (consumer-facing) tables and DOWNSTREAM on intermediate tables. The leaf drives refreshes for everything above it.</div>
+<div class="key"><b>Exam angles</b>"The gold table is always empty or stale but there are no errors": the leaf has TARGET_LAG = DOWNSTREAM. "Cloud Services credits are high with hundreds of dynamic tables": lag is too short; lengthen it or set DOWNSTREAM on intermediates. "Actual lag regularly exceeds target": the refresh takes longer than the lag, so speed up the query, resize the warehouse, or relax the lag.</div>
+</div></section>
+
+<section class="band" id="refresh-modes"><div class="wrap">
+<h2>Refresh modes and what blocks incremental refresh</h2>
+<p>Each dynamic table has one refresh mode, fixed at creation. <code>ALTER DYNAMIC TABLE</code> cannot change it; you need <code>CREATE OR REPLACE</code> (always reinitializes) or <code>CREATE OR ALTER</code> (reinitializes for changes to or from <code>FULL</code>, but not between <code>INCREMENTAL</code> and <code>ADAPTIVE</code>).</p>
+<div class="tw"><table class="stack"><thead><tr><th>Mode</th><th>Behavior</th><th>Use when</th></tr></thead><tbody>
+<tr><td><code>INCREMENTAL</code></td><td>Processes only rows changed since the last refresh and merges them. Never rebuilds on its own.</td><td>Query is supported and a small share of data changes per refresh (guideline: under about 5 percent).</td></tr>
+<tr><td><code>ADAPTIVE</code></td><td>Incremental by default, but reinitializes automatically when heuristics show an incremental refresh would cost much more (for example after <code>INSERT OVERWRITE</code> or a mass update upstream). Same query limits as <code>INCREMENTAL</code>.</td><td>Snowflake's recommended mode for incremental workloads, especially with occasional bulk changes.</td></tr>
+<tr><td><code>FULL</code></td><td>Reruns the whole query and replaces the result each refresh.</td><td>Unsupported constructs, high change rates, truncate-and-reload sources, small dimension tables, stacked blocking operators.</td></tr>
+<tr><td><code>AUTO</code></td><td>Default. Resolves once, at creation, to <code>ADAPTIVE</code> or <code>FULL</code> (or <code>CUSTOM_INCREMENTAL</code> when <code>REFRESH USING</code> is present). Never re-evaluated.</td><td>Exploration. Snowflake recommends an explicit mode in production.</td></tr>
+<tr><td><code>CUSTOM_INCREMENTAL</code></td><td>You write one <code>MERGE INTO SELF</code>, <code>INSERT INTO SELF</code> or <code>INSERT OVERWRITE INTO SELF ... DELETING WHERE</code> statement in <code>REFRESH USING</code>; Snowflake schedules it.</td><td>Upserts or logic a SELECT cannot express; calling AI functions only on new or changed rows.</td></tr>
+</tbody></table></div>
+<p>Older tables created with <code>AUTO</code> that resolved to <code>INCREMENTAL</code> keep <code>INCREMENTAL</code>; new <code>AUTO</code> tables resolve to <code>ADAPTIVE</code>. Exam questions written earlier may describe AUTO choosing between INCREMENTAL and FULL.</p>
+<h3>Behavior on failure and on query changes</h3>
+<ul>
+<li>Specifying <code>INCREMENTAL</code> or <code>ADAPTIVE</code> with an unsupported query fails creation with a compilation error. <code>AUTO</code> silently picks <code>FULL</code>.</li>
+<li>If something later makes an incremental definition unsupported (for example replacing an IMMUTABLE UDF it calls), refreshes fail. They do not switch to <code>FULL</code>. Recreate the table.</li>
+<li>Check the resolved mode and the blocker:</li>
+</ul>
+<pre><code>SHOW DYNAMIC TABLES IN SCHEMA analytics.gold;
+SELECT "name", "refresh_mode", "refresh_mode_reason"
+FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()));
+-- refresh_mode_reason example: Unsupported query operator type: SetOperation[EXCEPT]</code></pre>
+<h3>What blocks incremental refresh</h3>
+<div class="grid"><div>
+<p><b>Forces FULL (or fails if INCREMENTAL/ADAPTIVE is set)</b></p>
+<ul>
+<li><code>MINUS</code>, <code>EXCEPT</code>, <code>INTERSECT</code></li>
+<li><code>LIMIT</code> / <code>TOP</code>, <code>CONNECT BY</code>, <code>UNPIVOT</code></li>
+<li><code>GROUP BY ROLLUP</code>, <code>CUBE</code>, <code>GROUPING SETS</code></li>
+<li>Subqueries outside <code>FROM</code> (<code>WHERE EXISTS</code>, <code>IN (SELECT ...)</code>)</li>
+<li>Outer joins with non-equality predicates</li>
+<li>Exact percentiles such as <code>PERCENTILE_CONT</code> (not listed on the current supported-queries page; treat as likely but unconfirmed)</li>
+<li><code>RANK</code>, <code>DENSE_RANK</code>, <code>PERCENT_RANK</code> with sliding frames</li>
+<li><code>CURRENT_TIMESTAMP</code> / <code>CURRENT_DATE</code> in the <code>SELECT</code> list</li>
+<li><code>RANDOM()</code>, <code>UUID_STRING()</code>, <code>SEQ1</code>-style sequences</li>
+<li><code>CURRENT_ROLE</code>, <code>CURRENT_WAREHOUSE</code>, <code>CURRENT_ACCOUNT</code>, <code>CURRENT_REGION</code>, and functions that depend on <code>CURRENT_USER</code></li>
+<li>UDTFs (allowed only in lateral joins, always full)</li>
+<li>Geospatial types; SQL UDFs that contain subqueries</li>
+<li>An upstream <code>FULL</code> dynamic table without a unique key or frozen region</li>
+</ul>
+</div><div>
+<p><b>Supported incrementally</b></p>
+<ul>
+<li>Inner and cross joins of any number of tables</li>
+<li>Outer joins on equality predicates</li>
+<li><code>UNION ALL</code>, <code>UNION</code>, <code>UNION [ALL] BY NAME</code></li>
+<li><code>GROUP BY</code>, <code>DISTINCT</code>, scalar aggregates</li>
+<li>Most window functions, <code>QUALIFY</code></li>
+<li><code>LATERAL FLATTEN</code> (but not selecting its <code>SEQ</code> column)</li>
+<li><code>PIVOT</code> with a fixed value list</li>
+<li>Subqueries and CTEs in <code>FROM</code></li>
+<li><code>CURRENT_TIMESTAMP</code> in <code>WHERE</code>, <code>HAVING</code> or <code>QUALIFY</code></li>
+<li>IMMUTABLE scalar UDFs; VOLATILE UDFs and Cortex AI functions in <code>SELECT</code> only</li>
+<li>Approximate aggregates in <code>SELECT</code></li>
+</ul>
+</div></div>
+<p>Never supported in either mode: external functions, stored procedures, <code>SAMPLE</code>/<code>TABLESAMPLE</code>, <code>ANY_VALUE</code>, <code>WITH RECURSIVE</code>, structured OBJECT/ARRAY/MAP types. To stamp rows with a time in an incremental table, use <code>METADATA$ROW_LAST_COMMIT_TIME</code> instead of <code>CURRENT_TIMESTAMP</code> in the select list.</p>
+<h3>Custom incremental example</h3>
+<pre><code>CREATE OR REPLACE DYNAMIC TABLE analytics.silver.customer_latest (
+  customer_id NUMBER, email STRING, updated_at TIMESTAMP_NTZ)   -- column list is mandatory
+  TARGET_LAG = '5 minutes'
+  WAREHOUSE = transform_wh
+  REFRESH USING (
+    MERGE INTO SELF t
+    USING (SELECT customer_id, email, updated_at, METADATA$ACTION AS act
+           FROM raw.crm.customers CHANGES(INFORMATION =&gt; DEFAULT)
+           QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY updated_at DESC) = 1) s
+    ON t.customer_id = s.customer_id
+    WHEN MATCHED AND s.act = 'DELETE' THEN DELETE
+    WHEN MATCHED THEN UPDATE SET email = s.email, updated_at = s.updated_at
+    WHEN NOT MATCHED AND s.act = 'INSERT' THEN INSERT VALUES (s.customer_id, s.email, s.updated_at));</code></pre>
+<p><code>CHANGES()</code> takes no time bounds; Snowflake binds it to the refresh interval. Only one DML statement is allowed. You cannot combine <code>REFRESH USING</code> with <code>FROZEN WHERE</code>, cannot convert to a SELECT-based table, and dbt does not support this form.</p>
+<div class="key"><b>Exam angles</b>"Refreshes are full even though the query looks simple": check refresh_mode_reason for a blocker such as CURRENT_TIMESTAMP in SELECT, EXCEPT, or a non-equi outer join. "Creation fails with REFRESH_MODE = INCREMENTAL but works with AUTO": the query has an unsupported construct and AUTO picked FULL. "Incremental refreshes slower than full": switch to FULL or ADAPTIVE.</div>
+</div></section>
+
+<section class="band" id="init-ops"><div class="wrap">
+<h2>Initialization, suspend and resume, and manual refresh</h2>
+<h3>INITIALIZE</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Option</th><th>Behavior</th><th>Choose it when</th></tr></thead><tbody>
+<tr><td><code>ON_CREATE</code> (default)</td><td>The first refresh runs synchronously inside <code>CREATE</code>. If it fails, creation fails.</td><td>You want immediate data and immediate feedback on errors.</td></tr>
+<tr><td><code>ON_SCHEDULE</code></td><td><code>CREATE</code> returns at once; data appears at the next scheduled refresh. Queries before then fail with "Dynamic table is not initialized".</td><td>Large builds you do not want to block a deploy script; adding a leaf table; required with <code>REQUIRE USER</code>.</td></tr>
+</tbody></table></div>
+<p>Initialization and every later reinitialization run on <code>INITIALIZATION_WAREHOUSE</code> if set. A reinitialization is a full rebuild and costs much more than an incremental refresh. Causes include: changing the query or refresh mode, <code>CREATE OR REPLACE</code> upstream, removing a frozen region, policy changes, an <code>ADAPTIVE</code> heuristic decision, and failover for Iceberg-based tables. In refresh history it appears as <code>REFRESH_ACTION = 'REINITIALIZE'</code> with a <code>REINIT_REASON</code>.</p>
+<h3>Suspend and resume</h3>
+<pre><code>ALTER DYNAMIC TABLE analytics.silver.orders_enriched SUSPEND;
+ALTER DYNAMIC TABLE analytics.silver.orders_enriched RESUME;
+ALTER DYNAMIC TABLE analytics.gold.daily_region_sales SET TARGET_LAG = '1 hour';
+ALTER DYNAMIC TABLE analytics.gold.daily_region_sales SET WAREHOUSE = transform_wh_s;</code></pre>
+<ul>
+<li>Suspending stops scheduled refreshes. Data stays queryable and manual refreshes still work.</li>
+<li>Suspending a table also suspends everything downstream. Downstream tables cannot be resumed individually until the upstream is resumed. On resume, tables suspended by cascade resume too; tables a user suspended directly do not.</li>
+<li>Resume processes all changes that accumulated while suspended.</li>
+<li>If an incremental table stays suspended longer than the base tables' change-tracking retention (<code>DATA_RETENTION_TIME_IN_DAYS</code>, default 1 day, extended up to <code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code>), the change data expires and the only fix is to drop and recreate.</li>
+<li><b>Auto-suspend</b>: five consecutive failed scheduled refreshes suspend the table and its downstream tables. Failed manual refreshes do not count; any success resets the counter. Nothing auto-resumes: fix the cause, then <code>RESUME</code>.</li>
+<li><code>SHOW DYNAMIC TABLES</code> shows <code>scheduling_state</code> as RUNNING or SUSPENDED.</li>
+</ul>
+<h3>Manual refresh</h3>
+<pre><code>ALTER DYNAMIC TABLE analytics.silver.orders_enriched, analytics.gold.daily_region_sales REFRESH;</code></pre>
+<ul>
+<li>Listed tables refresh at one data timestamp; a shared upstream refreshes once.</li>
+<li>For scheduler-managed tables, manual refresh also refreshes required upstream tables, even when the table is suspended. The cascade stops at any upstream table with <code>SCHEDULER = DISABLE</code>. A manual refresh of a <code>SCHEDULER = DISABLE</code> table refreshes only that table and does not cascade upstream or downstream.</li>
+<li>A multi-table refresh is not atomic: tables that succeeded stay refreshed. Retry only the failed ones.</li>
+<li>Frequent manual refreshes can cause scheduled checks to be skipped, delaying downstream tables.</li>
+<li>Requires <code>OPERATE</code> on each table refreshed, including upstream tables that will refresh.</li>
+</ul>
+<h3>Drop, undrop, clone</h3>
+<p><code>DROP DYNAMIC TABLE</code> breaks downstream tables on their next refresh. <code>UNDROP DYNAMIC TABLE</code> restores it within Time Travel retention; check state and resume afterward. Clones of dynamic tables (and their downstream clones) start suspended, shown as <code>CLONED_AUTO_SUSPENDED</code> in graph history, and incremental clones may reinitialize on first refresh.</p>
+<h3>Privileges</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Privilege</th><th>Allows</th></tr></thead><tbody>
+<tr><td><code>CREATE DYNAMIC TABLE</code> on schema</td><td>Creating; also needs <code>USAGE</code> on database, schema and warehouse, and <code>SELECT</code> on sources</td></tr>
+<tr><td><code>SELECT</code> on dynamic table</td><td>Querying</td></tr>
+<tr><td><code>MONITOR</code></td><td>Metadata: SHOW output fields such as text, warehouse and scheduling_state; refresh and graph history</td></tr>
+<tr><td><code>OPERATE</code> (includes MONITOR)</td><td>Suspend, resume, manual refresh, change warehouse or target lag. No DML.</td></tr>
+<tr><td><code>OWNERSHIP</code> (includes OPERATE)</td><td>Drop, rename, change scheduler, transfer ownership; refreshes run as this role</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>"A pipeline stopped after a source table was dropped and recreated; nothing restarts after the fix": five failures auto-suspended it, so RESUME is required. "An on-call role must pause and refresh tables but not change them": grant OPERATE. "After ownership transfer refreshes fail": the new owner lacks SELECT on sources or USAGE on the warehouse. "Table suspended for a week now cannot refresh incrementally": change tracking data expired; recreate.</div>
+</div></section>
+
+<section class="band" id="cost-optimize"><div class="wrap">
+<h2>Warehouses, cost and optimizing incremental refresh</h2>
+<h3>Cost model</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Component</th><th>What drives it</th></tr></thead><tbody>
+<tr><td>Warehouse compute</td><td>Each refresh that has work to do. Billed per second (60-second minimum on resume) at the warehouse size. Frequency, query complexity, data volume and refresh mode all matter.</td></tr>
+<tr><td>Cloud Services</td><td>Change detection checks on every cycle, even when nothing changed. Billed only above 10 percent of daily warehouse credits. Short lags across many tables push this up.</td></tr>
+<tr><td>Storage</td><td>Stored results, Time Travel and Fail-safe. Incremental tables carry an extra per-row metadata column. Transient tables avoid Fail-safe. Dynamic Iceberg tables use external storage and incur no Snowflake storage cost; the storage is billed by whoever provides the external volume (normally your cloud provider).</td></tr>
+</tbody></table></div>
+<ul>
+<li>If no source changed, the refresh is recorded as <code>NO_DATA</code>, the warehouse stays suspended and no warehouse credits are used. Cloud Services checks still run.</li>
+<li>If a source changed, the warehouse resumes even if your filter means no output rows change.</li>
+<li>Dynamic tables use your warehouse, not serverless compute. Contrast with materialized views, which use serverless maintenance billed separately.</li>
+</ul>
+<h3>Warehouse choices</h3>
+<ul>
+<li>Use a <b>dedicated warehouse</b> for refreshes so their cost is easy to isolate in <code>QUERY_HISTORY</code> and <code>WAREHOUSE_METERING_HISTORY</code>.</li>
+<li>Set a larger <code>INITIALIZATION_WAREHOUSE</code> for big initial builds and reinitializations, and keep the regular warehouse small for incremental refreshes.</li>
+<li>Attribute cost per refresh by joining <code>DYNAMIC_TABLE_REFRESH_HISTORY</code> to <code>QUERY_HISTORY</code> on query ID. Chapter 7 (Monitoring pipelines and cost) covers account-wide cost views.</li>
+</ul>
+<h3>Cost reduction checklist</h3>
+<ul>
+<li>Use the longest acceptable lag; <code>DOWNSTREAM</code> on intermediates.</li>
+<li>Confirm AUTO did not resolve to <code>FULL</code> when you expected incremental.</li>
+<li>Suspend non-production pipelines outside working hours.</li>
+<li>Avoid <code>TRUNCATE</code> plus <code>COPY INTO</code> on sources. Prefer <code>INSERT OVERWRITE</code> with a <code>RELY</code> primary key.</li>
+<li>Expire old output rows with a storage lifecycle policy; freeze stable history with a frozen region.</li>
+<li>Alert on failures so backlogs do not build up.</li>
+</ul>
+<h3>Writing queries that refresh incrementally and fast</h3>
+<ul>
+<li><b>Baseline first</b>: run the SELECT alone. If it takes longer than the target lag, the table cannot meet the lag.</li>
+<li><b>One blocking operator per table</b>: split <code>GROUP BY</code>, <code>DISTINCT</code>, window functions and heavy joins into separate chained tables. Filter and deduplicate upstream.</li>
+<li><b>Materialize computed keys</b>: compute <code>DATE_TRUNC('minute', ts)</code> in an upstream table, then group by the plain column.</li>
+<li><b>Top-level aggregates</b>: an aggregate at the top of the query can reuse stored state; if a join sits above it, move the aggregate into its own table. This optimization applies only on create or <code>CREATE OR REPLACE</code>, not <code>CREATE OR ALTER</code>.</li>
+<li>Avoid <code>COUNT(DISTINCT ...)</code> in incremental aggregates.</li>
+<li><b>Windows</b>: always include <code>PARTITION BY</code>; without it every refresh is effectively full. Cluster sources on partition keys. For dedup, use <code>QUALIFY ROW_NUMBER() ... = 1</code> at the top level with the partition and order columns in the SELECT list.</li>
+<li><b>Joins</b>: equality joins only; replace range joins by binning timestamps upstream. In outer joins, put the more frequently changing table on the left, and use inner joins where integrity allows. Cluster the slower-changing side on the join key.</li>
+<li><b>Locality</b>: incremental refresh works best when under about 5 percent of rows or grouping keys change and changes cluster in few micro-partitions (for example recent timestamps).</li>
+<li><b>RELY primary key on sources</b>: <code>ALTER TABLE customers ADD CONSTRAINT pk PRIMARY KEY (customer_id) RELY;</code> lets Snowflake detect real changes after <code>INSERT OVERWRITE</code> instead of treating every row as new. RELY is not enforced; duplicates silently corrupt change detection, and a masking policy on the key disables this optimization.</li>
+<li><b>System-derived unique keys</b>: a <code>GROUP BY</code>, a <code>QUALIFY ROW_NUMBER() = 1</code>, or a pass-through RELY key gives a dynamic table a unique key (<code>SHOW UNIQUE KEYS IN t</code>). That lets a downstream table refresh incrementally even if this one is FULL, but you must set <code>REFRESH_MODE = INCREMENTAL</code> explicitly because AUTO picks FULL here.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Refresh credits spiked after the source load changed to TRUNCATE and reload": add a RELY primary key and use INSERT OVERWRITE, or use ADAPTIVE. "Window function table always refreshes fully": missing PARTITION BY. "Reinitializations are slow but incremental refreshes are fine": set a larger INITIALIZATION_WAREHOUSE. "Cost is high but data rarely changes": compute is near zero on NO_DATA, so look at lag-driven Cloud Services or FULL mode.</div>
+</div></section>
+
+<section class="band" id="monitoring"><div class="wrap">
+<h2>Monitoring and troubleshooting</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Tool</th><th>What it shows</th><th>Retention / notes</th></tr></thead><tbody>
+<tr><td>Snowsight: Catalog » Database Explorer, dynamic table page</td><td>Scheduling state, target and current lag, refresh mode. <b>Graph</b> tab shows the DAG; <b>Refresh History</b> tab shows each refresh with duration, lag and rows changed</td><td>Also Transformation » Dynamic tables for a fleet list</td></tr>
+<tr><td><code>INFORMATION_SCHEMA.DYNAMIC_TABLE_REFRESH_HISTORY()</code></td><td>Per refresh: <code>STATE</code>, <code>STATE_CODE</code>, <code>STATE_MESSAGE</code>, <code>REFRESH_ACTION</code> (NO_DATA, INCREMENTAL, FULL, REINITIALIZE), <code>REFRESH_TRIGGER</code> (e.g. SCHEDULED, MANUAL), data timestamp, start and end</td><td>7 days. <code>ERROR_ONLY =&gt; TRUE</code> filters failures</td></tr>
+<tr><td><code>INFORMATION_SCHEMA.DYNAMIC_TABLE_GRAPH_HISTORY()</code></td><td>Property history of each table: inputs, target lag, scheduling state, valid_from/valid_to</td><td>7 days. Clones show suspend reason <code>CLONED_AUTO_SUSPENDED</code> here</td></tr>
+<tr><td><code>INFORMATION_SCHEMA.DYNAMIC_TABLES()</code></td><td>Lag metrics: <code>target_lag_sec</code>, <code>maximum_lag_sec</code>, <code>time_within_target_lag_ratio</code>, last refresh state</td><td>7 days. A ratio below 0.90 means the table often misses its target</td></tr>
+<tr><td><code>SNOWFLAKE.ACCOUNT_USAGE.DYNAMIC_TABLE_REFRESH_HISTORY</code></td><td>Same refresh data for trend analysis</td><td>365 days, with ingestion latency typical of Account Usage</td></tr>
+<tr><td><code>SHOW DYNAMIC TABLES</code></td><td><code>refresh_mode</code>, <code>refresh_mode_reason</code>, warehouse, target_lag, scheduling_state, immutable_where</td><td>Only source for refresh_mode_reason</td></tr>
+<tr><td>Event table + alerts</td><td><code>refresh.status</code> events for push alerting</td><td>Set <code>LOG_EVENT_LEVEL</code> first; logging costs credits</td></tr>
+</tbody></table></div>
+<pre><code>-- Failed refreshes in a schema over the last 7 days
+SELECT name, state, state_code, state_message, refresh_action, data_timestamp
+FROM TABLE(analytics.INFORMATION_SCHEMA.DYNAMIC_TABLE_REFRESH_HISTORY(
+       NAME_PREFIX =&gt; 'ANALYTICS.GOLD', ERROR_ONLY =&gt; TRUE))
+ORDER BY data_timestamp DESC;
+
+-- Tables missing their freshness target
+SELECT name, target_lag_sec, maximum_lag_sec, time_within_target_lag_ratio
+FROM TABLE(analytics.INFORMATION_SCHEMA.DYNAMIC_TABLES())
+WHERE time_within_target_lag_ratio &lt; 0.9;
+
+-- Alert from the event table
+ALTER DATABASE analytics SET LOG_EVENT_LEVEL = 'ERROR';</code></pre>
+<p>Refresh failures raise no alerts by default. Set up an alert (Snowsight offers dynamic table alert templates) and remember to resume the alert after creating it. You need <code>MONITOR</code> on a dynamic table to see its metadata. Dynamic Tables Insights in Snowsight highlights optimization opportunities. A data metric function can carry the <code>SKIP_DOWNSTREAM_DYNAMIC_TABLE_REFRESH</code> violation action, which skips refreshes of dependent dynamic tables (without suspending them) while a quality check fails (preview).</p>
+<h3>Typical failure causes</h3>
+<ul>
+<li>Base table dropped, replaced or schema changed (<code>CREATE OR REPLACE TABLE</code> on a source also drops its primary key and forces reinitialization).</li>
+<li>Owner role lost <code>SELECT</code> on a source or <code>USAGE</code> on the warehouse, or <code>IMPERSONATE</code> for <code>EXECUTE AS USER</code>.</li>
+<li>Change tracking data expired after a long suspension.</li>
+<li>An IMMUTABLE UDF used by the table was replaced.</li>
+<li>Warehouse suspended by a resource monitor.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Find why refreshes failed last month": Account Usage view (365 days), not the Information Schema function (7 days). "Find which tables miss their lag SLA": DYNAMIC_TABLES() time_within_target_lag_ratio. "See why a table is FULL": SHOW DYNAMIC TABLES refresh_mode_reason. "Be paged on failure": event table with LOG_EVENT_LEVEL plus an alert.</div>
+</div></section>
+
+<section class="band" id="frozen-iceberg"><div class="wrap">
+<h2>Frozen regions, backfill and dynamic Iceberg tables</h2>
+<h3>Frozen regions (formerly immutability constraints)</h3>
+<p>A <span class="hi">frozen region</span>, set with <code>FROZEN WHERE (predicate)</code>, marks rows that refreshes no longer recompute. It was called an immutability constraint, and <code>IMMUTABLE WHERE</code> still works; <code>SHOW DYNAMIC TABLES</code> still names the column <code>immutable_where</code>. It works in any refresh mode, including FULL, so a full-refresh table over five years of data can recompute only the last 30 days.</p>
+<pre><code>CREATE OR REPLACE DYNAMIC TABLE analytics.gold.orders_hist
+  TARGET_LAG = '1 hour'
+  WAREHOUSE = transform_wh
+  REFRESH_MODE = FULL
+  FROZEN WHERE (order_ts &lt; CURRENT_TIMESTAMP() - INTERVAL '30 days')
+AS SELECT order_id, order_ts, region, amount FROM analytics.silver.orders_enriched;
+
+ALTER DYNAMIC TABLE analytics.gold.orders_hist UNSET FROZEN WHERE;  -- triggers reinitialization</code></pre>
+<ul>
+<li>The predicate is ignored on the initial refresh. Reinitialization reprocesses only the active region.</li>
+<li>One predicate per table. No subqueries, UDFs, external functions, nondeterministic functions (timestamp functions are allowed), metadata columns, or columns derived from aggregates or windows. Predicate columns must be columns of the dynamic table.</li>
+<li>With a timestamp-based predicate, rows move into the frozen region as time passes. Narrowing or removing a region can reinitialize the table; adding one does not.</li>
+<li>Set or change it later with <code>ALTER DYNAMIC TABLE ... SET FROZEN WHERE (...)</code> (needs <code>OWNERSHIP</code>). If the table has RELY primary key or unique constraints, the predicate columns must appear in each of them.</li>
+<li>DML (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code>) is allowed on frozen rows, for example to erase personal data. <code>TRUNCATE</code> and <code>INSERT OVERWRITE</code> are not. Check row status with <code>METADATA$IS_FROZEN</code>.</li>
+<li>A frozen upstream table also lets a downstream table refresh incrementally even when the upstream is FULL.</li>
+<li>Avoid frozen regions when old rows still change often: those changes would be ignored.</li>
+</ul>
+<h3>Backfill</h3>
+<p><code>BACKFILL FROM source_table [AT|BEFORE (...)]</code>, in <code>CREATE</code> only, clones the frozen region from an existing regular or dynamic table and computes only the active region from the query. Use it to migrate a pipeline or recover without paying for a full rebuild. Columns must match in name, compatible type and order; clustering keys must match; policies and tags come from the source. For custom incremental tables, <code>BACKFILL FROM</code> plus <code>START AT</code> seeds history and sets where change processing begins.</p>
+<h3>Dynamic Iceberg tables</h3>
+<p>A dynamic Iceberg table writes its output as Apache Iceberg files so Spark, Trino and other engines can read it, while Snowflake manages refresh. Chapter 5 (Iceberg, external and hybrid tables, and sharing) covers external volumes and catalogs.</p>
+<pre><code>CREATE OR REPLACE DYNAMIC ICEBERG TABLE lake.gold.daily_sales
+  TARGET_LAG = '30 minutes'
+  WAREHOUSE = transform_wh
+  EXTERNAL_VOLUME = 'lake_vol'
+  CATALOG = 'SNOWFLAKE'
+  BASE_LOCATION = 'gold/daily_sales'
+  REFRESH_MODE = ADAPTIVE
+AS SELECT region, order_day, SUM(revenue) AS revenue
+   FROM analytics.gold.daily_region_sales GROUP BY region, order_day;</code></pre>
+<ul>
+<li><code>CATALOG</code> must be <code>'SNOWFLAKE'</code>: the output is always a Snowflake-managed Iceberg table. Externally managed Iceberg tables can be sources but not targets.</li>
+<li>No <code>IF NOT EXISTS</code>; no <code>ALTER DYNAMIC ICEBERG TABLE</code>. Use <code>ALTER DYNAMIC TABLE</code> for refresh settings and <code>ALTER ICEBERG TABLE</code> for storage settings.</li>
+<li><code>BACKFILL FROM</code> is not supported. Excluded from database and schema backups. Future grants use <code>ON FUTURE DYNAMIC TABLES</code>.</li>
+<li>After failover, dynamic Iceberg tables and dynamic tables with Iceberg sources reinitialize rather than continue incrementally.</li>
+<li>Options include <code>TARGET_FILE_SIZE</code> (<code>AUTO</code> default, or 16MB to 128MB), <code>PARTITION BY</code> transforms (identity, bucket, truncate, year, month, day, hour) with <code>PATH_LAYOUT</code>, and <code>ICEBERG_VERSION</code>. The dynamic-table docs do not state valid <code>ICEBERG_VERSION</code> values or the default; see the Iceberg table pages.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Full refresh over years of history is too expensive; only recent rows change": add FROZEN WHERE on a date column. "Must delete a customer's rows from a dynamic table for GDPR": DML on the frozen region is allowed; you do not need streams and tasks. "Spark team needs to read the gold layer": dynamic Iceberg table with CATALOG = 'SNOWFLAKE'.</div>
+</div></section>
+
+<section class="band" id="decision"><div class="wrap">
+<h2>Choosing dynamic tables, streams and tasks, materialized views or views</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Criterion</th><th>Dynamic table</th><th>Streams + tasks</th><th>Materialized view</th><th>View</th></tr></thead><tbody>
+<tr><td>Best fit</td><td>Declarative multi-step SQL pipelines</td><td>Procedural logic, custom control</td><td>Accelerating reads on one table</td><td>Reusable query logic, no storage</td></tr>
+<tr><td>Query shape</td><td>Joins, aggregates, windows, unions</td><td>Anything, including procedures and external calls</td><td>Single base table, no joins, limited functions</td><td>Anything</td></tr>
+<tr><td>Freshness</td><td>Target lag, minimum 60 seconds</td><td>Task schedule or triggered tasks</td><td>Always current</td><td>Always current (computed at query time)</td></tr>
+<tr><td>Orchestration</td><td>Automatic from the DAG</td><td>You build schedules and task graphs, CRON supported</td><td>Automatic background maintenance</td><td>None</td></tr>
+<tr><td>Incremental logic</td><td>Snowflake derives it</td><td>You write the MERGE</td><td>Automatic</td><td>Not applicable</td></tr>
+<tr><td>Compute</td><td>Your warehouse</td><td>Your warehouse or serverless tasks</td><td>Serverless maintenance</td><td>Query warehouse each time</td></tr>
+<tr><td>Optimizer query rewrite</td><td>No</td><td>No</td><td>Yes</td><td>No</td></tr>
+<tr><td>Edition</td><td>No edition restriction stated in the docs</td><td>Available broadly</td><td>Enterprise Edition or higher</td><td>All</td></tr>
+</tbody></table></div>
+<h3>Scenario guide</h3>
+<ul>
+<li><b>Bronze to silver to gold SQL pipeline</b>: dynamic tables with <code>DOWNSTREAM</code> intermediates and an explicit lag on gold.</li>
+<li><b>Speed up repeated queries on one large table</b>: materialized view (it is transparently used by the optimizer). Not a pipeline tool.</li>
+<li><b>Zero lag required</b>: materialized view or a plain view. Sub-minute custom logic needs streams and tasks (or Snowpipe Streaming, chapter 2).</li>
+<li><b>Stored procedures, external API calls, loops, multi-statement transactions, custom retries, CRON</b>: streams and tasks.</li>
+<li><b>Single MERGE upsert</b>: custom incremental dynamic table. Multi-statement upserts: streams and tasks.</li>
+<li><b>AI functions on rows</b>: custom incremental dynamic table so the function runs only on new or changed rows; AI calls can cost far more than normal SQL.</li>
+<li><b>UDTFs</b>: streams and tasks preferred; in dynamic tables they force FULL.</li>
+<li><b>External orchestrator controls timing</b>: dynamic tables with <code>SCHEDULER = DISABLE</code> (no cascading), or tasks if CRON is needed.</li>
+<li><b>Pipeline as code</b>: dynamic tables via dbt (materialization <code>dynamic_table</code>) or DCM projects with <code>CREATE OR ALTER</code>. Chapter 12 covers dbt Projects.</li>
+<li><b>Need surrogate keys from sequences</b>: sequences block incremental refresh; use streams and tasks or hash keys.</li>
+<li><b>Iceberg output for other engines</b>: dynamic Iceberg table.</li>
+<li><b>Need change history from a dynamic table</b>: you can create a stream on a dynamic table and consume it with a task.</li>
+</ul>
+<h3>Migrating from streams and tasks</h3>
+<p>Rewrite each stream-plus-MERGE step as the SELECT that describes its final result. Keep the dependency order implicit by reading the upstream dynamic table. Set the leaf lag to the old task interval and mark intermediates <code>DOWNSTREAM</code>. Steps that call procedures or external services stay as tasks, which can read from a stream on the dynamic table.</p>
+<div class="key"><b>Exam angles</b>Materialized views need Enterprise Edition and allow only one base table: a two-table join requirement rules them out. "No orchestration code to maintain" points to dynamic tables. "Must run at exactly 01:00 UTC" points to a task with CRON. "Calls a stored procedure" rules out dynamic tables.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A three-table pipeline has TARGET_LAG = '10 minutes' on the bronze and silver tables and TARGET_LAG = DOWNSTREAM on the gold table that dashboards query. Dashboards show stale data and there are no errors. What is the fix?</summary><p>A DOWNSTREAM table refreshes only when a dynamic table consumer needs it, and dashboards are not consumers, so gold never refreshes. Set an explicit lag on gold and DOWNSTREAM on bronze and silver. This also cuts unnecessary refreshes upstream.</p></details>
+<details><summary>A table created with REFRESH_MODE = AUTO always runs full refreshes. How do you find out why, and what typically causes it?</summary><p>Run SHOW DYNAMIC TABLES and read refresh_mode and refresh_mode_reason. Typical blockers are CURRENT_TIMESTAMP in the select list, EXCEPT or INTERSECT, LIMIT, subqueries in WHERE, or a non-equality outer join. Rewrite the query, then recreate it with an explicit ADAPTIVE mode so creation fails if a blocker remains.</p></details>
+<details><summary>A source table is reloaded nightly with TRUNCATE and COPY INTO, and the downstream incremental dynamic table now costs as much as a full refresh. What should change?</summary><p>Without a stable row identifier, every reloaded row looks new. Switch the load to INSERT OVERWRITE and add a PRIMARY KEY ... RELY on the source so Snowflake processes only changed keys. If a key is not possible, ADAPTIVE mode will reinitialize efficiently instead.</p></details>
+<details><summary>After a source table was dropped and recreated with the same name, a dynamic table pipeline stopped. The source is fixed but the pipeline still does not run. Why?</summary><p>After five consecutive failed scheduled refreshes, Snowflake suspends the table and its downstream tables, and nothing auto-resumes. Run ALTER DYNAMIC TABLE ... RESUME on the upstream table; cascaded tables resume with it.</p></details>
+<details><summary>An operations role must suspend, resume and manually refresh dynamic tables, but must not drop them or change the scheduler. Which privilege?</summary><p>OPERATE. It covers suspend, resume, refresh, warehouse and target lag changes and includes MONITOR. Changing SCHEDULER and dropping need OWNERSHIP.</p></details>
+<details><summary>A full-refresh dynamic table over five years of orders is expensive, but only the last 30 days ever change. What is the cheapest fix?</summary><p>Add FROZEN WHERE (order_ts &lt; CURRENT_TIMESTAMP() - INTERVAL '30 days'). Refreshes then recompute only the active region, in any refresh mode. Older rows keep their values, and DML on them is still allowed for erasure requests.</p></details>
+<details><summary>A deploy script creates a large dynamic table and times out waiting. The team wants the CREATE to return quickly and the first build on bigger compute. Which settings?</summary><p>INITIALIZE = ON_SCHEDULE so creation does not wait for the first refresh, and INITIALIZATION_WAREHOUSE set to a larger warehouse for the initial build and later reinitializations. Queries fail with "not initialized" until the first refresh completes, so confirm it before connecting consumers.</p></details>
+<details><summary>An auditor asks for every failed refresh in the last 90 days. Which source do you query?</summary><p>SNOWFLAKE.ACCOUNT_USAGE.DYNAMIC_TABLE_REFRESH_HISTORY, which keeps 365 days. The INFORMATION_SCHEMA function keeps only 7 days.</p></details>
+<details><summary>A requirement is an aggregate over a join of orders and customers, always current with zero lag, queried often. Can a materialized view do it?</summary><p>No. Materialized views allow only one base table, and they need Enterprise Edition. Choose a dynamic table with an acceptable lag of at least 60 seconds, or a regular view if zero lag is mandatory and compute at query time is acceptable.</p></details>
+<details><summary>The dbt team wants to run dynamic table refreshes from Airflow, with no Snowflake-driven schedule. What do you set, and what changes about manual refresh?</summary><p>SCHEDULER = DISABLE, which removes the table from scheduling and requires that TARGET_LAG is not set. ALTER DYNAMIC TABLE ... REFRESH then refreshes only that table and does not cascade upstream, so the orchestrator must refresh tables in dependency order.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables-intro">Dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables-about">How dynamic tables work</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-dynamic-table">CREATE DYNAMIC TABLE</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/refresh-modes">Refresh modes</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/target-lag">Target lag and scheduling</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/supported-queries">Supported queries for dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/decision-guide">Decision guide for dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/manage">Manage dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/monitoring">Monitoring and alerts</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/cost">Cost estimation and control</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/best-practices">Best practices</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/refresh-optimization">Refresh optimization</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/input-data-optimization">Optimize input data</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/privileges">Privileges and security</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/frozen-regions">Frozen regions and backfill</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/custom-incrementalization">Custom incrementalization</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/predict-refresh">Predict refresh behavior</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/create-iceberg">Create a dynamic Iceberg table</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/alter-dynamic-table">ALTER DYNAMIC TABLE</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/modify">Modify dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/cloning">Clone dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/replication">Replication and failover behavior for dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/views-materialized">Working with materialized views</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-skip-downstream-refresh">Skip downstream dynamic table refreshes on data quality failure</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/streams-tasks/">← 3. Streams, tasks and task graphs</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/table-types-sharing/">5. Iceberg, external and hybrid tables, and sharing →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

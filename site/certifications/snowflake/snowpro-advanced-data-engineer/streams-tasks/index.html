@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streams, tasks and task graphs · Data Engineer study guide</title>
+<meta name="description" content="Stream types and metadata columns, offsets and staleness, consuming streams in transactions, tasks (serverless vs warehouse), task graphs and finalizers, triggered tasks, conditions, retries, monitoring, and notifications.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-data-engineer/streams-tasks/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-data-engineer/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Data Engineer study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 3 of 12 · Domain 1 · Data Movement · 28%</p>
+<h1>Streams, tasks and task graphs</h1>
+<p class="lede">Stream types and metadata columns, offsets and staleness, consuming streams in transactions, tasks (serverless vs warehouse), task graphs and finalizers, triggered tasks, conditions, retries, monitoring, and notifications.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#stream-types">Streams: types and metadata columns</a><a href="#offsets-staleness">Offsets, transactions and staleness</a><a href="#stream-sources">Streams on views, shared tables, directory, external and Iceberg tables, and the CHANGES clause</a><a href="#tasks-basics">Tasks: compute, scheduling and privileges</a><a href="#triggered-when">WHEN conditions and triggered tasks</a><a href="#task-graphs">Task graphs, finalizers, configuration and return values</a><a href="#failures-monitoring">Failures, retries and monitoring</a><a href="#notifications-alerts">Notifications and alerts</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="stream-types"><div class="wrap">
+<h2>Streams: types and metadata columns</h2>
+<p>A <span class="hi">stream</span> is a schema-level object that records change data capture (CDC) information for a source object: which rows were inserted, updated or deleted since a point in time. A stream does not copy data. It stores an <b>offset</b>, which is a pointer to a version of the source, and uses the source's change tracking metadata and Time Travel history to compute the changes between that offset and the current version. That is why creating many streams is cheap.</p>
+<p>When you query a stream, you get the columns of the source plus three metadata columns. You get the <i>net</i> change for each row between the offset and now, not every intermediate step.</p>
+
+<h3>The three stream types</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>Tracks</th><th>Supported sources</th><th>Choose it when</th></tr></thead><tbody>
+<tr><td>Standard (delta)</td><td>Inserts, updates, deletes, truncates. Rows inserted and then deleted between offsets drop out.</td><td>Standard tables, dynamic tables, Snowflake-managed Iceberg tables, externally managed Iceberg V3 tables, directory tables, views</td><td>You need to apply updates and deletes downstream, usually with <code>MERGE</code></td></tr>
+<tr><td>Append-only (<code>APPEND_ONLY = TRUE</code>)</td><td>Inserts only. Updates, deletes and truncates are ignored.</td><td>Standard tables, dynamic tables, Snowflake-managed Iceberg tables, views</td><td>Insert-only ELT (logs, events, raw landing tables). It is cheaper to compute because no join against deleted rows is needed.</td></tr>
+<tr><td>Insert-only (<code>INSERT_ONLY = TRUE</code>)</td><td>Inserts only. Files that are removed are ignored; overwritten or appended files count as new inserts.</td><td>External tables, externally managed Iceberg tables, Delta Direct tables without partition columns</td><td>The source lives in external storage and Snowflake cannot see deletes reliably</td></tr>
+</tbody></table></div>
+<p>Docs also note that standard streams are not suited to geospatial data; use append-only streams there.</p>
+
+<h3>Metadata columns</h3>
+<ul>
+<li><code>METADATA$ACTION</code>: <code>INSERT</code> or <code>DELETE</code>.</li>
+<li><code>METADATA$ISUPDATE</code>: <code>TRUE</code> when the row is half of an update. An update appears as two rows: a <code>DELETE</code> of the old image and an <code>INSERT</code> of the new image, both with <code>ISUPDATE = TRUE</code>. A row inserted and then updated within the same window shows only as a plain <code>INSERT</code> with <code>ISUPDATE = FALSE</code>, because the stream shows net change.</li>
+<li><code>METADATA$ROW_ID</code>: a unique, immutable ID for the row. It can change if change tracking is turned off and back on. Clones and replicas keep the IDs of rows that existed at clone or replication time.</li>
+</ul>
+
+<pre><code>-- Create a standard stream and an append-only stream on the same table
+CREATE STREAM raw.orders_std_s ON TABLE raw.orders;
+CREATE STREAM raw.orders_ins_s ON TABLE raw.orders APPEND_ONLY = TRUE;
+
+-- Insert-only stream on an external table
+CREATE STREAM raw.ext_clicks_s ON EXTERNAL TABLE raw.ext_clicks INSERT_ONLY = TRUE;
+
+-- Start the stream at an earlier point using Time Travel
+CREATE STREAM raw.orders_s2 ON TABLE raw.orders
+  AT (TIMESTAMP =&gt; DATEADD(hour, -2, CURRENT_TIMESTAMP()));</code></pre>
+
+<h3>Applying changes with MERGE</h3>
+<p>The standard pattern reads a standard stream in a <code>MERGE</code>. Filter out the <code>DELETE</code> half of updates so that each key matches once.</p>
+<pre><code>MERGE INTO dw.orders t
+USING (
+  SELECT * FROM raw.orders_std_s
+  WHERE NOT (METADATA$ACTION = 'DELETE' AND METADATA$ISUPDATE)
+) s
+ON t.order_id = s.order_id
+WHEN MATCHED AND s.METADATA$ACTION = 'DELETE' THEN DELETE
+WHEN MATCHED AND s.METADATA$ACTION = 'INSERT' THEN
+  UPDATE SET t.status = s.status, t.amount = s.amount
+WHEN NOT MATCHED AND s.METADATA$ACTION = 'INSERT' THEN
+  INSERT (order_id, status, amount) VALUES (s.order_id, s.status, s.amount);</code></pre>
+
+<h3>Privileges</h3>
+<p>To create a stream you need <code>CREATE STREAM</code> on the schema and <code>SELECT</code> on the source. The first stream on a table turns on change tracking, which adds hidden columns; that requires the table owner unless change tracking is already enabled (<code>ALTER TABLE ... SET CHANGE_TRACKING = TRUE</code>). To query a stream you need <code>SELECT</code> on the stream and on the source.</p>
+
+<div class="key"><b>Exam angles</b>A target table shows duplicate or failed merges after updates: the query did not handle the DELETE/INSERT pair that an update produces. A pipeline only ever inserts and the standard stream is slow: switch to <code>APPEND_ONLY = TRUE</code>. A stream on an external table: the only valid type is insert-only. A question asks how to tell an update from a new row: <code>METADATA$ISUPDATE</code>.</div>
+</div></section>
+
+<section class="band" id="offsets-staleness"><div class="wrap">
+<h2>Offsets, transactions and staleness</h2>
+<h3>When the offset moves</h3>
+<p>When you create a stream, its offset is set to the current version of the source, so it starts empty. The offset advances <span class="hi">only when the stream is read by a DML statement that commits</span>: <code>INSERT</code>, <code>MERGE</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>CREATE TABLE AS SELECT</code>, or <code>COPY INTO &lt;location&gt;</code>. A plain <code>SELECT</code> never moves the offset, even inside an explicit transaction. If the DML fails or the transaction rolls back, the offset stays where it was, so you can safely retry.</p>
+<div class="flow"><div><b>Step 1</b><span>Offset at version V1</span></div><i>→</i><div><b>Step 2</b><span>Source changes to V2</span></div><i>→</i><div class="o"><b>Step 3</b><span>DML reads stream, commits</span></div><i>→</i><div><b>Step 4</b><span>Offset moves to transaction start</span></div></div>
+
+<h3>Repeatable read inside a transaction</h3>
+<p>Inside an explicit transaction, every statement sees the stream as of the transaction start. This is different from ordinary tables, which use read committed. It lets you consume one stream into several targets in the same transaction and get the same rows each time. When the transaction commits, the offset moves to the transaction start time. Changes committed by others after your transaction began are not seen and stay in the stream for the next run.</p>
+<pre><code>BEGIN;
+  INSERT INTO dw.order_facts SELECT ... FROM raw.orders_std_s WHERE METADATA$ACTION = 'INSERT';
+  INSERT INTO audit.order_changes SELECT ... FROM raw.orders_std_s;  -- sees the same rows
+COMMIT;  -- offset advances once, for both statements</code></pre>
+<p>Without the explicit transaction, the first <code>INSERT</code> commits under autocommit, moves the offset, and the second statement finds the stream empty. This is a classic exam scenario.</p>
+
+<h3>Advancing a stream without loading data</h3>
+<p>To discard pending changes, either recreate the stream (<code>CREATE OR REPLACE STREAM</code>) or run a DML that reads the stream but writes nothing:</p>
+<pre><code>CREATE TEMPORARY TABLE tmp_drain AS SELECT * FROM raw.orders_std_s WHERE 1 = 0;</code></pre>
+
+<h3>One stream per consumer</h3>
+<p>Consuming a stream moves its offset for everyone. If two pipelines read the same stream, whichever commits first takes the changes and the other misses them. Give each consumer its own stream on the same source. Streams store only an offset, so this costs almost nothing.</p>
+
+<h3>Staleness</h3>
+<p>A stream needs the source's history from its offset to now. If the offset falls outside the source's data retention period, the stream becomes <span class="hi">stale</span> and must be recreated; the unconsumed changes are lost.</p>
+<ul>
+<li>If the table's <code>DATA_RETENTION_TIME_IN_DAYS</code> is less than 14 days and a stream has unconsumed changes, Snowflake temporarily extends retention for that table up to the stream's offset. The cap is <code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code>, default <b>14</b>. You can set it on the account, database, schema or table (0 disables extension; the maximum is 90).</li>
+<li>The consumption window is the larger of retention and the extension cap. Examples from the docs: retention 14 and extension 0 gives 14 days; retention 1 and extension 14 gives 14 days; retention 0 and extension 90 gives 90 days.</li>
+<li><code>SHOW STREAMS</code> and <code>DESCRIBE STREAM</code> show <code>STALE_AFTER</code> (last consumption plus the window) and a <code>STALE</code> flag. Monitor <code>STALE_AFTER</code> and consume before it.</li>
+<li>Calling <code>SYSTEM$STREAM_HAS_DATA</code> on a stream prevents it from becoming stale, provided the stream is empty and the function returns FALSE. This keeps rarely changing streams alive.</li>
+<li>Extended retention keeps more Time Travel data, so it adds storage cost.</li>
+</ul>
+<p>Other ways a stream breaks: replacing or recreating the source table; turning change tracking off and on; cloning a database or schema that contains a stream (unconsumed records in the cloned stream are inaccessible, so the clone starts effectively fresh). Retention beyond 1 day on the table itself needs Enterprise Edition or higher; the docs describe the stream extension without tying it to an edition.</p>
+
+<div class="key"><b>Rule to memorize</b>SELECT never consumes. Committed DML consumes. Rollback does not consume. One transaction = one offset move, no matter how many statements read the stream.</div>
+<div class="key"><b>Exam angles</b>A weekly job finds its stream stale: retention plus extension is shorter than the gap; raise <code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code> or consume more often (and accept extra storage). Two targets loaded in separate autocommit statements, the second is empty: wrap both in one explicit transaction. Two teams share a stream and lose rows: create one stream each. Pending changes must be thrown away: recreate the stream or run a <code>WHERE 1 = 0</code> CTAS.</div>
+</div></section>
+
+<section class="band" id="stream-sources"><div class="wrap">
+<h2>Streams on views, shared tables, directory, external and Iceberg tables, and the CHANGES clause</h2>
+<h3>Streams on views</h3>
+<p>You can create standard or append-only streams on local views, secure views and shared views. Materialized views are not supported. Change tracking must be enabled on the view and on every underlying table (<code>ALTER VIEW v SET CHANGE_TRACKING = TRUE</code>), which needs ownership of those objects.</p>
+<ul>
+<li>Allowed in the view: projections, filters, inner and cross joins, <code>UNION ALL</code>, nested views and FROM-clause subqueries that follow the same rules, and system-defined scalar functions.</li>
+<li>Not allowed: <code>GROUP BY</code>, <code>DISTINCT</code>, <code>QUALIFY</code>, <code>LIMIT</code>, correlated subqueries, subqueries outside FROM, and user-defined functions in the select list. Views over external or directory tables are not supported.</li>
+<li>A stream on a join view returns the change in the join result, which can be expensive to compute. A selective view also raises the false-positive rate of <code>SYSTEM$STREAM_HAS_DATA</code>.</li>
+<li>A task triggered by a stream on a view fires on any change to any referenced table, even if the change is filtered out of the view.</li>
+</ul>
+<p>If you need aggregation over changing data, a dynamic table is usually a better fit; see chapter 4, Dynamic tables and declarative pipelines.</p>
+
+<h3>Streams on shared tables and views</h3>
+<p>A consumer can create a stream on a table or view received through a share, but only if the provider has enabled change tracking on it. Streams on shared objects <b>do not extend</b> the provider's retention, so the consumer must consume within the provider's retention period or the stream goes stale. The provider controls that period. Sharing itself is covered in chapter 5.</p>
+
+<h3>Directory tables, external tables and Iceberg tables</h3>
+<ul>
+<li><b>Directory tables</b> (the file catalog of a stage) support standard streams. Use them to process new files, for example unstructured documents. The directory table must be refreshed, by auto-refresh or <code>ALTER STAGE ... REFRESH</code>, before new files appear in the stream. Privileges: <code>USAGE</code> on an external stage or <code>READ</code> on an internal stage.</li>
+<li><b>External tables</b> support only insert-only streams, and not on partitioned external tables (per the streams limitations list). Triggered tasks cannot use streams on external tables.</li>
+<li><b>Iceberg tables</b>: Snowflake-managed Iceberg tables support standard and append-only streams. Externally managed (catalog-linked) Iceberg V2 tables support only insert-only streams; V3 externally managed tables support standard and insert-only but not append-only. Changes made by external engines to Snowflake-managed tables can appear as delete plus insert, and append-only streams cannot be consumed if external engines made the changes. Details of Iceberg itself are in chapter 5.</li>
+</ul>
+
+<h3>The CHANGES clause</h3>
+<p>The <code>CHANGES</code> clause queries change tracking metadata for a time interval without creating a stream and <span class="hi">without consuming any offset</span>. It needs change tracking on the table (or an existing stream). Use it for ad hoc audits, backfills or re-reading a past interval.</p>
+<pre><code>ALTER TABLE raw.orders SET CHANGE_TRACKING = TRUE;
+
+SELECT * FROM raw.orders
+  CHANGES (INFORMATION =&gt; DEFAULT)          -- or APPEND_ONLY
+  AT (TIMESTAMP =&gt; '2026-12-19 00:00:00'::TIMESTAMP_LTZ)
+  END (TIMESTAMP =&gt; '2026-12-20 00:00:00'::TIMESTAMP_LTZ);</code></pre>
+<p><code>AT</code> or <code>BEFORE</code> is required; <code>END</code> is optional and inclusive. The interval must lie within Time Travel retention. Not supported on directory or external tables.</p>
+
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Stream</th><th>CHANGES clause</th></tr></thead><tbody>
+<tr><td>Object</td><td>Schema object with a durable offset</td><td>Query syntax only</td></tr>
+<tr><td>Consumption</td><td>DML advances the offset</td><td>Never advances anything</td></tr>
+<tr><td>Window</td><td>From offset to now</td><td>Any interval you name inside retention</td></tr>
+<tr><td>Use</td><td>Incremental pipelines</td><td>Audits, replays, one-off backfills</td></tr>
+</tbody></table></div>
+
+<div class="key"><b>Exam angles</b>Consumer stream on shared data goes stale: the provider's retention is the limit and streams do not extend it. Stream creation on a view fails: the view has <code>GROUP BY</code>/<code>DISTINCT</code>, or change tracking is off on a base table. Process newly uploaded PDFs: stream on a directory table plus a task. Read yesterday's changes without disturbing the production stream: <code>CHANGES</code> clause.</div>
+</div></section>
+
+<section class="band" id="tasks-basics"><div class="wrap">
+<h2>Tasks: compute, scheduling and privileges</h2>
+<p>A <span class="hi">task</span> runs one SQL statement on a schedule, on a trigger, or after another task. The statement is often a <code>CALL</code> to a stored procedure, a <code>MERGE</code> from a stream, <code>EXECUTE NOTEBOOK</code>, or a Snowflake Scripting block. Tasks are created <b>suspended</b>; nothing runs until <code>ALTER TASK ... RESUME</code>. Tasks are available in all editions.</p>
+
+<h3>Serverless vs user-managed compute</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Serverless</th><th>User-managed (warehouse)</th></tr></thead><tbody>
+<tr><td>How to choose</td><td>Omit <code>WAREHOUSE</code></td><td>Set <code>WAREHOUSE = wh</code></td></tr>
+<tr><td>Sizing</td><td>Snowflake sizes compute from run history, between <code>SERVERLESS_TASK_MIN_STATEMENT_SIZE</code> (default XSMALL) and <code>SERVERLESS_TASK_MAX_STATEMENT_SIZE</code> (default XXLARGE). <code>USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE</code> (default MEDIUM) sets the first-run size.</td><td>You choose and manage the warehouse</td></tr>
+<tr><td>Duration target</td><td><code>TARGET_COMPLETION_INTERVAL</code>: Snowflake scales to finish within it (required for serverless triggered tasks)</td><td>None</td></tr>
+<tr><td>Billing</td><td>Actual compute used, per second, plus cloud services; shows as <code>SERVERLESS_TASK</code> in metering views</td><td>Warehouse credits per second, 60-second minimum each time the warehouse resumes</td></tr>
+<tr><td>Good for</td><td>Short or steady jobs that would leave a warehouse idle; reruns are tolerable</td><td>Warehouse already busy (share it), unpredictable loads, very large jobs above XXLARGE, jobs where a rare internal retry is unacceptable</td></tr>
+</tbody></table></div>
+<p>A serverless run occasionally hits an internal error on shared compute. Snowflake retries most statements automatically but not <code>CALL</code> to a stored procedure. A short task on a dedicated warehouse pays the 60-second minimum on every resume, which is why frequent short tasks are usually cheaper serverless. <b>Serverless tasks flex</b> (<code>SCHEDULING_MODE = 'FLEXIBLE'</code>, limited access preview) lets Snowflake run a serverless task anywhere inside a window to lower cost; it cannot be triggered or run with <code>EXECUTE TASK</code>.</p>
+
+<h3>Schedules</h3>
+<ul>
+<li>Interval: <code>SCHEDULE = '5 MINUTES'</code>, also <code>SECONDS</code> or <code>HOURS</code>.</li>
+<li>Cron: <code>SCHEDULE = 'USING CRON 0 2 * * MON-FRI America/New_York'</code> (minute, hour, day of month, month, day of week, time zone).</li>
+<li>Only one run of a standalone task is active at a time. If a run is still going when the next one is due, the next is skipped.</li>
+<li>Only the root of a task graph (or a standalone task) has a schedule; child tasks use <code>AFTER</code>.</li>
+<li><code>USER_TASK_TIMEOUT_MS</code> limits each run (default 3,600,000 ms = 1 hour, maximum 7 days). With <code>STATEMENT_TIMEOUT_IN_SECONDS</code> also set, the lower non-zero value wins.</li>
+<li><code>AUTOCOMMIT</code> must be TRUE for tasks. Use explicit <code>BEGIN ... COMMIT</code> for multi-statement units of work.</li>
+</ul>
+
+<pre><code>-- Serverless task that merges a stream every 5 minutes, only if there is data
+CREATE TASK etl.merge_orders
+  SCHEDULE = '5 MINUTES'
+  USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE = 'XSMALL'
+  WHEN SYSTEM$STREAM_HAS_DATA('raw.orders_std_s')
+AS
+  CALL etl.sp_merge_orders();
+
+ALTER TASK etl.merge_orders RESUME;
+
+-- Run once now for testing (does not need the task to be resumed)
+EXECUTE TASK etl.merge_orders;</code></pre>
+
+<h3>Versioning</h3>
+<p>A task's definition is fixed as a version when it is resumed or run manually. To change a task you suspend it, alter it, and resume it; runs in progress finish on the old version. Stored procedure code is not versioned, so a change to a procedure affects the next statement that calls it, even in a running graph. Version history is in <code>ACCOUNT_USAGE.TASK_VERSIONS</code>.</p>
+
+<h3>Privileges</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Action</th><th>Needs</th></tr></thead><tbody>
+<tr><td>Create a task</td><td><code>CREATE TASK</code> on schema, <code>USAGE</code> on database and schema; plus <code>USAGE</code> on the warehouse (user-managed) or account-level <code>EXECUTE MANAGED TASK</code> (serverless)</td></tr>
+<tr><td>Resume or run (owner role)</td><td>Account-level <code>EXECUTE TASK</code>; also <code>EXECUTE MANAGED TASK</code> for serverless; privileges on every object the SQL touches</td></tr>
+<tr><td>Suspend or resume someone else's task</td><td><code>OPERATE</code> on the task plus <code>USAGE</code> on database and schema</td></tr>
+<tr><td>See history</td><td>Ownership, <code>MONITOR</code> or <code>OPERATE</code> on the task, global <code>MONITOR EXECUTION</code>, or ACCOUNTADMIN</td></tr>
+</tbody></table></div>
+<p>Tasks run as a system service with the privileges of the <b>owner role</b>, not of the user who created them. <code>EXECUTE AS USER</code> runs as a named (ideally service) user; the owner role needs <code>IMPERSONATE</code> on that user. If the owner role is dropped, ownership passes to the role that dropped it and the task is suspended. The tasks-intro page is inconsistent about whether user-managed tasks also need <code>EXECUTE MANAGED TASK</code>; its privilege table lists it only for serverless.</p>
+
+<div class="key"><b>Exam angles</b>Task created but never runs: it was not resumed, or the owner role lacks <code>EXECUTE TASK</code>. Serverless task creation fails: missing <code>EXECUTE MANAGED TASK</code>. A one-minute job on a dedicated XS warehouse costs too much: go serverless to avoid idle and 60-second minimums. A task needs more than XXLARGE: use a warehouse. Task fails because the account has <code>AUTOCOMMIT = FALSE</code>: set it TRUE on the task.</div>
+</div></section>
+
+<section class="band" id="triggered-when"><div class="wrap">
+<h2>WHEN conditions and triggered tasks</h2>
+<h3>WHEN conditions</h3>
+<p>A <code>WHEN</code> clause is a Boolean check evaluated before the task body. If it is FALSE, the run is recorded as <code>SKIPPED</code> and no warehouse is started. Allowed in <code>WHEN</code>: <code>SYSTEM$STREAM_HAS_DATA</code>, <code>SYSTEM$GET_PREDECESSOR_RETURN_VALUE</code>, <code>SYSTEM$PREDECESSORS_STATE</code> and <code>SYSTEM$TASK_COMPLETION_STATE</code> (both preview), plus Boolean and comparison operators and simple casts. You cannot run a query in <code>WHEN</code>; <code>PARSE_JSON</code> is not supported.</p>
+<p>Evaluation runs in the cloud services layer. Each evaluation that does not lead to a run adds a small cloud services charge, which is only billed when daily cloud services exceed 10% of daily warehouse compute. A one-minute schedule with a <code>WHEN</code> is therefore cheap, but not free.</p>
+<p><code>SYSTEM$STREAM_HAS_DATA</code> can return a <b>false positive</b>, for example when rows were inserted and deleted again, or for selective view streams. It avoids false negatives. After a TRUE, the task must consume the stream with DML, or the function keeps returning TRUE and the task keeps running and billing.</p>
+
+<h3>Triggered tasks</h3>
+<p>A <span class="hi">triggered task</span> has no <code>SCHEDULE</code>. It has only a <code>WHEN SYSTEM$STREAM_HAS_DATA(...)</code> condition, and Snowflake runs it when the stream gets data, instead of you polling.</p>
+<pre><code>CREATE TASK etl.load_events
+  TARGET_COMPLETION_INTERVAL = '2 MINUTES'   -- serverless triggered task: required
+  WHEN SYSTEM$STREAM_HAS_DATA('raw.events_s')
+    OR SYSTEM$STREAM_HAS_DATA('raw.events_eu_s')
+AS
+  INSERT INTO dw.events SELECT * EXCLUDE (METADATA$ACTION, METADATA$ISUPDATE, METADATA$ROW_ID)
+  FROM raw.events_s;</code></pre>
+<ul>
+<li>Sources: streams on tables, views, dynamic tables, Iceberg tables (managed and unmanaged), shared data and directory tables. Not supported: hybrid tables and streams on external tables.</li>
+<li>Compute: user-managed (set <code>WAREHOUSE</code>) or serverless (omit it and set <code>TARGET_COMPLETION_INTERVAL</code>).</li>
+<li>Frequency: at most once every 30 seconds by default. <code>USER_TASK_MINIMUM_TRIGGER_INTERVAL_IN_SECONDS</code> can lower this to 10 seconds; changes arriving faster are batched.</li>
+<li>Multiple streams: <code>OR</code> runs if any stream has data; <code>AND</code> runs only when all do.</li>
+<li>Health check: if a triggered task has not run for 12 hours, Snowflake schedules a check to stop the stream from going stale. It skips without compute if nothing changed.</li>
+<li>Monitoring: <code>SHOW TASKS</code> shows <code>SCHEDULE</code> as NULL; <code>TASK_HISTORY.SCHEDULED_FROM</code> shows <code>TRIGGER</code>.</li>
+<li>A triggered task can be the root of a task graph.</li>
+</ul>
+
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Best choice</th></tr></thead><tbody>
+<tr><td>Process new rows within seconds to a minute, irregular arrivals</td><td>Triggered task</td></tr>
+<tr><td>Fixed business time (02:00 daily report)</td><td>Cron-scheduled task</td></tr>
+<tr><td>Batch every N minutes but skip empty runs</td><td>Scheduled task with <code>WHEN SYSTEM$STREAM_HAS_DATA</code></td></tr>
+<tr><td>Declarative transformation with a freshness target</td><td>Dynamic table (chapter 4)</td></tr>
+<tr><td>Continuous file ingestion</td><td>Snowpipe or Snowpipe Streaming (chapter 2)</td></tr>
+</tbody></table></div>
+
+<div class="key"><b>Exam angles</b>A task polls every minute on a warehouse and the warehouse rarely sleeps: add <code>WHEN SYSTEM$STREAM_HAS_DATA</code> or make it triggered. A task keeps running though nothing loads: the body does not consume the stream after a false positive. Serverless triggered task fails to create: missing <code>TARGET_COMPLETION_INTERVAL</code>. Latency must drop below 30 seconds: lower <code>USER_TASK_MINIMUM_TRIGGER_INTERVAL_IN_SECONDS</code> (minimum 10). Trigger on an external table stream: not supported.</div>
+</div></section>
+
+<section class="band" id="task-graphs"><div class="wrap">
+<h2>Task graphs, finalizers, configuration and return values</h2>
+<p>A <span class="hi">task graph</span> (formerly called a DAG, directed acyclic graph) is a root task plus child tasks linked by <code>AFTER</code>. Only the root has a schedule or trigger. Children with the same parent run in parallel. A child with several parents waits until all of them succeed (unless conditional branching is used).</p>
+<ul>
+<li>Limits: 1,000 tasks per graph; up to 100 parents and 100 children per task; 30,000 resumed tasks per account.</li>
+<li>All tasks in a graph must have the same owner role and live in the same database and schema.</li>
+<li>To change any task, suspend the root first. Resuming the root sets a new graph version. Child tasks keep their own state.</li>
+<li>Resume a task and all its dependents at once with <code>SELECT SYSTEM$TASK_DEPENDENTS_ENABLE('etl.root');</code>, which also resumes the named task itself. The docs do not say whether it resumes the finalizer; their own examples resume the finalizer with a separate <code>ALTER TASK ... RESUME</code>, so do that to be safe.</li>
+<li>Suspending a child skips it, and the graph continues as if it succeeded.</li>
+<li>Transferring or dropping one task cuts its links; transferring ownership of all tasks in the schema keeps them.</li>
+</ul>
+
+<pre><code>CREATE TASK etl.root
+  SCHEDULE = 'USING CRON 0 1 * * * UTC'
+  CONFIG = $${"env": "prod", "lookback_days": 1}$$
+  TASK_AUTO_RETRY_ATTEMPTS = 2
+  SUSPEND_TASK_AFTER_NUM_FAILURES = 3
+AS
+  SELECT 1;
+
+CREATE TASK etl.load_customers AFTER etl.root AS CALL etl.sp_load_customers();
+CREATE TASK etl.load_orders    AFTER etl.root AS CALL etl.sp_load_orders();
+CREATE TASK etl.build_marts    AFTER etl.load_customers, etl.load_orders
+  AS CALL etl.sp_build_marts();
+
+CREATE TASK etl.finalizer FINALIZE = etl.root
+  AS CALL etl.sp_cleanup_and_notify();
+
+ALTER TASK etl.finalizer RESUME;
+SELECT SYSTEM$TASK_DEPENDENTS_ENABLE('etl.root');</code></pre>
+
+<h3>Finalizer task</h3>
+<p>A finalizer (<code>FINALIZE = &lt;root&gt;</code>) runs once at the end of every graph run, whether the other tasks succeeded or failed, after nothing else is running or queued. Each root has at most one finalizer. It has no schedule and no children. It does not run if the root was skipped. Use it for cleanup (drop temp tables, release locks), notifications and error handling. It is the answer whenever a question needs "always run at the end, even on failure".</p>
+
+<h3>Overlapping runs</h3>
+<p><code>OVERLAP_POLICY</code> on the root controls what happens when the next run is due while the previous graph run is still active:</p>
+<ul>
+<li><code>NO_OVERLAP</code> (default): the new run is skipped.</li>
+<li><code>ALLOW_CHILD_OVERLAP</code>: a new root run may start while children of the previous run are still running. Roots never overlap.</li>
+<li><code>ALLOW_ALL_OVERLAP</code>: whole graph instances, root included, can run at the same time.</li>
+</ul>
+<p>The older Boolean <code>ALLOW_OVERLAPPING_EXECUTION</code> is deprecated but still accepted: TRUE maps to <code>ALLOW_CHILD_OVERLAP</code> and FALSE to <code>NO_OVERLAP</code>. Exam questions may use either name. Allow overlap only when the work is idempotent and runs cannot write the same rows.</p>
+
+<h3>Configuration and return values</h3>
+<ul>
+<li><code>CONFIG</code> on the root holds a JSON object. Any task reads a key with <code>SYSTEM$GET_TASK_GRAPH_CONFIG('env')</code>. <code>EXECUTE TASK etl.root USING CONFIG = $${"lookback_days": 7}$$</code> overrides it for one run, for example a backfill.</li>
+<li>A task can call <code>SYSTEM$SET_RETURN_VALUE('...')</code>. A direct child reads it with <code>SYSTEM$GET_PREDECESSOR_RETURN_VALUE('LOAD_ORDERS')</code> (name required when there are several parents; unquoted names are uppercase). The value also shows in <code>TASK_HISTORY.RETURN_VALUE</code>, and it can be tested in a child's <code>WHEN</code>.</li>
+<li><code>SYSTEM$TASK_RUNTIME_INFO('CURRENT_ROOT_TASK_NAME')</code> and similar options give run context, such as <code>CURRENT_TASK_GRAPH_ORIGINAL_SCHEDULED_TIMESTAMP</code> for idempotent date windows.</li>
+</ul>
+
+<h3>Conditional branching (preview)</h3>
+<p>A child's <code>WHEN</code> can call <code>SYSTEM$PREDECESSORS_STATE('AT_LEAST_ONE_FAILED')</code> (other values include <code>ALL_SUCCEEDED</code>, the default behaviour, <code>ALL_FAILED</code> and <code>ALL_DONE</code>) or <code>SYSTEM$TASK_COMPLETION_STATE('task')</code>. This lets you build error branches inside the graph. Once any task uses these functions, every task is scheduled and unmet ones show as <code>SKIPPED</code>, which adds history rows and a nominal cloud services charge.</p>
+
+<div class="key"><b>Exam angles</b>Cleanup must run even when a middle task fails: finalizer. Graph runs take longer than the schedule and runs are being skipped: expected under <code>NO_OVERLAP</code>; fix by speeding up the graph, lengthening the schedule, or (if idempotent) <code>ALLOW_CHILD_OVERLAP</code>. Can't alter a child task: suspend the root first. Children didn't run after resuming the root: they were never resumed; use <code>SYSTEM$TASK_DEPENDENTS_ENABLE</code>. Same graph for dev and prod parameters: <code>CONFIG</code> plus <code>SYSTEM$GET_TASK_GRAPH_CONFIG</code>. Child in another schema: not allowed.</div>
+</div></section>
+
+<section class="band" id="failures-monitoring"><div class="wrap">
+<h2>Failures, retries and monitoring</h2>
+<h3>Retries and auto-suspend</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>TASK_AUTO_RETRY_ATTEMPTS</code></td><td>0 (off), max 30</td><td>Set on the root. Automatically retries a failed graph run, restarting from the failed tasks. An error notification is sent for each attempt.</td></tr>
+<tr><td><code>SUSPEND_TASK_AFTER_NUM_FAILURES</code></td><td>10 (0 disables)</td><td>Suspends the task (root for graphs) after N consecutive failed or timed-out runs, so a broken pipeline stops burning credits. Can be set at account, database or schema level.</td></tr>
+<tr><td><code>USER_TASK_TIMEOUT_MS</code></td><td>1 hour</td><td>Per task, not per graph. There is no graph-wide timeout.</td></tr>
+</tbody></table></div>
+<p>Manual recovery: <code>EXECUTE TASK etl.root RETRY LAST</code> reruns the latest failed graph run from the failed task onward, skipping tasks that already succeeded. <code>RETRY GRAPH RUN GROUP &lt;id&gt;</code> retries an older run. Both retry forms need the graph to be unmodified since that run and the first attempt to be within the last 14 days. <code>EXECUTE TASK ... AWAIT</code> waits (including the finalizer and automatic retries) and returns an error if the graph fails, useful in CI scripts; <code>AWAIT</code> cannot be combined with the retry forms. <code>EXECUTE TASK</code> needs <code>OWNERSHIP</code> or <code>OPERATE</code> on the task, and the owner role needs the global <code>EXECUTE TASK</code> privilege. It works only on a standalone or root task (naming a child task returns an error). The root does not need to be resumed, but suspended child tasks are skipped, so resume the children you want included first.</p>
+
+<h3>Monitoring views and functions</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Source</th><th>Shows</th><th>Window</th></tr></thead><tbody>
+<tr><td><code>INFORMATION_SCHEMA.TASK_HISTORY()</code></td><td>Each task run: state, error, <code>SCHEDULED_FROM</code>, <code>ATTEMPT_NUMBER</code>, <code>RETURN_VALUE</code>, <code>GRAPH_RUN_GROUP_ID</code>, next scheduled time</td><td>Last 7 days, max 10,000 rows (default 100)</td></tr>
+<tr><td><code>ACCOUNT_USAGE.TASK_HISTORY</code></td><td>Same, for long-term analysis</td><td>365 days; latency up to 45 minutes</td></tr>
+<tr><td><code>COMPLETE_TASK_GRAPHS()</code></td><td>Finished graph runs with <code>FIRST_ERROR_TASK_NAME</code>, <code>FIRST_ERROR_MESSAGE</code>, scheduled vs completed time</td><td>Last 60 minutes (Account Usage view for longer)</td></tr>
+<tr><td><code>CURRENT_TASK_GRAPHS()</code></td><td>Graph runs executing now or scheduled in the next 8 days</td><td>Current</td></tr>
+<tr><td><code>TASK_DEPENDENTS()</code></td><td>Children of a task</td><td>Current</td></tr>
+<tr><td><code>SERVERLESS_TASK_HISTORY</code></td><td>Credits used per serverless task</td><td>Function: recent days; Account Usage view: about a year (check the reference)</td></tr>
+<tr><td><code>TASK_VERSIONS</code> (Account Usage)</td><td>Graph definitions over time</td><td>History</td></tr>
+</tbody></table></div>
+<p>Run states: <code>SCHEDULED</code>, <code>EXECUTING</code>, <code>SUCCEEDED</code>, <code>FAILED</code>, <code>FAILED_AND_AUTO_SUSPENDED</code>, <code>CANCELLED</code>, <code>SKIPPED</code>. Graph duration is <code>COMPLETED_TIME</code> minus <code>SCHEDULED_TIME</code> in <code>COMPLETE_TASK_GRAPHS</code>. Snowsight shows each graph visually with run history. Tasks can also write events to an event table (set <code>LOG_LEVEL</code> / <code>LOG_EVENT_LEVEL</code>). Broader cost and pipeline monitoring is in chapter 7.</p>
+<pre><code>SELECT name, state, error_message, scheduled_from, attempt_number
+FROM TABLE(INFORMATION_SCHEMA.TASK_HISTORY(
+  SCHEDULED_TIME_RANGE_START =&gt; DATEADD(hour, -24, CURRENT_TIMESTAMP()),
+  ERROR_ONLY =&gt; TRUE))
+ORDER BY scheduled_time DESC;</code></pre>
+
+<div class="key"><b>Exam angles</b>A nightly graph fails on a transient lock and someone reruns everything by hand: set <code>TASK_AUTO_RETRY_ATTEMPTS</code>, or use <code>RETRY LAST</code> to skip succeeded tasks. A broken task kept failing for days: lower <code>SUSPEND_TASK_AFTER_NUM_FAILURES</code>. Which task broke the graph: <code>COMPLETE_TASK_GRAPHS.FIRST_ERROR_TASK_NAME</code>. History older than 7 days or over 10,000 rows: Account Usage. Serverless task cost per task: <code>SERVERLESS_TASK_HISTORY</code>.</div>
+</div></section>
+
+<section class="band" id="notifications-alerts"><div class="wrap">
+<h2>Notifications and alerts</h2>
+<h3>Notification integrations</h3>
+<p>All outbound notifications go through a <code>NOTIFICATION INTEGRATION</code>. Types: <code>EMAIL</code>, queue (Amazon SNS, Azure Event Grid, Google Pub/Sub) and <code>WEBHOOK</code> (Slack, Microsoft Teams, PagerDuty and similar). Creating one needs the global <code>CREATE INTEGRATION</code> (or <code>CREATE NOTIFICATION INTEGRATION</code>) privilege; the role that sends, such as a task owner, needs <code>USAGE</code> on it.</p>
+<pre><code>CREATE NOTIFICATION INTEGRATION ops_email
+  TYPE = EMAIL
+  ENABLED = TRUE
+  ALLOWED_RECIPIENTS = ('oncall@example.com')
+  DEFAULT_SUBJECT = 'Pipeline notice';
+
+GRANT USAGE ON INTEGRATION ops_email TO ROLE etl_owner;</code></pre>
+<p>Email recipients must be users in the same account with <b>verified</b> email addresses. If <code>ALLOWED_RECIPIENTS</code> is set and any address in a call is not on it, nothing is sent.</p>
+
+<h3>SYSTEM$SEND_EMAIL and SYSTEM$SEND_SNOWFLAKE_NOTIFICATION</h3>
+<ul>
+<li><code>SYSTEM$SEND_EMAIL('integration', 'a@x.com,b@x.com', 'subject', 'body' [, 'text/html'])</code>: email only, simple, MIME type <code>text/plain</code> (default) or <code>text/html</code>.</li>
+<li><code>SYSTEM$SEND_SNOWFLAKE_NOTIFICATION(message, integration_config)</code>: the general form. Sends to email, queue or webhook integrations, and can send several messages or to several integrations in one call. Build arguments with helpers such as <code>SNOWFLAKE.NOTIFICATION.TEXT_PLAIN</code>, <code>TEXT_HTML</code>, <code>APPLICATION_JSON</code>, <code>INTEGRATION</code>, <code>EMAIL_INTEGRATION_CONFIG</code> and <code>SANITIZE_WEBHOOK_CONTENT</code>. It returns after queuing the message. For email without <code>toAddress</code>, the integration needs <code>DEFAULT_RECIPIENTS</code>.</li>
+</ul>
+<pre><code>-- Inside a finalizer's stored procedure or script
+CALL SYSTEM$SEND_SNOWFLAKE_NOTIFICATION(
+  SNOWFLAKE.NOTIFICATION.TEXT_PLAIN('Nightly graph finished with errors'),
+  SNOWFLAKE.NOTIFICATION.EMAIL_INTEGRATION_CONFIG(
+    'ops_email', 'ETL failure', ARRAY_CONSTRUCT('oncall@example.com')));</code></pre>
+<p>Delivery history is in <code>INFORMATION_SCHEMA.NOTIFICATION_HISTORY()</code>.</p>
+
+<h3>Task error and success notifications</h3>
+<p><code>ERROR_INTEGRATION</code> on a task (and <code>SUCCESS_INTEGRATION</code> on a root) pushes a message for each failure, or each successful graph run, to a <b>queue</b> integration (SNS, Event Grid or Pub/Sub). Email and webhook integrations are <b>not</b> supported there. Delivery is at least once, so consumers must tolerate duplicates. For email or Slack on failure, use a finalizer that calls <code>SYSTEM$SEND_SNOWFLAKE_NOTIFICATION</code>, or a task alert that fires on error rate (needs <code>LOG_EVENT_LEVEL</code> of INFO or lower on the tasks).</p>
+
+<h3>Alerts</h3>
+<p>An <span class="hi">alert</span> is a schema object with a condition, an action and a schedule. When the condition query returns rows, the action runs, usually a notification.</p>
+<pre><code>CREATE ALERT ops.late_orders_alert
+  SCHEDULE = '15 MINUTES'          -- omit WAREHOUSE for serverless
+  IF (EXISTS (
+        SELECT 1 FROM dw.orders
+        WHERE load_ts BETWEEN SNOWFLAKE.ALERT.LAST_SUCCESSFUL_SCHEDULED_TIME()
+                          AND SNOWFLAKE.ALERT.SCHEDULED_TIME()
+          AND amount &lt; 0))
+  THEN
+    CALL SYSTEM$SEND_EMAIL('ops_email', 'oncall@example.com',
+                           'Negative order amounts', 'Check dw.orders');
+
+ALTER ALERT ops.late_orders_alert RESUME;</code></pre>
+<ul>
+<li>Scheduled alerts check all data on a schedule. <b>Alerts on new data</b> have no schedule and evaluate only newly inserted rows in one table, view or event table; they need change tracking, cannot use joins, CTEs or procedure calls in the condition, and cannot be run with <code>EXECUTE ALERT</code>.</li>
+<li><code>SNOWFLAKE.ALERT.SCHEDULED_TIME()</code> and <code>LAST_SUCCESSFUL_SCHEDULED_TIME()</code> give exact windows so no rows are missed or double-counted.</li>
+<li>Privileges: account-level <code>EXECUTE ALERT</code>; <code>EXECUTE MANAGED ALERT</code> for serverless or <code>USAGE</code> on a warehouse; <code>CREATE ALERT</code> on the schema.</li>
+<li>Created suspended. History in <code>ALERT_HISTORY</code>; serverless credits in <code>SERVERLESS_ALERT_HISTORY</code>.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Use</th><th>Pick</th></tr></thead><tbody>
+<tr><td>Transform or move data on a schedule</td><td>Task</td></tr>
+<tr><td>Watch a data condition and notify</td><td>Alert</td></tr>
+<tr><td>Notify at the end of a graph, success or failure</td><td>Finalizer task with a notification call</td></tr>
+<tr><td>Push every task failure to SNS/Event Grid/Pub/Sub</td><td><code>ERROR_INTEGRATION</code></td></tr>
+</tbody></table></div>
+
+<div class="key"><b>Exam angles</b>Email on task failure via <code>ERROR_INTEGRATION</code> does not work: only queue integrations are supported there; use a finalizer or task alert. <code>SYSTEM$SEND_EMAIL</code> sends nothing: the recipient is not a verified user or not in <code>ALLOWED_RECIPIENTS</code>, or the owner role lacks <code>USAGE</code> on the integration. Send to Slack and email in one call: <code>SYSTEM$SEND_SNOWFLAKE_NOTIFICATION</code> with two integration configs. Alert double-counts rows: use the <code>SNOWFLAKE.ALERT</code> time functions.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A task inserts stream rows into a fact table and then, in a second statement, into an audit table. The audit table is always empty. Why, and what is the fix?</summary><p>Under autocommit the first INSERT commits and advances the stream offset, so the second statement sees an empty stream. Wrap both statements in one explicit BEGIN ... COMMIT; repeatable read gives both the same rows and the offset moves once at commit.</p></details>
+<details><summary>A table has DATA_RETENTION_TIME_IN_DAYS = 1 and default settings. Its stream is consumed by a job that runs every 20 days. What happens and what are your options?</summary><p>Snowflake extends retention for the stream only up to MAX_DATA_EXTENSION_TIME_IN_DAYS, default 14, so the stream goes stale after about 14 days. Raise MAX_DATA_EXTENSION_TIME_IN_DAYS (up to 90) or the retention period, or consume more often; extra retention adds storage cost.</p></details>
+<details><summary>A consumer's stream on a provider's shared table keeps going stale even though the consumer set MAX_DATA_EXTENSION_TIME_IN_DAYS = 30. Why?</summary><p>Streams on shared objects do not extend the provider's retention, so the provider's retention period is the hard limit. The consumer must consume within it or ask the provider to raise retention.</p></details>
+<details><summary>A scheduled task runs every minute on an X-Small warehouse with WHEN SYSTEM$STREAM_HAS_DATA, but the warehouse runs constantly even though no new data arrives. What is likely wrong?</summary><p>The function returned a false positive (or real changes) and the task body never consumed the stream with DML, so the condition stays TRUE. Make sure the body reads the stream in committed DML, or drain it with a CTAS WHERE 1 = 0.</p></details>
+<details><summary>You need new rows processed within about 30 seconds of arrival at the lowest cost, with irregular arrival times. What do you build?</summary><p>A serverless triggered task: no SCHEDULE, WHEN SYSTEM$STREAM_HAS_DATA, and TARGET_COMPLETION_INTERVAL. It uses no compute until the stream has data and runs at most every 30 seconds by default (10 seconds minimum with USER_TASK_MINIMUM_TRIGGER_INTERVAL_IN_SECONDS).</p></details>
+<details><summary>A task graph must always drop staging tables and email the on-call engineer, even when a load task fails. Which feature?</summary><p>A finalizer task (FINALIZE = root) runs after all other tasks finish or fail. Its body can drop the tables and call SYSTEM$SEND_SNOWFLAKE_NOTIFICATION or SYSTEM$SEND_EMAIL through an email integration the owner role can use.</p></details>
+<details><summary>An engineer sets ERROR_INTEGRATION on a task to an EMAIL notification integration and gets an error. Why?</summary><p>Task error and success integrations support only cloud queue integrations (SNS, Event Grid, Pub/Sub). For email, use a finalizer, a task alert, or an alert that calls SYSTEM$SEND_EMAIL.</p></details>
+<details><summary>A nightly graph takes 90 minutes but is scheduled hourly, and half the runs show as skipped. Is this a bug?</summary><p>No. The default OVERLAP_POLICY is NO_OVERLAP, so a run due while the previous graph is still running is skipped. Speed up the graph, change the schedule, or, if the work is idempotent, allow overlap (ALLOW_CHILD_OVERLAP, the old ALLOW_OVERLAPPING_EXECUTION = TRUE).</p></details>
+<details><summary>A role can create user-managed tasks but CREATE TASK without a WAREHOUSE fails. What is missing?</summary><p>Serverless tasks need the account-level EXECUTE MANAGED TASK privilege. The owner role also needs EXECUTE TASK to run any task.</p></details>
+<details><summary>A graph failed at task 7 of 12 after a transient error. How do you rerun without repeating tasks 1 to 6?</summary><p>Run EXECUTE TASK root RETRY LAST, which restarts from the failed task. To handle this automatically next time, set TASK_AUTO_RETRY_ATTEMPTS on the root.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/streams-intro">Introduction to streams</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/constructs/changes">CHANGES clause</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/system_stream_has_data">SYSTEM$STREAM_HAS_DATA</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-intro">Introduction to tasks</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-task">CREATE TASK</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-graphs">Create a sequence of tasks with a task graph</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-triggered">Triggered tasks</a></li>
+<li><a href="https://docs.snowflake.com/en/LIMITEDACCESS/flex-tasks">Serverless Tasks Flex</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/task_history">TASK_HISTORY</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/complete_task_graphs">COMPLETE_TASK_GRAPHS</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-monitor">Monitor tasks</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-errors">Task errors and notifications</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/notifications/about-notifications">Notifications in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/notifications/email-notifications">Email notifications</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/stored-procedures/system_send_email">SYSTEM$SEND_EMAIL</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/stored-procedures/system_send_snowflake_notification">SYSTEM$SEND_SNOWFLAKE_NOTIFICATION</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/alerts">Alerts</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/execute-task">EXECUTE TASK</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/task_history">TASK_HISTORY view (Account Usage)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/system_task_dependents_enable">SYSTEM$TASK_DEPENDENTS_ENABLE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/email_integration_config">EMAIL_INTEGRATION_CONFIG</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/parameters">Parameters (MAX_DATA_EXTENSION_TIME_IN_DAYS)</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/snowpipe-streaming/">← 2. Snowpipe, Snowpipe Streaming and connectors</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/dynamic-tables/">4. Dynamic tables and declarative pipelines →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

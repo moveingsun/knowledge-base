@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulk loading and COPY troubleshooting · Data Engineer study guide</title>
+<meta name="description" content="Stages, file formats, COPY INTO options, ON_ERROR, VALIDATION_MODE vs VALIDATE(), MATCH_BY_COLUMN_NAME, INFER_SCHEMA and USING TEMPLATE, schema evolution, load metadata and the 64-day rule, COPY_HISTORY/LOAD_HISTORY, unloading with COPY INTO location, loading semi-structured files.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-data-engineer/loading-copy/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-data-engineer/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Data Engineer study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 1 of 12 · Domain 1 · Data Movement · 28%</p>
+<h1>Bulk loading and COPY troubleshooting</h1>
+<p class="lede">Stages, file formats, COPY INTO options, ON_ERROR, VALIDATION_MODE vs VALIDATE(), MATCH_BY_COLUMN_NAME, INFER_SCHEMA and USING TEMPLATE, schema evolution, load metadata and the 64-day rule, COPY_HISTORY/LOAD_HISTORY, unloading with COPY INTO location, loading semi-structured files.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#stages">Stages, storage integrations, PUT and GET</a><a href="#file-formats">File formats and loading semi-structured files</a><a href="#copy-options">COPY INTO table: options and ON_ERROR</a><a href="#transform">Transforming data during COPY</a><a href="#errors">Validating loads: VALIDATION_MODE, VALIDATE() and error logging</a><a href="#schema">INFER_SCHEMA, USING TEMPLATE and schema evolution</a><a href="#load-metadata">Load metadata, the 64-day rule, and load history</a><a href="#sizing-cost">File sizing, performance, Snowsight loading and cost</a><a href="#unloading">Unloading with COPY INTO location</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="stages"><div class="wrap">
+<h2>Stages, storage integrations, PUT and GET</h2>
+<p>A <span class="hi">stage</span> is a named pointer to a location that holds files. Every bulk load reads files from a stage, and every unload writes files to one. <code>COPY INTO &lt;table&gt;</code> never reads from a local disk directly: files must first sit in a stage.</p>
+
+<h3>Internal and external stages</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Stage</th><th>Reference</th><th>What it is</th><th>When to use it</th></tr></thead><tbody>
+<tr><td>User stage</td><td><code>@~</code></td><td>One per user, created automatically. Cannot be altered or dropped. No file format can be attached.</td><td>Files only one user needs, loaded into several tables.</td></tr>
+<tr><td>Table stage</td><td><code>@%orders</code></td><td>One per table, created automatically. Owned with the table. Not usable by <code>INFER_SCHEMA</code>.</td><td>Files loaded into one table only, by people who can already write that table.</td></tr>
+<tr><td>Named internal stage</td><td><code>@raw_stage</code></td><td>A schema object stored in Snowflake. Grants are <code>READ</code> (GET, LIST, COPY INTO table) and <code>WRITE</code> (PUT, REMOVE, unload); <code>READ</code> must be granted before or with <code>WRITE</code>.</td><td>Shared, governed landing zone. The usual production choice for internal storage.</td></tr>
+<tr><td>Named external stage</td><td><code>@s3_landing</code></td><td>A schema object pointing at S3, GCS or Azure (and S3-compatible storage). Grant is <code>USAGE</code>.</td><td>Data already lands in your cloud bucket from other systems.</td></tr>
+</tbody></table></div>
+<p>A <code>TEMPORARY</code> stage is dropped at session end. For an internal temporary stage, Snowflake also purges its files and they cannot be recovered. For an external temporary stage, only the stage object goes; the bucket files stay.</p>
+
+<h3>Internal stage encryption</h3>
+<p>Named internal stages have an <code>ENCRYPTION</code> type that you cannot change after creation. <code>SNOWFLAKE_FULL</code> (default) encrypts on the client during <code>PUT</code> and again on the server. <code>SNOWFLAKE_SSE</code> is server-side only. Choose <code>SNOWFLAKE_SSE</code> if you will hand out pre-signed URLs for staged files (for example, to unstructured-data consumers). <code>SNOWFLAKE_SSE</code> does not support Tri-Secret Secure, so compliance-bound accounts use <code>SNOWFLAKE_FULL</code>.</p>
+
+<h3>Storage integrations</h3>
+<p>A <span class="hi">storage integration</span> is an account-level object that holds the cloud identity Snowflake uses to reach your bucket: an AWS IAM role, an Azure service principal (consent-based), or a GCS service account. Stages reference it instead of embedding keys. It exists so that no one types secrets into SQL, one integration can serve many stages, and an administrator can restrict where stages may point with <code>STORAGE_ALLOWED_LOCATIONS</code> (required) and <code>STORAGE_BLOCKED_LOCATIONS</code> (optional).</p>
+<div class="flow"><div><b>Step 1</b><span>AWS: IAM policy and role</span></div><i>→</i><div><b>Step 2</b><span>CREATE STORAGE INTEGRATION with role ARN</span></div><i>→</i><div><b>Step 3</b><span>DESC INTEGRATION: IAM user ARN, external ID</span></div><i>→</i><div><b>Step 4</b><span>AWS: update role trust policy</span></div><i>→</i><div class="o"><b>Step 5</b><span>CREATE STAGE ... STORAGE_INTEGRATION</span></div></div>
+<pre><code>CREATE STORAGE INTEGRATION s3_int
+  TYPE = EXTERNAL_STAGE
+  STORAGE_PROVIDER = 'S3'
+  ENABLED = TRUE
+  STORAGE_AWS_ROLE_ARN = 'arn:aws:iam::123456789012:role/snowflake_load'
+  STORAGE_ALLOWED_LOCATIONS = ('s3://acme-landing/orders/', 's3://acme-export/')
+  STORAGE_BLOCKED_LOCATIONS = ('s3://acme-landing/orders/pii/');
+
+DESC INTEGRATION s3_int;   -- read STORAGE_AWS_IAM_USER_ARN and STORAGE_AWS_EXTERNAL_ID
+
+CREATE STAGE raw.s3_orders
+  URL = 's3://acme-landing/orders/'
+  STORAGE_INTEGRATION = s3_int
+  FILE_FORMAT = raw.csv_std;</code></pre>
+<ul>
+<li>Only <code>ACCOUNTADMIN</code> or a role with the global <code>CREATE INTEGRATION</code> privilege can create integrations.</li>
+<li>Creating a stage that uses one needs <code>CREATE STAGE</code> on the schema plus <code>USAGE</code> on the integration.</li>
+<li>Bucket permissions for loading: <code>s3:GetObject</code>, <code>s3:GetObjectVersion</code>, <code>s3:ListBucket</code>, <code>s3:GetBucketLocation</code>. Add <code>s3:PutObject</code> to unload and <code>s3:DeleteObject</code> for <code>PURGE</code> or <code>REMOVE</code>.</li>
+<li>Recreating an integration without fixing its external ID produces a new external ID, which breaks the AWS trust policy. Symptom: stages that worked yesterday now fail with access denied.</li>
+<li><code>SYSTEM$VALIDATE_STORAGE_INTEGRATION</code> tests the setup.</li>
+<li>A trailing slash in a stage URL restricts it to that folder; without it, every path sharing the prefix matches.</li>
+</ul>
+
+<h3>PUT and GET</h3>
+<p><code>PUT</code> uploads local files to an internal stage. <code>GET</code> downloads files from an internal stage. Neither works with external stages (use the cloud provider's tools there) and neither runs in a Snowsight worksheet: use Snowflake CLI (<code>snow sql</code>), SnowSQL or a driver.</p>
+<ul>
+<li><code>AUTO_COMPRESS = TRUE</code> by default: uncompressed files are gzipped on upload.</li>
+<li><code>SOURCE_COMPRESSION = AUTO_DETECT</code> by default. Brotli cannot be auto-detected; declare <code>BROTLI</code>.</li>
+<li><code>PARALLEL = 4</code> by default (1 to 99). Files above 64 MB are split into chunks for upload.</li>
+<li><code>OVERWRITE = FALSE</code> by default. PUT skips an unchanged file whose name already exists on the stage. On Google Cloud, PUT always overwrites.</li>
+</ul>
+<pre><code>PUT file:///data/orders_2026_12_*.csv @raw.orders_int/2026/12/ PARALLEL = 8;
+GET @raw.exports/daily/ file:///tmp/exports/ PATTERN = '.*[.]csv[.]gz';</code></pre>
+<p>Snowsight can also upload files to a named internal stage through the UI, which avoids a client install for small ad hoc loads.</p>
+<div class="key"><b>Exam angles</b>A security team bans keys in SQL and wants stages limited to approved buckets: storage integration with <code>STORAGE_ALLOWED_LOCATIONS</code>. A PUT from a worksheet fails: PUT needs a client such as Snowflake CLI. An analyst cannot run <code>INFER_SCHEMA</code> on <code>@%table</code>: table stages are not supported, use a named stage. Pre-signed URLs return unreadable files: the internal stage needed <code>SNOWFLAKE_SSE</code>, and you must recreate it because encryption type cannot change.</div>
+</div></section>
+
+<section class="band" id="file-formats"><div class="wrap">
+<h2>File formats and loading semi-structured files</h2>
+<p>A <span class="hi">file format</span> tells Snowflake how to parse files: type, compression, delimiters, header handling, null handling and so on. You can define it inline in <code>COPY</code> (<code>FILE_FORMAT = (TYPE = CSV ...)</code>), attach a named file format to a stage or table, or reference one by name (<code>FILE_FORMAT = (FORMAT_NAME = 'raw.csv_std')</code>). <code>FORMAT_NAME</code> and <code>TYPE</code> are mutually exclusive in the same clause. When nothing is specified, the type is CSV. Named file formats need <code>USAGE</code> for the loading role.</p>
+<p>When options are set in several places, precedence is: <code>COPY</code> statement, then stage definition, then table definition. File format options are not cumulative: a file format set at a higher level replaces all format options set lower down, even different ones. Copy options are cumulative: an individual option set higher overrides only the same option set lower. Copy options (ON_ERROR, PURGE and so on) belong in the <code>COPY</code> statement; current docs advise against setting them in stage or table DDL.</p>
+
+<h3>Options that matter most</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Format</th><th>Option (default)</th><th>Why it matters</th></tr></thead><tbody>
+<tr><td>CSV</td><td><code>SKIP_HEADER</code> (0), <code>PARSE_HEADER</code> (FALSE)</td><td><code>PARSE_HEADER = TRUE</code> reads column names from the header; needed for <code>MATCH_BY_COLUMN_NAME</code> and <code>INFER_SCHEMA</code> on CSV. Cannot be combined with <code>SKIP_HEADER</code>.</td></tr>
+<tr><td>CSV</td><td><code>FIELD_OPTIONALLY_ENCLOSED_BY</code> (NONE)</td><td>Set to <code>'"'</code> when fields containing commas are quoted. A classic cause of "number of columns does not match" errors.</td></tr>
+<tr><td>CSV</td><td><code>NULL_IF</code> (<code>\N</code>), <code>EMPTY_FIELD_AS_NULL</code> (TRUE)</td><td>Controls which strings become SQL NULL.</td></tr>
+<tr><td>CSV</td><td><code>ERROR_ON_COLUMN_COUNT_MISMATCH</code> (TRUE)</td><td>Set FALSE for schema evolution and <code>INCLUDE_METADATA</code> on CSV. Ignored when COPY transforms data.</td></tr>
+<tr><td>CSV</td><td><code>ENCODING</code> (UTF8), <code>REPLACE_INVALID_CHARACTERS</code> (FALSE)</td><td>Non-UTF-8 sources need <code>ENCODING</code>; otherwise invalid bytes cause errors unless replaced.</td></tr>
+<tr><td>CSV</td><td><code>MULTI_LINE</code> (TRUE), <code>TRIM_SPACE</code></td><td>Large uncompressed RFC 4180 files over 128 MB are scanned in parallel only with <code>MULTI_LINE = FALSE</code>, <code>COMPRESSION = NONE</code>, and ON_ERROR of ABORT_STATEMENT or CONTINUE.</td></tr>
+<tr><td>JSON</td><td><code>STRIP_OUTER_ARRAY</code> (FALSE)</td><td>A file that is one big <code>[ {...}, {...} ]</code> array loads as a single row unless TRUE. Without it you can also hit the 128 MB value limit.</td></tr>
+<tr><td>JSON</td><td><code>STRIP_NULL_VALUES</code> (FALSE)</td><td>Drops JSON <code>null</code> fields. Improves storage and query performance when null means "missing".</td></tr>
+<tr><td>JSON</td><td><code>ALLOW_DUPLICATE</code> (FALSE), <code>IGNORE_UTF8_ERRORS</code> (FALSE)</td><td>Duplicate keys and bad UTF-8 error by default.</td></tr>
+<tr><td>Parquet</td><td><code>BINARY_AS_TEXT</code> (TRUE), <code>USE_LOGICAL_TYPE</code>, <code>USE_VECTORIZED_SCANNER</code> (FALSE)</td><td>The vectorized scanner speeds Parquet loads; docs say the default will change to TRUE in a future release. <code>USE_LOGICAL_TYPE</code> interprets Parquet logical types such as timestamps correctly.</td></tr>
+<tr><td>XML</td><td><code>STRIP_OUTER_ELEMENT</code> (FALSE), <code>PRESERVE_SPACE</code>, <code>DISABLE_AUTO_CONVERT</code></td><td><code>STRIP_OUTER_ELEMENT</code> turns each child of the root into its own row.</td></tr>
+</tbody></table></div>
+
+<h3>Loading semi-structured data</h3>
+<p>JSON, Avro, ORC, Parquet and XML load naturally into a single <code>VARIANT</code> column, or into typed columns by name (<code>MATCH_BY_COLUMN_NAME</code>) or by path in a transformation (<code>$1:customer.id::NUMBER</code>). For Parquet, Avro and ORC the whole record arrives as <code>$1</code>. Unloading supports only CSV, JSON and Parquet; Avro, ORC and XML are load-only.</p>
+<pre><code>CREATE FILE FORMAT raw.json_events TYPE = JSON STRIP_OUTER_ARRAY = TRUE STRIP_NULL_VALUES = TRUE;
+
+CREATE TABLE raw.events (v VARIANT, src_file STRING, loaded_at TIMESTAMP_LTZ);
+
+COPY INTO raw.events
+FROM (SELECT $1, METADATA$FILENAME, METADATA$START_SCAN_TIME FROM @raw.s3_events/2026/12/)
+FILE_FORMAT = (FORMAT_NAME = 'raw.json_events');</code></pre>
+<p>Design guidance from the docs:</p>
+<ul>
+<li>A <code>VARIANT</code>, <code>ARRAY</code>, <code>OBJECT</code> or <code>VARCHAR</code> value can hold up to 128 MB (BINARY and geospatial: 64 MB). VARCHAR defaults to 16 MB, so declare a larger length explicitly if you need it.</li>
+<li>Snowflake extracts up to 200 elements per partition into internal columns for fast access. Elements containing nulls or mixed types are not extracted, and queries on them scan the whole document. Keep each element one type and use <code>STRIP_NULL_VALUES</code> where nulls carry no meaning.</li>
+<li>Store as VARIANT when you do not yet know the query patterns. Extract to typed columns when you have dates or timestamps as strings, numbers as strings, or arrays you filter on: typed columns prune better and use less storage.</li>
+<li>A JSON <code>null</code> is stored as a distinct value, not SQL NULL. Casting to string converts it.</li>
+</ul>
+<p>Query-time handling of VARIANT (FLATTEN, LATERAL, structured types) is covered in the chapter "Semi-structured, unstructured data and Cortex in pipelines".</p>
+<div class="key"><b>Exam angles</b>A JSON file lands as one row: set <code>STRIP_OUTER_ARRAY = TRUE</code>. Quoted CSV fields with commas break column counts: set <code>FIELD_OPTIONALLY_ENCLOSED_BY = '"'</code>. JSON queries on a field are slow and the field is often null: <code>STRIP_NULL_VALUES</code> or extract the field to a column. Someone wants to unload to Avro or XML: not possible, only CSV, JSON, Parquet.</div>
+</div></section>
+
+<section class="band" id="copy-options"><div class="wrap">
+<h2>COPY INTO table: options and ON_ERROR</h2>
+<p><code>COPY INTO &lt;table&gt;</code> reads staged files with a virtual warehouse, parses them with the file format, and inserts rows in one transaction per statement. Privileges: <code>INSERT</code> on the table (plus <code>OWNERSHIP</code> or <code>EVOLVE SCHEMA</code> for schema evolution), <code>USAGE</code> on an external stage or <code>READ</code> on a named internal stage, <code>USAGE</code> on any named file format, and <code>USAGE</code> on the warehouse.</p>
+
+<h3>Choosing files</h3>
+<ul>
+<li><code>FILES = ('a.csv','b.csv')</code>: up to 1,000 names. Generally the fastest. With the default ON_ERROR, a listed file that is missing aborts the load.</li>
+<li><code>PATTERN = '.*2026-12-1[0-9].*[.]parquet'</code>: a regex. Generally the slowest because every path under the prefix is listed and tested. Prefer narrow stage paths (<code>@stage/2026/12/14/</code>) to broad patterns. Do not combine with FILES.</li>
+<li>A path suffix on the stage (<code>@raw.s3_orders/2026/12/</code>) is the cheapest filter.</li>
+</ul>
+
+<h3>ON_ERROR</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Value</th><th>Behavior</th><th>Use when</th></tr></thead><tbody>
+<tr><td><code>ABORT_STATEMENT</code></td><td>Default for bulk COPY. Any error fails the whole statement; nothing commits.</td><td>All-or-nothing loads where partial data is worse than none.</td></tr>
+<tr><td><code>CONTINUE</code></td><td>Loads good rows, skips bad ones. The result reports the first error per file.</td><td>Best-effort loads, usually paired with error logging to capture every rejected row.</td></tr>
+<tr><td><code>SKIP_FILE</code></td><td>Default for Snowpipe. Any error skips the entire file. Slower, because the file must be buffered.</td><td>A file is a unit of meaning (for example, one batch) and must not load partially.</td></tr>
+<tr><td><code>SKIP_FILE_n</code></td><td>Skip a file once its error row count reaches n.</td><td>Tolerate a few bad rows per file.</td></tr>
+<tr><td><code>'SKIP_FILE_n%'</code></td><td>Skip a file when the error percentage exceeds n.</td><td>Tolerance proportional to file size.</td></tr>
+</tbody></table></div>
+<p>With very large files (100 GB or more), ABORT or SKIP_FILE over a handful of errors can waste a lot of credits, and a load that runs past 24 hours can abort with nothing committed. Split files instead.</p>
+
+<h3>Other copy options</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>SIZE_LIMIT</code></td><td>none</td><td>Stops picking new files once the bytes loaded exceed the threshold. At least one file always loads, so the limit can be overshot.</td></tr>
+<tr><td><code>PURGE</code></td><td>FALSE</td><td>Deletes successfully loaded files from the stage. Purge failures are silent, so check with <code>LIST</code> and clean up with <code>REMOVE</code>. On external stages the role needs delete permission in the cloud.</td></tr>
+<tr><td><code>FORCE</code></td><td>FALSE</td><td>Ignores load metadata and loads every selected file, even ones already loaded. Can duplicate data.</td></tr>
+<tr><td><code>LOAD_UNCERTAIN_FILES</code></td><td>FALSE</td><td>Loads files whose status is unknown because metadata expired (see the 64-day rule), while still skipping files known to be loaded.</td></tr>
+<tr><td><code>MATCH_BY_COLUMN_NAME</code></td><td>NONE</td><td><code>CASE_SENSITIVE</code> or <code>CASE_INSENSITIVE</code>: map file fields to table columns by name. JSON, Avro, ORC, Parquet and CSV (with <code>PARSE_HEADER = TRUE</code>).</td></tr>
+<tr><td><code>INCLUDE_METADATA</code></td><td>none</td><td>Maps table columns to <code>METADATA$FILENAME</code>, <code>METADATA$FILE_ROW_NUMBER</code>, <code>METADATA$FILE_LAST_MODIFIED</code>, <code>METADATA$START_SCAN_TIME</code> and others. Requires <code>MATCH_BY_COLUMN_NAME</code>.</td></tr>
+<tr><td><code>ENFORCE_LENGTH</code> / <code>TRUNCATECOLUMNS</code></td><td>TRUE / FALSE</td><td>Opposites. By default an over-length string is an error; <code>TRUNCATECOLUMNS = TRUE</code> cuts it to fit silently.</td></tr>
+<tr><td><code>RETURN_FAILED_ONLY</code></td><td>FALSE</td><td>Statement output lists only files that failed. Useful when thousands of files load.</td></tr>
+<tr><td><code>LOAD_MODE</code></td><td>FULL_INGEST</td><td><code>ADD_FILES_COPY</code> does a server-side copy of the original Parquet files into a Snowflake-managed Iceberg table's base location instead of scanning and rewriting them (<code>FULL_INGEST</code>). No transformation or filtering allowed. Covered further in "Iceberg, external and hybrid tables, and sharing".</td></tr>
+</tbody></table></div>
+
+<h3>MATCH_BY_COLUMN_NAME rules</h3>
+<ul>
+<li>Cannot be combined with a <code>SELECT</code> transformation (compile error) or with <code>VALIDATION_MODE</code>.</li>
+<li>Table columns with no matching field get NULL, so they must be nullable. File fields with no matching column are ignored.</li>
+<li>For Parquet, an empty column value errors when the option is on.</li>
+</ul>
+<pre><code>COPY INTO raw.orders
+FROM @raw.s3_orders/2026/12/14/
+FILE_FORMAT = (TYPE = PARQUET USE_VECTORIZED_SCANNER = TRUE)
+MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
+INCLUDE_METADATA = (src_file = METADATA$FILENAME, loaded_at = METADATA$START_SCAN_TIME)
+ON_ERROR = CONTINUE
+PURGE = TRUE;</code></pre>
+<div class="key"><b>Exam angles</b>Nightly load must not commit anything if any row is bad: keep the default <code>ABORT_STATEMENT</code>. Each file is a batch that must load whole or not at all: <code>SKIP_FILE</code>. Load good rows and keep bad ones for repair: <code>ON_ERROR = CONTINUE</code> plus error logging. Strings longer than the column cause failures and the business accepts truncation: <code>TRUNCATECOLUMNS = TRUE</code>. A test run must load "about 1 GB" from a big backlog: <code>SIZE_LIMIT</code>, knowing one file always loads. Staging bucket grows forever: <code>PURGE = TRUE</code> or a lifecycle rule, and verify since purge errors are silent.</div>
+</div></section>
+
+<section class="band" id="transform"><div class="wrap">
+<h2>Transforming data during COPY</h2>
+<p>A COPY can wrap the stage in a <code>SELECT</code> to reorder, omit, cast and derive columns while loading. This avoids a separate staging table for light transformations. Fields are referenced by position (<code>$1</code>, <code>$2</code>) or by path for semi-structured data (<code>$1:items[0].sku</code>). Supported for CSV, JSON, Avro, ORC, Parquet and XML.</p>
+<pre><code>CREATE SEQUENCE raw.order_seq;
+
+COPY INTO raw.orders (order_key, order_id, amount, order_ts, src_file)
+FROM (
+  SELECT raw.order_seq.NEXTVAL,
+         $1,
+         TRY_TO_NUMBER($3, 12, 2),
+         TO_TIMESTAMP_NTZ($2, 'YYYY-MM-DD HH24:MI:SS'),
+         METADATA$FILENAME
+  FROM @raw.s3_orders/2026/12/14/ t
+)
+FILE_FORMAT = (FORMAT_NAME = 'raw.csv_std')
+ON_ERROR = CONTINUE;</code></pre>
+<div class="grid"><div>
+<h3>Allowed</h3>
+<ul>
+<li>Column reorder, omission and casts (<code>::</code>, <code>CAST</code>, <code>TO_*</code>, <code>TRY_*</code>).</li>
+<li>A subset of scalar functions: string, regex, date/time, hashing, <code>CASE</code>, <code>CONCAT</code>, <code>PARSE_JSON</code>, <code>OBJECT_CONSTRUCT</code>, <code>GET_PATH</code>, <code>SPLIT</code>.</li>
+<li>Scalar SQL UDFs (error handling inside them is limited).</li>
+<li>Sequences via <code>NEXTVAL</code>; omitted IDENTITY/AUTOINCREMENT columns fill automatically; omitted columns get their defaults.</li>
+<li><code>METADATA$</code> columns such as <code>METADATA$FILENAME</code>, <code>METADATA$FILE_ROW_NUMBER</code>, <code>METADATA$START_SCAN_TIME</code>.</li>
+</ul>
+</div><div>
+<h3>Not allowed</h3>
+<ul>
+<li><code>WHERE</code>, <code>ORDER BY</code>, <code>LIMIT</code>, <code>FETCH</code>, <code>TOP</code>.</li>
+<li><code>JOIN</code>, <code>GROUP BY</code> and aggregates. <code>DISTINCT</code> is not fully supported and can make ON_ERROR behave inconsistently.</li>
+<li><code>FLATTEN</code>: you cannot explode arrays into rows during COPY.</li>
+<li><code>VALIDATION_MODE</code>, <code>MATCH_BY_COLUMN_NAME</code>, <code>INFER_NESTED_TYPES</code>.</li>
+<li>Referencing a SQL variable as the stage in <code>FROM</code>; it must be a literal.</li>
+</ul>
+</div></div>
+<p>For load timestamps, docs recommend <code>METADATA$START_SCAN_TIME</code> rather than a <code>CURRENT_TIMESTAMP</code> column default. Anything heavier (joins, dedup, filtering, flattening) belongs after the load: land raw data, then transform with SQL, streams and tasks, or dynamic tables (later chapters).</p>
+<div class="key"><b>Exam angles</b>Need to drop rows where status is "test" during COPY: not possible with WHERE; load then delete, or filter downstream. Need one row per array element: FLATTEN is not allowed in COPY; load to VARIANT and flatten afterwards. A transforming COPY combined with <code>VALIDATION_MODE</code> fails: validation does not support transformations. Want a reliable "when was this row loaded" column: <code>METADATA$START_SCAN_TIME</code>.</div>
+</div></section>
+
+<section class="band" id="errors"><div class="wrap">
+<h2>Validating loads: VALIDATION_MODE, VALIDATE() and error logging</h2>
+<p>Three tools answer three different questions. Know which one runs before the load, which one runs after, and which one records rows over time.</p>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>VALIDATION_MODE</th><th>VALIDATE()</th><th>Error logging (ERROR_TABLE)</th></tr></thead><tbody>
+<tr><td>When</td><td>Before loading. A dry run; nothing is inserted.</td><td>After a COPY has run.</td><td>During every load, persisted.</td></tr>
+<tr><td>How</td><td><code>COPY ... VALIDATION_MODE = RETURN_ERRORS</code></td><td><code>SELECT * FROM TABLE(VALIDATE(t, JOB_ID =&gt; '_last'))</code></td><td><code>ALTER TABLE t SET ERROR_LOGGING = TRUE</code>, then query <code>ERROR_TABLE(t)</code></td></tr>
+<tr><td>Values / scope</td><td><code>RETURN_n_ROWS</code> (parse and return n rows, fail at first error), <code>RETURN_ERRORS</code>, <code>RETURN_ALL_ERRORS</code> (also errors from files partially loaded earlier with CONTINUE)</td><td>A specific query ID, or <code>'_last'</code> for the last load in the session</td><td>Every rejected row with <code>CONTINUE</code>; one error per file with <code>SKIP_FILE</code></td></tr>
+<tr><td>Does not work with</td><td>Transforming COPY, <code>MATCH_BY_COLUMN_NAME</code>, Iceberg tables. Does not check CHECK constraints.</td><td>Transforming COPY; returns nothing for loads run with <code>ABORT_STATEMENT</code>. Fails after load metadata expires.</td><td><code>ABORT_STATEMENT</code> (records nothing), <code>SKIP_FILE_n</code> and <code>'SKIP_FILE_n%'</code> (not supported). Formats: CSV, JSON, Parquet only. Not hybrid tables, and nothing is recorded for Iceberg loads with <code>LOAD_MODE = ADD_FILES_COPY</code>.</td></tr>
+</tbody></table></div>
+<pre><code>-- Dry run: what would fail?
+COPY INTO raw.orders FROM @raw.s3_orders/2026/12/14/
+FILE_FORMAT = (FORMAT_NAME = 'raw.csv_std')
+VALIDATION_MODE = RETURN_ERRORS;
+
+-- After a CONTINUE load: every error, not just the first per file
+SELECT * FROM TABLE(VALIDATE(raw.orders, JOB_ID =&gt; '01b8f2a1-0000-...'));
+
+-- Persistent rejected-row capture
+ALTER TABLE raw.orders SET ERROR_LOGGING = TRUE;
+COPY INTO raw.orders FROM @raw.s3_orders/ FILE_FORMAT = (FORMAT_NAME = 'raw.csv_std') ON_ERROR = CONTINUE;
+SELECT * FROM ERROR_TABLE(raw.orders) WHERE error_metadata:service IN ('copy', 'snowpipe');</code></pre>
+
+<h3>Error logging details</h3>
+<p><span class="hi">Error logging</span> is a table property that stores rejected rows, with file name, record number, reason and the raw record, in an error table attached to the target. It covers COPY and Snowpipe, and also INSERT, UPDATE and MERGE on the same table. It pairs with <code>CHECK</code> constraints: rows that violate a CHECK constraint are rejected and logged, which neither <code>VALIDATION_MODE</code> nor <code>VALIDATE()</code> reports.</p>
+<ul>
+<li>Privileges: <code>OWNERSHIP</code> to enable or disable; <code>OWNERSHIP</code> or <code>SELECT</code> plus <code>SELECT ERROR TABLE</code> to query; <code>OWNERSHIP</code> or <code>TRUNCATE</code> to clear. Tables with directly attached masking, row access or projection policies also need the global <code>READ UNREDACTED ERROR TABLE</code>, grantable only by <code>ACCOUNTADMIN</code>.</li>
+<li>Cost: billed as ordinary storage. Errors are never deleted automatically, so truncate them on a schedule.</li>
+<li>Lifecycle: disabling logging, dropping the table, or <code>CREATE OR REPLACE</code> without the property drops the error table. Clones get an empty error table.</li>
+<li>Gaps: it records row errors only, not unreadable files or pipe misconfiguration. <code>TRUNCATECOLUMNS = TRUE</code> loads rows instead of rejecting them, so nothing is logged.</li>
+<li>If you load with <code>PURGE = TRUE</code>, the error table may be the only copy of rejected rows. Fix and reinsert them before clearing it.</li>
+<li>Pattern: an alert that checks <code>ERROR_TABLE</code> for new rows and calls <code>SYSTEM$SEND_EMAIL</code> (alerts are covered in "Monitoring pipelines and cost").</li>
+</ul>
+<p>The docs page does not state an edition requirement or preview status for error logging; check the current release notes if a question depends on it.</p>
+<div class="key"><b>Exam angles</b>Test a new vendor file before touching the production table: <code>VALIDATION_MODE = RETURN_ERRORS</code>. A COPY with <code>ON_ERROR = CONTINUE</code> reported one error per file and you need them all: <code>VALIDATE()</code> with the query ID. <code>VALIDATE()</code> returns nothing after a failed default load: ABORT_STATEMENT loads leave nothing to validate. Need a durable quarantine of rejected rows for a data steward, including CHECK violations: error logging with <code>ON_ERROR = CONTINUE</code>.</div>
+</div></section>
+
+<section class="band" id="schema"><div class="wrap">
+<h2>INFER_SCHEMA, USING TEMPLATE and schema evolution</h2>
+<h3>INFER_SCHEMA</h3>
+<p><code>INFER_SCHEMA</code> is a table function that reads staged Parquet, Avro, ORC, JSON or CSV files and returns one row per detected column: <code>COLUMN_NAME</code>, <code>TYPE</code>, <code>NULLABLE</code>, <code>EXPRESSION</code>, <code>FILENAMES</code>, <code>ORDER_ID</code>. It needs a named file format and a named internal, external or user stage (not a table stage).</p>
+<ul>
+<li><code>FILES</code> (up to 1,000), <code>MAX_FILE_COUNT</code>, <code>MAX_RECORDS_PER_FILE</code> (CSV and JSON only) limit the scan. Smaller samples are faster but can miss types.</li>
+<li><code>IGNORE_CASE = TRUE</code> returns uppercase column names (top level only).</li>
+<li><code>KIND =&gt; 'ICEBERG'</code> returns Iceberg types; <code>INFER_NESTED_TYPES =&gt; TRUE</code> returns OBJECT, ARRAY or MAP instead of VARIANT.</li>
+<li>CSV needs <code>PARSE_HEADER = TRUE</code> for real names; otherwise columns are <code>c1</code>, <code>c2</code>.</li>
+<li>Gotchas: all CSV and JSON columns come back nullable; every timestamp becomes <code>TIMESTAMP_NTZ</code>; conflicting types widen numbers or fall back to VARIANT/TEXT; JSON number sizes reflect only sampled values, so review before creating tables.</li>
+</ul>
+<h3>CREATE TABLE ... USING TEMPLATE</h3>
+<pre><code>CREATE FILE FORMAT raw.pq TYPE = PARQUET;
+
+SELECT * FROM TABLE(INFER_SCHEMA(LOCATION =&gt; '@raw.s3_orders/2026/12/', FILE_FORMAT =&gt; 'raw.pq'));
+
+CREATE TABLE raw.orders_v2
+  USING TEMPLATE (
+    SELECT ARRAY_AGG(OBJECT_CONSTRUCT(*)) WITHIN GROUP (ORDER BY order_id)
+    FROM TABLE(INFER_SCHEMA(LOCATION =&gt; '@raw.s3_orders/2026/12/', FILE_FORMAT =&gt; 'raw.pq'))
+  )
+  ENABLE_SCHEMA_EVOLUTION = TRUE;
+
+COPY INTO raw.orders_v2 FROM @raw.s3_orders/2026/12/
+FILE_FORMAT = (FORMAT_NAME = 'raw.pq') MATCH_BY_COLUMN_NAME = CASE_SENSITIVE;</code></pre>
+<p>Ordering by <code>ORDER_ID</code> keeps the file's column order. If the aggregated array would exceed 128 MB (very wide files), select only the needed columns instead of <code>*</code>. <code>GENERATE_COLUMN_DESCRIPTION</code> turns the same output into a column list for a view or external table. Snowsight's "Create table from file" uses <code>INFER_SCHEMA</code> under the hood.</p>
+
+<h3>Table schema evolution</h3>
+<p>Set <code>ENABLE_SCHEMA_EVOLUTION = TRUE</code> on a table (create or alter) so loads can change its shape automatically when source files drift. It works only when all of these hold:</p>
+<ul>
+<li>The COPY uses <code>MATCH_BY_COLUMN_NAME</code>.</li>
+<li>The loading role has <code>EVOLVE SCHEMA</code> or <code>OWNERSHIP</code> on the table. For Snowpipe, the pipe owner's role needs it.</li>
+<li>For CSV, <code>PARSE_HEADER = TRUE</code> and <code>ERROR_ON_COLUMN_COUNT_MISMATCH = FALSE</code>.</li>
+<li>Format is Avro, Parquet, CSV, JSON or ORC.</li>
+</ul>
+<p>What it does: adds new columns found in files, and drops <code>NOT NULL</code> from columns missing in new files. With <code>INFER_NESTED_TYPES = TRUE</code> it can add structured columns and fields. It never drops columns, renames them, or changes types.</p>
+<ul>
+<li>Limits: by default one COPY adds up to 100 columns or applies one schema change; Snowpipe has no one-change limit. Higher limits need Snowflake Support.</li>
+<li>Works with COPY and Snowpipe, and with Snowpipe Streaming (covered in the next chapter). <code>INSERT</code> and tasks do not evolve schemas.</li>
+<li>Changes are visible in <code>DESCRIBE TABLE</code>, <code>SHOW COLUMNS</code> and the <code>COLUMNS</code> views through the <code>SchemaEvolutionRecord</code>, which is cleared if you later alter the column by hand.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Upstream adds columns weekly and loads fail or drop data: <code>ENABLE_SCHEMA_EVOLUTION = TRUE</code> plus <code>MATCH_BY_COLUMN_NAME</code> plus <code>EVOLVE SCHEMA</code>. Evolution enabled but new CSV columns never appear: check <code>PARSE_HEADER</code>, <code>ERROR_ON_COLUMN_COUNT_MISMATCH = FALSE</code>, and the pipe owner's privilege. Create a 300-column table from Parquet without typing DDL: <code>CREATE TABLE ... USING TEMPLATE</code> over <code>INFER_SCHEMA</code>. A source changes a column's type: evolution will not help; handle it with a new column or VARIANT.</div>
+</div></section>
+
+<section class="band" id="load-metadata"><div class="wrap">
+<h2>Load metadata, the 64-day rule, and load history</h2>
+<h3>How COPY avoids duplicates</h3>
+<p>Each table keeps <span class="hi">load metadata</span>: for every file loaded, its name, size, ETag (checksum), rows parsed, last load time and errors. COPY consults this and skips files already loaded, so rerunning the same COPY is safe and idempotent. Snowflake also marks files in flight so parallel COPY statements do not load the same file twice. This metadata expires after <span class="hi">64 days</span>.</p>
+<p>A file is skipped as "already loaded" when its path and checksum match a metadata entry. If someone re-uploads a changed file under the same name, the new checksum makes it eligible again, which can surprise you with duplicates.</p>
+
+<h3>The uncertain-status case</h3>
+<p>Once metadata ages out, COPY cannot tell whether an old file was loaded. Status is uncertain when all three hold: the file's <code>LAST_MODIFIED</code> date is more than 64 days old, the table's initial load was more than 64 days ago, and any earlier successful load of that file was also more than 64 days ago. (Put the other way: an old file's status is still known if it loaded within the last 64 days or the table's first load was within 64 days.) By default COPY skips such files to avoid duplicates, with no error. Two overrides:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Option</th><th>Effect</th><th>Risk</th></tr></thead><tbody>
+<tr><td><code>LOAD_UNCERTAIN_FILES = TRUE</code></td><td>Uses metadata where it exists to skip known files, and attempts files whose status is unknown.</td><td>An old file that really was loaded more than 64 days ago will load again.</td></tr>
+<tr><td><code>FORCE = TRUE</code></td><td>Ignores metadata and loads everything selected.</td><td>Duplicates anything already loaded.</td></tr>
+</tbody></table></div>
+
+<h3>Why files get skipped: a checklist</h3>
+<ul>
+<li>Already loaded (same name and checksum) within 64 days: result status <code>LOAD_SKIPPED</code> / "Load skipped". Use <code>FORCE</code> only if you truly want a reload.</li>
+<li>Old file with expired metadata: use <code>LOAD_UNCERTAIN_FILES</code>.</li>
+<li>Table was dropped and recreated (<code>CREATE OR REPLACE</code>): metadata is gone with the old table, so everything loads again. Truncating a table also resets what COPY_HISTORY shows.</li>
+<li>Path or pattern excludes the file, or a trailing slash is missing.</li>
+<li><code>ON_ERROR = SKIP_FILE</code> rejected it because of errors.</li>
+<li>Pipe and COPY do not share load metadata: bulk COPY keeps it on the table for 64 days, each pipe keeps its own for 14 days, so neither skips files the other loaded. Loading the same path with both risks double loads; do not mix them. (<code>ALTER PIPE ... REFRESH</code> is the exception that checks both; see the next chapter.)</li>
+</ul>
+
+<h3>Load history sources</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Source</th><th>Retention</th><th>Includes Snowpipe?</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>INFORMATION_SCHEMA.COPY_HISTORY()</code> table function</td><td>14 days</td><td>Yes</td><td>No latency. Requires <code>TABLE_NAME</code> and <code>START_TIME</code>. First error per file. Only completed COPY statements. History lost if table or pipe is dropped/recreated.</td></tr>
+<tr><td><code>ACCOUNT_USAGE.COPY_HISTORY</code> view</td><td>365 days</td><td>Yes</td><td>Latency up to 120 minutes. Has <code>BYTES_BILLED</code> for Snowpipe. Preferred for audits and trends.</td></tr>
+<tr><td><code>INFORMATION_SCHEMA.LOAD_HISTORY</code> view</td><td>14 days</td><td>No</td><td>Capped at 10,000 rows.</td></tr>
+<tr><td><code>ACCOUNT_USAGE.LOAD_HISTORY</code> view</td><td>365 days</td><td>No</td><td>Latency up to 90 minutes. Excludes rolled-back transactions and loads aborted by ABORT_STATEMENT.</td></tr>
+</tbody></table></div>
+<pre><code>SELECT file_name, status, row_count, error_count, first_error_message, last_load_time
+FROM TABLE(raw.INFORMATION_SCHEMA.COPY_HISTORY(
+       TABLE_NAME =&gt; 'RAW.ORDERS',
+       START_TIME =&gt; DATEADD('hour', -24, CURRENT_TIMESTAMP())))
+WHERE status &lt;&gt; 'Loaded';</code></pre>
+<p><code>STATUS</code> values: Loaded, Load failed, Partially loaded, Load skipped, Load in progress. Privileges: <code>MONITOR</code> on the account, or schema/database <code>USAGE</code> plus any privilege on the table. Without <code>MONITOR</code> on the pipe, pipe fields return NULL.</p>
+<div class="key"><b>Exam angles</b>Backfill of 90-day-old files loads nothing and reports no error: metadata expired, use <code>LOAD_UNCERTAIN_FILES = TRUE</code> (not FORCE, which risks duplicating recent files). After <code>CREATE OR REPLACE TABLE</code> the next COPY reloads the whole bucket: metadata lived with the dropped table. Need Snowpipe and COPY errors for the last 6 months: <code>ACCOUNT_USAGE.COPY_HISTORY</code>, not LOAD_HISTORY. Need results from five minutes ago: the <code>COPY_HISTORY</code> table function, since ACCOUNT_USAGE lags.</div>
+</div></section>
+
+<section class="band" id="sizing-cost"><div class="wrap">
+<h2>File sizing, performance, Snowsight loading and cost</h2>
+<h3>File sizing</h3>
+<p>COPY parallelizes across files: one warehouse can process many files at once, and the number of parallel operations can never exceed the number of files. Docs recommend files of roughly <span class="hi">100 to 250 MB compressed</span>. Many tiny files waste time on per-file overhead (open, list, metadata); one giant file cannot spread across the warehouse and makes error handling expensive. Avoid files of 100 GB or more.</p>
+<ul>
+<li>Split big files by line (for example <code>split -l</code>) so records do not straddle files.</li>
+<li>Combine small files upstream, for example with Firehose buffering.</li>
+<li>Large uncompressed CSV over 128 MB can be scanned in parallel only with <code>MULTI_LINE = FALSE</code>, <code>COMPRESSION = NONE</code>, and ON_ERROR of ABORT_STATEMENT or CONTINUE.</li>
+<li>A bigger warehouse helps only if there are enough files to keep it busy. Loading one 5 GB file on an XL warehouse mostly wastes credits; split it first.</li>
+<li>Use a discrete <code>FILES</code> list or tight paths rather than broad <code>PATTERN</code> scans over huge buckets.</li>
+<li>For many concurrent loads into the same table, docs suggest Snowpipe; otherwise space out concurrent COPY statements.</li>
+</ul>
+
+<h3>Cost model</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Method</th><th>Compute</th><th>Best for</th></tr></thead><tbody>
+<tr><td>COPY INTO (bulk)</td><td>Your virtual warehouse, billed per second while running (60-second minimum each time it resumes). Idle time between loads costs money unless it auto-suspends.</td><td>Scheduled large batches that keep the warehouse busy.</td></tr>
+<tr><td>Snowpipe</td><td>Serverless; billed per GB loaded, independent of file count. Covered in "Snowpipe, Snowpipe Streaming and connectors".</td><td>Continuous, small, frequent arrivals where a warehouse would sit idle.</td></tr>
+<tr><td>Snowsight Load Data wizard</td><td>Runs COPY on a warehouse you pick.</td><td>Ad hoc loads by analysts.</td></tr>
+</tbody></table></div>
+<p>Other cost points: staged files in internal stages count toward storage until removed (use <code>PURGE</code> or <code>REMOVE</code>); error tables are storage; reading from external stages in another region or cloud can incur provider egress charges; <code>SKIP_FILE</code> is slower than CONTINUE because it buffers files. Monitoring warehouse spend is covered in "Monitoring pipelines and cost".</p>
+
+<h3>Loading through Snowsight</h3>
+<ul>
+<li>Up to 250 files at a time, each up to 250 MB. Larger jobs: use Snowflake CLI and PUT, or a bucket.</li>
+<li>Formats: CSV, TSV, JSON, Avro, ORC, Parquet, XML. Can create a table from a file (schema inferred with <code>INFER_SCHEMA</code>), except from XML and except new Iceberg tables.</li>
+<li>Default for existing tables is Append (Replace is the alternative); default error behavior loads nothing from a file with errors.</li>
+<li>Privileges for a new table: database <code>USAGE</code>, schema <code>CREATE TABLE</code>, stage <code>USAGE</code>; for an existing table: <code>INSERT</code>. Always warehouse <code>USAGE</code>.</li>
+<li>It runs in an explicit transaction, so it commits regardless of <code>AUTOCOMMIT</code>.</li>
+</ul>
+<div class="key"><b>Exam angles</b>A load of one 80 GB gzip file is slow even on a 2XL warehouse: split it into 100 to 250 MB files; size up only after that. A small warehouse loads a million 10 KB files slowly: aggregate files upstream. A team loads every 2 minutes with a warehouse that never suspends: move to Snowpipe or set auto-suspend. An analyst cannot upload a 2 GB file in Snowsight: the 250 MB limit; use Snowflake CLI or a bucket.</div>
+</div></section>
+
+<section class="band" id="unloading"><div class="wrap">
+<h2>Unloading with COPY INTO location</h2>
+<p><code>COPY INTO &lt;location&gt;</code> writes the result of a table or query to files in a stage (or, discouraged, a direct cloud URL). Then you download with <code>GET</code> (internal) or read from the bucket (external). Formats: CSV, JSON (NDJSON, from a VARIANT/OBJECT column) and Parquet. Default compression: gzip for CSV and JSON, Snappy for Parquet. It uses your warehouse and applies masking policies to unloaded data.</p>
+<pre><code>COPY INTO @analytics.s3_export/orders/
+FROM (SELECT order_id, amount, region, TO_VARCHAR(order_date, 'YYYY-MM-DD') AS dt
+      FROM analytics.orders WHERE order_date &gt;= '2026-12-01')
+PARTITION BY ('dt=' || dt)
+FILE_FORMAT = (TYPE = PARQUET)
+HEADER = TRUE
+MAX_FILE_SIZE = 268435456;   -- 256 MB target</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Option</th><th>Default</th><th>Key facts</th></tr></thead><tbody>
+<tr><td><code>SINGLE</code></td><td>FALSE</td><td>TRUE writes one file. Without it, output is split across many files in parallel. With SINGLE, put the extension in the path (<code>@st/out.csv.gz</code>) and raise <code>MAX_FILE_SIZE</code> if the output exceeds 16 MB.</td></tr>
+<tr><td><code>MAX_FILE_SIZE</code></td><td>16 MB</td><td>Target, not a hard cap. Maximum 5 GB.</td></tr>
+<tr><td><code>OVERWRITE</code></td><td>FALSE</td><td>Replaces files with matching names; leaves others. Snowflake prefers <code>INCLUDE_QUERY_ID = TRUE</code> to avoid collisions.</td></tr>
+<tr><td><code>INCLUDE_QUERY_ID</code></td><td>FALSE (TRUE and forced with PARTITION BY)</td><td>Adds the query UUID to file names, preventing overwrites and duplicates on retries. Not allowed with SINGLE or OVERWRITE.</td></tr>
+<tr><td><code>PARTITION BY expr</code></td><td>none</td><td>String expression that becomes the folder path (Hive-style <code>dt=...</code> works). NULL values go to <code>_NULL_</code>. Incompatible with SINGLE and OVERWRITE. Values appear in file names and logs, so use dates or booleans, not sensitive data.</td></tr>
+<tr><td><code>HEADER</code></td><td>FALSE</td><td>CSV: header in every file. Parquet: TRUE keeps real column names; FALSE gives <code>col1</code>, <code>col2</code>.</td></tr>
+<tr><td><code>DETAILED_OUTPUT</code></td><td>FALSE</td><td>One row per file instead of one summary row.</td></tr>
+<tr><td><code>VALIDATION_MODE = RETURN_ROWS</code></td><td>none</td><td>Returns the rows the query would unload without writing files.</td></tr>
+</tbody></table></div>
+<h3>Gotchas</h3>
+<ul>
+<li>A query returning zero rows writes no files.</li>
+<li>A failed unload can leave partial files; unload into empty paths and clean up by query ID.</li>
+<li>Parquet cannot unload <code>TIMESTAMP_TZ</code> or <code>TIMESTAMP_LTZ</code>; cast first. VARIANT unloads as JSON strings.</li>
+<li><code>ORDER BY</code> does not guarantee row order across files.</li>
+<li>Admins can block risky unloads with <code>PREVENT_UNLOAD_TO_INLINE_URL</code> (no direct URLs, forcing governed stages) and <code>PREVENT_UNLOAD_TO_INTERNAL_STAGES</code>.</li>
+<li>Prefer storage integrations over inline credentials; private connectivity requires an external stage, not a direct URL.</li>
+</ul>
+<div class="key"><b>Exam angles</b>A downstream Spark job wants Hive-partitioned Parquet by date: <code>PARTITION BY ('dt=' || ...)</code> with Parquet and <code>HEADER = TRUE</code>. A partner wants exactly one CSV file of 1 GB: <code>SINGLE = TRUE</code> and <code>MAX_FILE_SIZE</code> above 1 GB. Reruns overwrite yesterday's export: <code>INCLUDE_QUERY_ID = TRUE</code>. Compliance must stop users exporting to arbitrary buckets: <code>PREVENT_UNLOAD_TO_INLINE_URL</code> plus storage integrations with allowed locations. Parquet unload fails on a <code>TIMESTAMP_LTZ</code> column: cast to NTZ.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A nightly COPY failed under the default ON_ERROR because of one bad row. After the vendor re-sends a corrected file with the same name, will the rerun load all files, and will any duplicate?</summary><p>Yes, all files load and none duplicate. An aborted statement commits nothing and records no "loaded" metadata, so every file is still eligible; the corrected file also has a new checksum. Files already loaded in an earlier successful run would be skipped.</p></details>
+<details><summary>You must backfill files last modified 120 days ago into a table first loaded a year ago, without duplicating the files loaded last week from the same prefix. Which option?</summary><p><code>LOAD_UNCERTAIN_FILES = TRUE</code>. It still uses existing metadata to skip recently loaded files but attempts files whose status is unknown. <code>FORCE = TRUE</code> would reload last week's files too.</p></details>
+<details><summary>A vendor sends JSON files each containing one array of 50,000 objects. They load as one row each and some fail with a size error. Fix?</summary><p>Set <code>STRIP_OUTER_ARRAY = TRUE</code> in the JSON file format so each array element becomes its own row. This also keeps each VARIANT value well under the 128 MB limit.</p></details>
+<details><summary>You want to test a new CSV feed against the production table and see all parse errors without inserting anything. The COPY uses a SELECT to cast columns. What happens with VALIDATION_MODE?</summary><p>It fails, because VALIDATION_MODE does not support transforming COPY statements. Validate with a plain column-to-column COPY (or into a scratch table), or load with CONTINUE into a test table and use <code>VALIDATE()</code> or error logging.</p></details>
+<details><summary>Schema evolution is enabled on a table loaded by a pipe from CSV files, but new columns never appear. List three things to check.</summary><p>The pipe's COPY must use <code>MATCH_BY_COLUMN_NAME</code>, the file format needs <code>PARSE_HEADER = TRUE</code> and <code>ERROR_ON_COLUMN_COUNT_MISMATCH = FALSE</code>, and the pipe owner's role needs <code>EVOLVE SCHEMA</code> or <code>OWNERSHIP</code> on the table.</p></details>
+<details><summary>A data steward needs every rejected row from daily COPY loads, including rows that violate a CHECK constraint, kept until reviewed. What do you configure?</summary><p>Set <code>ERROR_LOGGING = TRUE</code> on the table and load with <code>ON_ERROR = CONTINUE</code>, then query <code>ERROR_TABLE()</code>. VALIDATE() and VALIDATION_MODE do not report CHECK violations, and ABORT_STATEMENT records nothing.</p></details>
+<details><summary>An auditor asks for all COPY and Snowpipe load failures in the last nine months. Which source?</summary><p><code>SNOWFLAKE.ACCOUNT_USAGE.COPY_HISTORY</code>: 365-day retention and includes Snowpipe. The COPY_HISTORY table function keeps only 14 days, and the LOAD_HISTORY views exclude Snowpipe.</p></details>
+<details><summary>Loading one 60 GB compressed file on a Large warehouse takes hours and upsizing to 2XL barely helps. Why, and what should you do?</summary><p>Parallelism is per file, so one file cannot use the extra compute. Split it into files of about 100 to 250 MB compressed, then a moderately sized warehouse loads them in parallel at lower cost.</p></details>
+<details><summary>You need daily Parquet exports partitioned by date, safe from overwriting previous runs. You also tried SINGLE = TRUE with PARTITION BY. What happens?</summary><p>SINGLE and PARTITION BY are incompatible, so that statement errors. Use PARTITION BY alone: it forces <code>INCLUDE_QUERY_ID = TRUE</code>, which puts a unique query ID in each file name so reruns do not overwrite earlier files.</p></details>
+<details><summary>After running CREATE OR REPLACE TABLE raw.orders to fix a column type, the next COPY loaded two years of files. Why?</summary><p>Load metadata belongs to the table. Replacing the table dropped the metadata, so every file in the path looked new (and files older than 64 days were in any case uncertain). Use ALTER TABLE where possible, or restrict the COPY path or files after a rebuild.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/copy-into-table">COPY INTO &lt;table&gt;</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/copy-into-location">COPY INTO &lt;location&gt;</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-considerations-load">Planning a data load</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-considerations-prepare">Preparing your data files</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-transform">Transforming data during a load</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/validate">VALIDATE</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-error-tables">Error logging for COPY INTO and Snowpipe</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/infer_schema">INFER_SCHEMA</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-schema-evolution">Table schema evolution</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/copy_history">COPY_HISTORY table function</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/copy_history">ACCOUNT_USAGE COPY_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/load_history">ACCOUNT_USAGE LOAD_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-stage">CREATE STAGE</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-s3-config-storage-integration">Configuring a storage integration for Amazon S3</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/put">PUT</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-file-format">CREATE FILE FORMAT</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/semistructured-considerations">Considerations for semi-structured data stored in VARIANT</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-web-ui">Loading data using Snowsight</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-billing">Snowpipe costs</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-prepare">Preparing to load data (option precedence)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/info-schema/load_history">INFORMATION_SCHEMA LOAD_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-access-control-privileges">Access control privileges (stage privileges)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/warehouses-overview">Warehouses overview (per-second billing)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro">Snowpipe introduction (load metadata)</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/">← Guide overview</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/snowpipe-streaming/">2. Snowpipe, Snowpipe Streaming and connectors →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

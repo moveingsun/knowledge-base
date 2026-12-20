@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data governance for engineers · Data Engineer study guide</title>
+<meta name="description" content="Object tagging and tag-based masking, sensitive data classification, masking, row access, projection and aggregation policies, lineage with ACCESS_HISTORY and Snowsight, data quality with data metric functions, and Data Clean Rooms.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-data-engineer/governance/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-data-engineer/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Data Engineer study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 9 of 12 · Domain 4 · Data Governance · 14%</p>
+<h1>Data governance for engineers</h1>
+<p class="lede">Object tagging and tag-based masking, sensitive data classification, masking, row access, projection and aggregation policies, lineage with ACCESS_HISTORY and Snowsight, data quality with data metric functions, and Data Clean Rooms.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#tags">Object tagging: create, inherit, propagate, find</a><a href="#classification">Sensitive data classification</a><a href="#masking">Masking policies and tag-based masking</a><a href="#row-access">Row access policies and mapping tables</a><a href="#projection-aggregation">Projection and aggregation policies, and evaluation order</a><a href="#lineage">Lineage and audit: ACCESS_HISTORY, OBJECT_DEPENDENCIES, Snowsight</a><a href="#data-quality">Data quality with data metric functions</a><a href="#clean-rooms">Data Clean Rooms, shares, and edition requirements</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="tags"><div class="wrap">
+<h2>Object tagging: create, inherit, propagate, find</h2>
+<p>A <span class="hi">tag</span> is a schema-level object that you attach to other objects (accounts, warehouses, databases, schemas, tables, views, columns and more). Each attachment stores a key-value pair, and the value is always a string. Tags exist so that you can label data once ("this column is PII", "this table belongs to cost center finance") and then drive cost reporting, search, masking and audits from that label instead of from object names.</p>
+
+<h3>Creating a tag</h3>
+<pre><code>CREATE TAG governance.tags.pii_level
+  ALLOWED_VALUES 'public', 'internal', 'confidential', 'restricted'
+  PROPAGATE = ON_DEPENDENCY_AND_DATA_MOVEMENT
+  ON_CONFLICT = ALLOWED_VALUES_SEQUENCE
+  COMMENT = 'Sensitivity of the data in a column or table';
+
+ALTER TABLE raw.crm.customers MODIFY COLUMN email
+  SET TAG governance.tags.pii_level = 'confidential';
+
+ALTER TABLE raw.crm.customers SET TAG governance.tags.cost_center = 'marketing';</code></pre>
+<ul>
+<li><code>ALLOWED_VALUES</code> restricts the strings that can be set (up to 5,000 values). Without it any string is accepted, including an empty one. It must come before the other parameters.</li>
+<li><code>MULTI_VALUE = TRUE</code> lets one object carry several values for the same tag. It cannot be turned off once set.</li>
+<li><code>PROPAGATE</code> and <code>ON_CONFLICT</code> control automatic propagation (below).</li>
+<li><code>CREATE OR ALTER TAG</code> resets any parameter you leave out, so restate the full definition.</li>
+</ul>
+
+<h3>Limits and privileges</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Item</th><th>Rule</th></tr></thead><tbody>
+<tr><td>Tags per object</td><td>Up to 50 tags on one object (for example a table)</td></tr>
+<tr><td>Tags across a table's columns</td><td>Up to 50 distinct tags across all columns of one table, counted separately from the table's own tags</td></tr>
+<tr><td>Create a tag</td><td><code>CREATE TAG</code> on the schema</td></tr>
+<tr><td>Set a tag on objects</td><td>Global <code>APPLY TAG</code> on the account, or <code>APPLY</code> on that tag plus ownership of the target object</td></tr>
+<tr><td>Future grants</td><td>Not supported for tag privileges</td></tr>
+<tr><td>Edition</td><td>Tags work in all editions. Tag propagation and tag-based masking need Enterprise Edition or higher</td></tr>
+</tbody></table></div>
+
+<h3>Inheritance versus propagation</h3>
+<p>These are two different mechanisms, and questions mix them up.</p>
+<div class="grid"><div>
+<p><b>Inheritance</b> follows the object hierarchy. A tag on a schema applies to every table in it, and a tag on a table applies to every column. Inherited values are overridden by a value set directly on the lower object. Inheritance is automatic in all editions.</p>
+</div><div>
+<p><b>Propagation</b> follows lineage. When <code>PROPAGATE</code> is set, the tag flows from a source to objects built from it. Only the tag owner holding the account-level <code>APPLY TAG</code> privilege can configure it.</p>
+</div></div>
+<div class="tw"><table class="stack"><thead><tr><th>PROPAGATE value</th><th>Triggers</th><th>Kept in sync later?</th></tr></thead><tbody>
+<tr><td><code>ON_DEPENDENCY</code></td><td>Creating a view, secure view, materialized view or dynamic table on the source</td><td>Yes. Adding, changing or removing the source tag updates the dependents</td></tr>
+<tr><td><code>ON_DATA_MOVEMENT</code></td><td>CTAS, <code>CREATE DYNAMIC TABLE</code>, <code>INSERT</code>, <code>MERGE</code>, <code>UPDATE</code>, <code>COPY INTO</code></td><td>No. Later source changes are not pushed to targets</td></tr>
+<tr><td><code>ON_DEPENDENCY_AND_DATA_MOVEMENT</code></td><td>Both of the above</td><td>As above, per path</td></tr>
+</tbody></table></div>
+<p>Conflicts happen when two sources give the same tag different values (for example a join of a 'confidential' and a 'restricted' column). <code>ON_CONFLICT</code> decides the result: the default string <code>CONFLICT</code>, a custom string, <code>ALLOWED_VALUES_SEQUENCE</code> (the value listed first in <code>ALLOWED_VALUES</code> wins, so list the most restrictive first), or <code>MERGE</code> (keeps all values, requires <code>MULTI_VALUE = TRUE</code>).</p>
+<ul>
+<li>A tag set manually on the target beats a propagated value. A propagated value beats an inherited value.</li>
+<li><code>CREATE TABLE ... CLONE</code> and <code>CREATE TABLE ... LIKE</code> always copy tags, whatever <code>PROPAGATE</code> says.</li>
+<li>System tags and inherited tags are not propagated. Tags do not propagate from shared databases into local objects.</li>
+<li>One transaction can propagate to at most 10,000 downstream objects; beyond that it fails.</li>
+<li>Set the <code>SKIP_TAG_PROPAGATION</code> tag on an object to stop future propagation into it. Set <code>ENABLE_TAG_PROPAGATION_EVENT_LOGGING = TRUE</code> on the account to log conflicts and failures to the event table.</li>
+</ul>
+
+<h3>Finding tags</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Object</th><th>Use it for</th></tr></thead><tbody>
+<tr><td><code>SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES</code> (view)</td><td>Account-wide list of direct tag assignments, with an <code>APPLY_METHOD</code> column (<code>MANUAL</code>, <code>PROPAGATED</code>, <code>CLASSIFIED</code>, plus <code>NULL</code>/<code>NONE</code> for legacy rows). Latency up to 2 hours (120 minutes), and it does not include tags inherited through the object hierarchy</td></tr>
+<tr><td><code>INFORMATION_SCHEMA.TAG_REFERENCES(name, domain)</code> (function)</td><td>Real-time tags on one object, including inherited ones</td></tr>
+<tr><td><code>INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS(table, 'table')</code></td><td>Every tag on every column of one table, in real time</td></tr>
+<tr><td><code>SYSTEM$GET_TAG(tag, object, domain)</code></td><td>The value of one tag on one object</td></tr>
+</tbody></table></div>
+<pre><code>SELECT *
+FROM TABLE(raw.INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('raw.crm.customers', 'table'));</code></pre>
+<div class="key"><b>Exam angles</b>A downstream table built by CTAS lost its PII tag: the tag needs <code>PROPAGATE = ON_DATA_MOVEMENT</code> (Enterprise). Propagated values went to <code>CONFLICT</code> and masking broke: use <code>ON_CONFLICT = ALLOWED_VALUES_SEQUENCE</code> with the strictest value first. You need tags right now, not in two hours: use the <code>INFORMATION_SCHEMA</code> table functions, not the Account Usage view.</div>
+</div></section>
+
+<section class="band" id="classification"><div class="wrap">
+<h2>Sensitive data classification</h2>
+<p>Classification scans column values and metadata, decides what kind of personal data a column holds, and records the result as system tags. It needs <span class="hi">Enterprise Edition</span> or higher and runs on serverless compute.</p>
+<h3>Categories and system tags</h3>
+<ul>
+<li><b>Semantic category</b>: the kind of attribute, such as <code>EMAIL</code>, <code>NAME</code>, <code>NATIONAL_IDENTIFIER</code>, <code>PHONE_NUMBER</code>. You can add custom categories (often called custom classifiers) defined by regular expressions.</li>
+<li><b>Privacy category</b>: <code>IDENTIFIER</code> (identifies a person alone), <code>QUASI_IDENTIFIER</code> (identifies a person in combination, such as age or postal code) or <code>SENSITIVE</code> (such as salary).</li>
+<li>Results are written as <code>SNOWFLAKE.CORE.SEMANTIC_CATEGORY</code> and <code>SNOWFLAKE.CORE.PRIVACY_CATEGORY</code> tags on the columns. You cannot attach masking policies to system tags, so you use a <span class="hi">tag map</span> to have classification also set your own tag, which carries the masking policy.</li>
+</ul>
+
+<h3>Automatic classification with a classification profile</h3>
+<p>The current model is a <code>SNOWFLAKE.DATA_PRIVACY.CLASSIFICATION_PROFILE</code> instance set on a database or schema. You can also build profiles in Snowsight through the Trust Center.</p>
+<pre><code>CREATE OR REPLACE SNOWFLAKE.DATA_PRIVACY.CLASSIFICATION_PROFILE
+  governance.classify.std_profile({
+    'minimum_object_age_for_classification_days': 0,
+    'maximum_classification_validity_days': 30,
+    'auto_tag': true,
+    'classify_views': false,
+    'tag_map': {'column_tag_map': [
+      {'tag_name': 'governance.tags.pii_level', 'tag_value': 'restricted',
+       'semantic_categories': ['NATIONAL_IDENTIFIER', 'NAME']},
+      {'tag_name': 'governance.tags.pii_level', 'tag_value': 'confidential',
+       'semantic_categories': ['EMAIL', 'PHONE_NUMBER']}
+    ]}
+  });
+
+-- Test against one table before turning it on
+CALL SYSTEM$CLASSIFY('raw.crm.customers', 'governance.classify.std_profile');
+
+-- Turn on automatic classification for the whole database
+ALTER DATABASE raw SET CLASSIFICATION_PROFILE = 'governance.classify.std_profile';
+
+-- Results for one table
+CALL SYSTEM$GET_CLASSIFICATION_RESULT('raw.crm.customers');</code></pre>
+<ul>
+<li><b>Autopilot</b> is the default scheduling mode: Snowflake classifies new objects soon after creation, reuses results after <code>CREATE OR REPLACE</code>, and reclassifies on about a 30-day cadence. Setting the age or validity options switches the profile to <code>CUSTOM</code> scheduling.</li>
+<li>Classification starts about one hour after a profile is set. A profile on a schema overrides the one on its database.</li>
+<li><code>CREATE OR REPLACE</code> on a profile removes it from every database and schema, which silently turns automatic classification off.</li>
+<li>Objects tagged <code>SNOWFLAKE.CORE.SKIP_SENSITIVE_DATA_CLASSIFICATION</code> can be excluded when the profile enables tag-based exclusion.</li>
+<li>Views are not classified unless <code>classify_views</code> is true, and they cost more to classify than tables.</li>
+<li>An optional AI mode uses an LLM to find more categories and adds token charges.</li>
+<li>Unsupported: tables over 10,000 columns, column names with <code>$</code>, and types such as BINARY, GEOGRAPHY, VECTOR and UUID.</li>
+</ul>
+<h3>Privileges and monitoring</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Task</th><th>Needs</th></tr></thead><tbody>
+<tr><td>Create a profile</td><td><code>SNOWFLAKE.CLASSIFICATION_ADMIN</code> database role, plus <code>CREATE SNOWFLAKE.DATA_PRIVACY.CLASSIFICATION_PROFILE</code> on the schema</td></tr>
+<tr><td>Set a profile on a database or schema</td><td><code>EXECUTE AUTO CLASSIFICATION</code> on the account, database or schema</td></tr>
+<tr><td>Let classification set tags</td><td><code>APPLY TAG</code> on the account</td></tr>
+<tr><td>See results account-wide</td><td><code>SNOWFLAKE.ACCOUNT_USAGE.DATA_CLASSIFICATION_LATEST</code> (up to 3 hours latency; needs <code>GOVERNANCE_VIEWER</code> or imported privileges), or the Trust Center Data Security tab</td></tr>
+<tr><td>Track cost</td><td><code>METERING_HISTORY</code> / <code>METERING_DAILY_HISTORY</code> with service type <code>SENSITIVE_DATA_CLASSIFICATION</code></td></tr>
+</tbody></table></div>
+<p>Older material calls <code>EXTRACT_SEMANTIC_CATEGORIES</code> and <code>ASSOCIATE_SEMANTIC_CATEGORY_TAGS</code>; those were the legacy manual approach. Expect the profile-based approach on the current exam, but recognize the old names.</p>
+<div class="key"><b>Exam angles</b>New tables keep landing with unmasked PII: set a classification profile on the database with a tag map to a tag that carries a masking policy, so detection and protection happen without manual steps. Classification credits are rising: views are being classified, or a short validity period forces frequent reclassification. Masking was attached to <code>SEMANTIC_CATEGORY</code> and failed: system tags cannot hold policies.</div>
+</div></section>
+
+<section class="band" id="masking"><div class="wrap">
+<h2>Masking policies and tag-based masking</h2>
+<p>A <span class="hi">masking policy</span> is a schema-level object that rewrites a column's value at query time based on who is asking. The stored data does not change. It needs Enterprise Edition. One policy is an expression with a single input type and the same output type.</p>
+<pre><code>CREATE MASKING POLICY governance.policies.mask_email
+  AS (val STRING) RETURNS STRING -&gt;
+  CASE
+    WHEN IS_ROLE_IN_SESSION('PII_READER') THEN val
+    WHEN IS_ROLE_IN_SESSION('ANALYST') THEN REGEXP_REPLACE(val, '.+@', '*****@')
+    ELSE '***MASKED***'
+  END;
+
+ALTER TABLE raw.crm.customers MODIFY COLUMN email
+  SET MASKING POLICY governance.policies.mask_email;</code></pre>
+
+<h3>Choosing the context function</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Function</th><th>Returns true / value when</th><th>Use</th></tr></thead><tbody>
+<tr><td><code>CURRENT_ROLE()</code></td><td>Name of the primary role active in the session only</td><td>Exact role matching. Breaks when users reach access through a child role, a parent role or secondary roles</td></tr>
+<tr><td><code>IS_ROLE_IN_SESSION('R')</code></td><td>R is the primary role, a secondary role, or inherited by either</td><td>Recommended for account roles because it respects the role hierarchy</td></tr>
+<tr><td><code>INVOKER_ROLE()</code></td><td>The role executing the query; through a view this is the view owner</td><td>Policies on base tables that should behave by the view owner</td></tr>
+<tr><td><code>IS_DATABASE_ROLE_IN_SESSION('R')</code></td><td>Database role R is active</td><td>Shared data, where consumer roles are not visible</td></tr>
+<tr><td><code>CURRENT_ACCOUNT()</code>, <code>INVOKER_SHARE()</code></td><td>The consumer account or share</td><td>Policies on shared data; <code>CURRENT_ROLE</code> and <code>CURRENT_USER</code> return NULL in a consumer account</td></tr>
+</tbody></table></div>
+
+<h3>Conditional masking</h3>
+<p>Add extra arguments to make the decision depend on other columns in the same row. The first argument is the masked column.</p>
+<pre><code>CREATE MASKING POLICY governance.policies.mask_if_no_consent
+  AS (email STRING, consent BOOLEAN) RETURNS STRING -&gt;
+  CASE WHEN consent OR IS_ROLE_IN_SESSION('PII_READER') THEN email ELSE '***' END;
+
+ALTER TABLE raw.crm.customers MODIFY COLUMN email
+  SET MASKING POLICY governance.policies.mask_if_no_consent USING (email, marketing_consent);</code></pre>
+
+<h3>Tag-based masking</h3>
+<p>Instead of attaching a policy to hundreds of columns, attach it to a tag. Every column that carries the tag (directly, by inheritance from table, schema or database, by propagation or by classification) is masked if its type matches.</p>
+<pre><code>CREATE MASKING POLICY governance.policies.pii_string
+  AS (val STRING) RETURNS STRING -&gt;
+  CASE
+    WHEN IS_ROLE_IN_SESSION('PII_READER') THEN val
+    WHEN SYSTEM$GET_TAG_ON_CURRENT_COLUMN('tags.pii_level') = 'internal' THEN val
+    ELSE '***MASKED***'
+  END;
+
+ALTER TAG governance.tags.pii_level SET MASKING POLICY governance.policies.pii_string;
+-- pii_number is a NUMBER policy created the same way; one policy per data type
+ALTER TAG governance.tags.pii_level SET MASKING POLICY governance.policies.pii_number;</code></pre>
+<ul>
+<li>A tag holds at most <span class="hi">one policy per data type</span>. A column whose type has no matching policy on the tag is not masked. Add a NUMBER, DATE or VARIANT policy as needed.</li>
+<li>A policy set directly on a column wins over a tag-based policy.</li>
+<li>Tagging a database or schema protects existing and future tables in it. A cloned or moved table takes the protection of its new location.</li>
+<li>To swap the policy on a tag atomically, use <code>SET MASKING POLICY ... FORCE</code>; unsetting then setting leaves a gap where data is exposed.</li>
+<li>Privileges: global <code>APPLY MASKING POLICY</code> to attach policies to tags, plus <code>APPLY TAG</code> (or <code>APPLY</code> on the tag) to place the tag.</li>
+<li>Row access policies cannot be attached to tags, but a row access policy can read a table tag with <code>SYSTEM$GET_TAG_ON_CURRENT_TABLE</code>.</li>
+</ul>
+
+<h3>Management, privileges and limits</h3>
+<ul>
+<li><code>CREATE MASKING POLICY</code> on the schema creates; <code>APPLY MASKING POLICY</code> on the account (or <code>APPLY</code> on one policy) sets and unsets; <code>OWNERSHIP</code> alters and drops. No future grants. A centralized model keeps all of these in a security role; a hybrid model lets the security team write policies and data teams apply them.</li>
+<li><code>ALTER MASKING POLICY ... SET BODY</code> changes behavior everywhere without detaching.</li>
+<li>A policy cannot be dropped while attached. Find attachments with <code>INFORMATION_SCHEMA.POLICY_REFERENCES</code> or <code>ACCOUNT_USAGE.POLICY_REFERENCES</code>.</li>
+<li>A column cannot appear both in a masking policy signature and in a row access policy signature on the same object.</li>
+<li>You cannot add a masking policy to a column of a table that already has a materialized view, and you cannot build a materialized view on a protected column.</li>
+<li>Policies can be set on views too. With nesting, the table's policy runs first, then each view's policy in order.</li>
+<li>External tokenization: the policy body calls an external function that detokenizes through a third party. External functions do not work in shares.</li>
+</ul>
+<div class="key"><b>Masking in pipelines</b>Masking applies to every read, including the <code>SELECT</code> inside <code>INSERT ... SELECT</code>, CTAS, <code>MERGE</code> and <code>COPY INTO @stage</code>. If the task or procedure owner role sees masked values, it writes masked values permanently into the target. Grant the pipeline's service role unmasked access in the policy (and protect the target), or the curated layer is corrupted.</div>
+<div class="key"><b>Exam angles</b>Users with a child or secondary role see masked data they should see: replace <code>CURRENT_ROLE()</code> with <code>IS_ROLE_IN_SESSION()</code>. A new DATE column with a sensitive tag is unmasked: the tag has only a STRING policy. Hundreds of columns need the same rule: tag-based masking, not one policy per column. Secure views per audience are multiplying: replace with one table plus policies.</div>
+</div></section>
+
+<section class="band" id="row-access"><div class="wrap">
+<h2>Row access policies and mapping tables</h2>
+<p>A <span class="hi">row access policy</span> returns BOOLEAN per row. Rows where it returns false are invisible to <code>SELECT</code>, and to <code>UPDATE</code>, <code>DELETE</code> and <code>MERGE</code>. It needs Enterprise Edition. Snowflake evaluates it as the policy owner, at query time, much like a dynamic secure view wrapped around the table. Only one row access policy can be active on a table or view at a time.</p>
+<pre><code>-- Mapping table: which role may see which region
+CREATE TABLE governance.policies.region_map (role_name STRING, region STRING);
+
+CREATE ROW ACCESS POLICY governance.policies.rap_region
+  AS (region_col STRING) RETURNS BOOLEAN -&gt;
+    IS_ROLE_IN_SESSION('SALES_ADMIN')
+    OR EXISTS (
+      SELECT 1 FROM governance.policies.region_map m
+      WHERE m.region = region_col
+        AND IS_ROLE_IN_SESSION(m.role_name)
+    );
+
+ALTER TABLE sales.core.orders ADD ROW ACCESS POLICY governance.policies.rap_region ON (region);
+-- Swap atomically later:
+ALTER TABLE sales.core.orders DROP ROW ACCESS POLICY governance.policies.rap_region,
+  ADD ROW ACCESS POLICY governance.policies.rap_region_v2 ON (region);</code></pre>
+<ul>
+<li><b>Mapping tables</b> keep the rules as data, so access changes become an <code>INSERT</code> rather than a policy change. Keep the mapping table in the same database as the protected table and protect it as well; the policy owner, not the querying user, needs access to it.</li>
+<li><b>Performance</b>: each query runs the policy, so keep arguments few and expressions simple. A lookup per query costs time; <span class="hi">memoizable functions</span> (functions whose result Snowflake caches) can replace <code>EXISTS</code> subqueries against the mapping table. Clustering on the filter column and search optimization help large tables. <code>COUNT(*)</code> and <code>MAX</code> can no longer use metadata-only answers.</li>
+<li><b>Writes</b>: the policy does not stop inserts. It only limits which existing rows DML can touch.</li>
+<li><b>Streams</b>: you cannot attach a policy to a stream, but the table's policy applies when the stream is read.</li>
+<li><b>Materialized views</b>: you can attach a policy to a materialized view, but you cannot create one on a table with a policy, or add a policy to a table that already has one.</li>
+<li><b>Cloning</b>: single policies are not cloned; cloning a schema or database clones its policies and remaps references within it.</li>
+<li><b>Sharing</b>: in a consumer account <code>CURRENT_ROLE()</code> is NULL, so filter by <code>CURRENT_ACCOUNT()</code> or database roles.</li>
+<li>Privileges mirror masking: <code>CREATE ROW ACCESS POLICY</code>, <code>APPLY ROW ACCESS POLICY</code> (global) or <code>APPLY</code> on the policy, <code>OWNERSHIP</code> to change it.</li>
+</ul>
+<div class="key"><b>Exam angles</b>A data provider wants each consumer account to see only its own rows in one shared table: row access policy using <code>CURRENT_ACCOUNT()</code> and a mapping table, not one share per customer. Dashboards slowed after a policy was added: simplify the body, use memoizable functions, cluster on the filter column. A merge task updates fewer rows than expected: the task owner role is filtered by the policy.</div>
+</div></section>
+
+<section class="band" id="projection-aggregation"><div class="wrap">
+<h2>Projection and aggregation policies, and evaluation order</h2>
+<h3>Projection policies</h3>
+<p>A <span class="hi">projection policy</span> controls whether a column may appear in a query's final output. The column can still be used in <code>WHERE</code>, <code>JOIN</code> and inner queries. This suits matching on a sensitive key (for example joining on email) without ever revealing it.</p>
+<pre><code>CREATE PROJECTION POLICY governance.policies.no_show_email
+  AS () RETURNS PROJECTION_CONSTRAINT -&gt;
+  CASE WHEN IS_ROLE_IN_SESSION('PII_READER')
+       THEN PROJECTION_CONSTRAINT(ALLOW =&gt; true)
+       ELSE PROJECTION_CONSTRAINT(ALLOW =&gt; false, ENFORCEMENT =&gt; 'NULLIFY')
+  END;
+
+ALTER TABLE raw.crm.customers MODIFY COLUMN email
+  SET PROJECTION POLICY governance.policies.no_show_email;</code></pre>
+<ul>
+<li>By default a disallowed projection fails the query. <code>ENFORCEMENT =&gt; 'NULLIFY'</code> returns NULL instead. Do not return NULL from the body to mean "deny".</li>
+<li>One projection policy per column. A column can have both a masking and a projection policy.</li>
+<li>Constrained columns cannot be inserted into another table or passed to external functions or procedures. Projection policies do not stop someone filtering for a specific person.</li>
+</ul>
+
+<h3>Aggregation policies</h3>
+<p>An <span class="hi">aggregation policy</span> on a table or view forces queries to aggregate rows into groups of at least a minimum size, so no individual record is returned.</p>
+<pre><code>CREATE AGGREGATION POLICY governance.policies.min_group_50
+  AS () RETURNS AGGREGATION_CONSTRAINT -&gt;
+  CASE WHEN IS_ROLE_IN_SESSION('DATA_STEWARD') THEN NO_AGGREGATION_CONSTRAINT()
+       ELSE AGGREGATION_CONSTRAINT(MIN_GROUP_SIZE =&gt; 50)
+  END;
+
+ALTER TABLE mkt.core.purchases SET AGGREGATION POLICY governance.policies.min_group_50;</code></pre>
+<ul>
+<li>Groups smaller than the minimum are merged into a remainder group whose grouping key is NULL.</li>
+<li>Allowed aggregates are limited (for example <code>COUNT</code>, <code>COUNT(DISTINCT)</code>, <code>SUM</code>, <code>AVG</code>, <code>HLL</code>). Window functions, <code>ROLLUP</code>/<code>CUBE</code>/<code>GROUPING SETS</code>, most set operators except <code>UNION ALL</code>, and materialized views are not allowed.</li>
+<li>With an <span class="hi">entity key</span>, the minimum counts distinct entities (such as customers) rather than rows, which matters when one person has many rows.</li>
+<li>The body cannot reference tables, views or UDFs. Only one aggregation policy per table or view.</li>
+<li>Docs state plainly that these policies do not defeat a determined attacker running many differencing queries; they suit partners with some trust. Clean rooms add differential privacy for that case.</li>
+</ul>
+
+<h3>How policies combine</h3>
+<div class="flow"><div><b>1. Row access</b><span>Filter rows</span></div><i>→</i><div><b>2. Projection</b><span>Reject or nullify forbidden output columns</span></div><i>→</i><div><b>3. Masking</b><span>Rewrite column values</span></div><i>→</i><div class="o"><b>Also: aggregation</b><span>The whole query must meet the minimum group size</span></div></div>
+<ul>
+<li>A query must satisfy every policy in force. The order above (row access, then projection, then masking) is the one stated in the projection policy docs. The aggregation policy docs give no position in that sequence; they say only that rows removed by a row access policy are excluded before aggregation, and that a successful query must satisfy all attached policies.</li>
+<li>With a view over a table, the table's policies are evaluated first, then the view's.</li>
+<li>A column used in a row access policy signature cannot also be in a masking policy signature, and a projection-constrained column cannot be used in a row access policy, a conditional masking column list or a mapping table lookup.</li>
+<li>All four policy types need Enterprise Edition. Individual masking and row access policies are not cloned on their own (cloning a schema or database clones the policies in it).</li>
+</ul>
+<div class="key"><b>Exam angles</b>Analysts must join on SSN but never see it: projection policy. Partners may only see aggregates over at least 25 households: aggregation policy with an entity key. A query errors with a projection violation instead of returning NULL: set <code>ENFORCEMENT =&gt; 'NULLIFY'</code>. A ROLLUP report on a constrained table fails: aggregation policies allow only plain <code>GROUP BY</code>.</div>
+</div></section>
+
+<section class="band" id="lineage"><div class="wrap">
+<h2>Lineage and audit: ACCESS_HISTORY, OBJECT_DEPENDENCIES, Snowsight</h2>
+<h3>ACCESS_HISTORY</h3>
+<p><code>SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY</code> records, per query, which objects and columns were read and written, and which policies were enforced. It needs Enterprise Edition, keeps 365 days and has up to 3 hours of latency.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Column</th><th>Holds</th></tr></thead><tbody>
+<tr><td><code>DIRECT_OBJECTS_ACCESSED</code></td><td>Objects named in the query (for example the view)</td></tr>
+<tr><td><code>BASE_OBJECTS_ACCESSED</code></td><td>Underlying tables and columns actually read, including columns used only to filter or join</td></tr>
+<tr><td><code>OBJECTS_MODIFIED</code></td><td>Write targets and columns, with source columns for column lineage (INSERT, MERGE, UPDATE, CTAS, COPY)</td></tr>
+<tr><td><code>OBJECT_MODIFIED_BY_DDL</code></td><td>DDL changes, including tag and policy changes</td></tr>
+<tr><td><code>POLICIES_REFERENCED</code></td><td>Masking and row access policies enforced, including through views</td></tr>
+<tr><td><code>PARENT_QUERY_ID</code>, <code>ROOT_QUERY_ID</code></td><td>Tie statements to the stored procedure or task call that ran them</td></tr>
+</tbody></table></div>
+<pre><code>-- Who read the SSN column in the last 30 days?
+SELECT ah.user_name, ah.query_start_time, ah.query_id
+FROM snowflake.account_usage.access_history ah,
+     LATERAL FLATTEN(ah.base_objects_accessed) obj,
+     LATERAL FLATTEN(obj.value:columns) col
+WHERE obj.value:objectName::STRING = 'RAW.CRM.CUSTOMERS'
+  AND col.value:columnName::STRING = 'SSN'
+  AND ah.query_start_time &gt;= DATEADD(day, -30, CURRENT_TIMESTAMP());</code></pre>
+<p>Not recorded: failed queries, Account Usage and Snowflake table function reads, <code>RESULT_SCAN</code>, intermediate views between the named object and the base table, stream offset updates, and replication data movement.</p>
+
+<h3>OBJECT_DEPENDENCIES</h3>
+<p><code>ACCOUNT_USAGE.OBJECT_DEPENDENCIES</code> lists which objects reference which (view on table, stage on storage integration, dynamic table on table, UDF references). Latency is up to 3 hours. <code>DEPENDENCY_TYPE</code> is <code>BY_NAME</code> (a name in a FROM clause), <code>BY_ID</code> (a stored internal id, such as a stage pointing to an integration) or <code>BY_NAME_AND_ID</code> (materialized views). It is the tool for impact analysis before you change or drop a table, and it works without any queries having run. It excludes external objects such as S3 buckets, objects referenced inside UDF bodies, and the other party's objects in a share.</p>
+
+<h3>Snowsight lineage</h3>
+<p>The Lineage tab on an object (Enterprise Edition) draws upstream and downstream tables, views, dynamic tables, materialized views, Iceberg and external tables, stages, and ML objects such as feature views and models, at table and column level. It combines dependencies with data movement from CTAS, CLONE, <code>INSERT ... SELECT</code>, <code>MERGE</code>, <code>UPDATE</code> and <code>COPY INTO</code>.</p>
+<ul>
+<li>Privileges: <code>VIEW LINEAGE</code> on the account (granted to PUBLIC by default) plus a privilege on each object to see it; <code>RESOLVE ALL</code> shows the full graph without object privileges.</li>
+<li>Lineage is kept one year. Data-movement lineage exists only from November 2024. Dropped tables disappear from the graph; renamed ones remain. Shared databases are not covered. Tables used only for filtering or joining are not shown as sources.</li>
+<li>From the graph you can find downstream columns missing a tag that upstream columns carry, and apply it. That is a guided action; automatic flow needs tag propagation.</li>
+</ul>
+<div class="tw"><table class="stack"><thead><tr><th>Question</th><th>Best tool</th></tr></thead><tbody>
+<tr><td>Who read or wrote this column, and under which policy?</td><td>ACCESS_HISTORY</td></tr>
+<tr><td>What breaks if I change this table?</td><td>OBJECT_DEPENDENCIES or Snowsight lineage</td></tr>
+<tr><td>Which column in the mart came from this raw column?</td><td>Snowsight column lineage, or <code>OBJECTS_MODIFIED</code> in ACCESS_HISTORY</td></tr>
+<tr><td>Which queries ran and how long did they take?</td><td>QUERY_HISTORY (chapter 7, Monitoring pipelines and cost)</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>Auditors ask which users saw unmasked PII last quarter: ACCESS_HISTORY with <code>POLICIES_REFERENCED</code>, Enterprise needed. A query run five minutes ago is missing: latency up to 3 hours. A failed query is missing: failed queries are not recorded. Before dropping a column, find dependent views: OBJECT_DEPENDENCIES.</div>
+</div></section>
+
+<section class="band" id="data-quality"><div class="wrap">
+<h2>Data quality with data metric functions</h2>
+<p>A <span class="hi">data metric function</span> (DMF) computes a number about a table, such as null count or freshness. You attach DMFs to a table or view, set one schedule for the object, and Snowflake runs them on serverless compute and stores results. Adding an <span class="hi">expectation</span> turns a metric into a pass/fail check. Enterprise Edition is required.</p>
+
+<h3>System DMFs</h3>
+<p>They live in <code>SNOWFLAKE.CORE</code>. The ones to know:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Group</th><th>Examples</th></tr></thead><tbody>
+<tr><td>Completeness</td><td><code>NULL_COUNT</code>, <code>NULL_PERCENT</code>, <code>BLANK_COUNT</code>, <code>BLANK_PERCENT</code></td></tr>
+<tr><td>Uniqueness</td><td><code>DUPLICATE_COUNT</code>, <code>UNIQUE_COUNT</code></td></tr>
+<tr><td>Freshness</td><td><code>FRESHNESS</code> (on a timestamp column, or with no column the time since last DML), <code>SOURCE_TARGET_LAG</code></td></tr>
+<tr><td>Volume</td><td><code>ROW_COUNT</code>, <code>ROW_COUNT_DIFFERENCE</code></td></tr>
+<tr><td>Validity</td><td><code>ACCEPTED_VALUES</code> (takes a Boolean expression), <code>INVALID_EMAIL_COUNT</code>, <code>REFERENTIAL_INTEGRITY_COUNT</code></td></tr>
+<tr><td>Statistics</td><td><code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>STDDEV</code></td></tr>
+<tr><td>Schema</td><td><code>SCHEMA_CHANGE_COUNT</code></td></tr>
+</tbody></table></div>
+<p>The catalogue has grown a lot (outliers, period-over-period change functions, ML accuracy metrics); check the docs for the full list.</p>
+
+<h3>Setting up checks</h3>
+<pre><code>-- 1. Schedule first: one schedule per table for all its DMFs
+ALTER TABLE sales.core.orders SET DATA_METRIC_SCHEDULE = 'TRIGGER_ON_CHANGES';
+-- other forms: '60 MINUTE'   'USING CRON 0 6 * * * UTC'   '' (suspend all)
+
+-- 2. Attach DMFs, with expectations
+ALTER TABLE sales.core.orders
+  ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.NULL_COUNT ON (customer_id)
+  EXPECTATION no_null_customer (VALUE = 0);
+
+ALTER TABLE sales.core.orders
+  ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.FRESHNESS ON (loaded_at)
+  EXPECTATION fresh_2h (VALUE &lt; 7200);
+
+ALTER TABLE sales.core.orders
+  ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.ROW_COUNT ON ();
+
+-- 3. Test manually (not billed as data quality monitoring)
+SELECT SNOWFLAKE.CORE.NULL_COUNT(SELECT customer_id FROM sales.core.orders);</code></pre>
+<ul>
+<li>The default schedule is every hour (<code>60 MINUTE</code>; <code>UNSET DATA_METRIC_SCHEDULE</code> returns to it). Interval schedules accept only 5, 15, 30, 60, 720 or 1440 minutes, and cron schedules must be at least 5 minutes apart. <code>TRIGGER_ON_CHANGES</code> runs after DML changes the table (not after reclustering), which is the cheapest choice for tables loaded in batches. It cannot be used on views, which need an interval or cron schedule. Period-comparison DMFs also need a time-based schedule. Schedule changes take up to 10 minutes to apply to DMFs already on the table.</li>
+<li>Expectations are Boolean expressions over <code>VALUE</code> (the DMF result), using comparison and logical operators; TRUE means the check passed, FALSE is recorded as an expectation violation. They cannot reference tables, views or UDFs. One DMF association can carry several expectations. Use <code>MODIFY ... ADD|MODIFY|DROP EXPECTATION</code> to manage them, and <code>MODIFY DATA METRIC FUNCTION ... SUSPEND | RESUME</code> to pause one DMF.</li>
+<li>Supported objects: tables (including temporary and transient), views, materialized views, dynamic tables, external, Iceberg and event tables. Not hybrid tables or streams, not shared objects, not trial or reader accounts. Up to 50,000 DMF associations per account.</li>
+<li>A DMF runs as the table owner role unless the association sets <code>EXECUTE AS ROLE</code>. Masking and row access policies apply to that role, so metrics can be computed on masked or filtered data.</li>
+</ul>
+
+<h3>Custom DMFs</h3>
+<pre><code>CREATE OR REPLACE DATA METRIC FUNCTION governance.dmfs.negative_amounts(
+  t TABLE(amount NUMBER))
+RETURNS NUMBER AS
+$$ SELECT COUNT_IF(amount &lt; 0) FROM t $$;
+
+GRANT USAGE ON FUNCTION governance.dmfs.negative_amounts(TABLE(NUMBER)) TO ROLE pipeline_owner;
+ALTER TABLE sales.core.orders
+  ADD DATA METRIC FUNCTION governance.dmfs.negative_amounts ON (amount);</code></pre>
+<p>Bodies must be deterministic: <code>CURRENT_TIMESTAMP</code> and similar fail at create time; use <code>SNOWFLAKE.CORE.DATA_METRIC_SCHEDULED_TIME()</code> instead. Custom DMFs can take a second table argument for cross-table checks such as referential integrity, can be made secure, and cannot be dropped while attached (check <code>DATA_METRIC_FUNCTION_REFERENCES</code>).</p>
+
+<h3>Results, privileges and cost</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Object or privilege</th></tr></thead><tbody>
+<tr><td>Metric results</td><td><code>SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS</code> view (use <code>MEASUREMENT_TIME</code>); raw event table <code>DATA_QUALITY_MONITORING_RESULTS_RAW</code></td></tr>
+<tr><td>Expectation status</td><td><code>SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_EXPECTATION_STATUS</code>; on demand <code>SYSTEM$EVALUATE_DATA_QUALITY_EXPECTATIONS</code></td></tr>
+<tr><td>Which DMFs are attached</td><td><code>INFORMATION_SCHEMA.DATA_METRIC_FUNCTION_REFERENCES</code></td></tr>
+<tr><td>Create a custom DMF</td><td><code>CREATE DATA METRIC FUNCTION</code> on the schema</td></tr>
+<tr><td>Attach a DMF</td><td><code>EXECUTE DATA METRIC FUNCTION</code> on the account (PUBLIC has it through the SNOWFLAKE application), <code>USAGE</code> on the DMF (system DMFs via <code>SNOWFLAKE.DATA_METRIC_USER</code>), and table <code>OWNERSHIP</code> (or <code>SELECT</code> with <code>EXECUTE AS ROLE</code>)</td></tr>
+<tr><td>Read results</td><td>Application roles <code>SNOWFLAKE.DATA_QUALITY_MONITORING_VIEWER</code> or <code>..._ADMIN</code> (raw table needs ADMIN)</td></tr>
+<tr><td>Cost</td><td>Serverless, billed as Data Quality Monitoring; see <code>DATA_QUALITY_MONITORING_USAGE_HISTORY</code>. Creating DMFs and manual SELECT calls are not billed. Frequency drives cost</td></tr>
+</tbody></table></div>
+<p>To act on failures, run an alert (chapter 7, Monitoring pipelines and cost) over the expectation status view, or check expectations at the start of a downstream task.</p>
+<div class="key"><b>Exam angles</b>DMF credits are high on a table loaded once a day: switch from a 5-minute schedule to <code>TRIGGER_ON_CHANGES</code>. Need a pass/fail signal, not just a number: add an expectation. A custom freshness DMF using <code>CURRENT_TIMESTAMP</code> will not create: use <code>DATA_METRIC_SCHEDULED_TIME()</code>. You want two DMFs on different schedules on one table: not possible, the schedule is per table.</div>
+</div></section>
+
+<section class="band" id="clean-rooms"><div class="wrap">
+<h2>Data Clean Rooms, shares, and edition requirements</h2>
+<p><span class="hi">Snowflake Data Clean Rooms</span> let several parties analyze combined data without any of them seeing the others' raw rows. A data provider publishes a data offering (a live view of its data with the columns and policies it allows). Analysis runners run only approved templates, which are JinjaSQL queries with parameters, and get back aggregated results. Results can also be activated, meaning written into a permitted collaborator's account. Free-form SQL is possible only if the collaboration and data offering allow it. Current docs describe the newer Collaboration Data Clean Rooms architecture: a collaboration and its resources (data offerings, templates) are defined by YAML specifications, and each collaborator holds one or more of three roles: owner (creates the collaboration and assigns roles), data provider and analysis runner. Older material, and the still-documented legacy clean rooms, use a two-party provider/consumer model: the provider creates a clean room, adds data and templates and shares it; the consumer installs it and runs the analyses, joining its own data. Expect either vocabulary.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Aspect</th><th>Secure Data Sharing / listings</th><th>Data Clean Room</th></tr></thead><tbody>
+<tr><td>What the consumer gets</td><td>Read access to shared objects; can query rows directly (subject to provider policies)</td><td>Only outputs of approved analyses; no direct query of raw data</td></tr>
+<tr><td>Control</td><td>Grants plus secure views and policies</td><td>Approved templates, join and column rules, aggregation thresholds, optional differential privacy</td></tr>
+<tr><td>Typical use</td><td>Distributing data products, internal data mesh</td><td>Audience overlap, campaign measurement, joint analysis on customer keys</td></tr>
+<tr><td>Who pays compute</td><td>The consumer for its queries</td><td>Each account pays for the warehouse it uses: analyses run on the analysis runner's (or legacy consumer's) warehouse, and every participant also pays for its own setup and ongoing clean room operations</td></tr>
+<tr><td>Edition</td><td>Provider can share from Standard</td><td>Data providers need Enterprise; owners and analysis runners can be Standard; activation to another account needs Enterprise</td></tr>
+</tbody></table></div>
+<p>Differential privacy in clean rooms adds noise to numeric results per entity, controlled by epsilon (smaller means more noise and stronger privacy), and charges each query against a privacy budget that refreshes daily, so repeated differencing queries eventually fail. It is not configured by default. Cross-region collaborators need Cross-Cloud Auto-Fulfillment. Sharing mechanics themselves are covered in chapter 5, Iceberg, external and hybrid tables, and sharing.</p>
+
+<h3>Edition summary for this chapter</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Feature</th><th>Edition</th></tr></thead><tbody>
+<tr><td>Create and set tags, tag inheritance, TAG_REFERENCES</td><td>All editions</td></tr>
+<tr><td>Tag propagation, tag-based masking</td><td>Enterprise or higher</td></tr>
+<tr><td>Masking, row access, projection, aggregation policies</td><td>Enterprise or higher</td></tr>
+<tr><td>Sensitive data classification</td><td>Enterprise or higher</td></tr>
+<tr><td>ACCESS_HISTORY, Snowsight lineage</td><td>Enterprise or higher</td></tr>
+<tr><td>Data metric functions</td><td>Enterprise or higher</td></tr>
+<tr><td>Clean room data provider</td><td>Enterprise or higher</td></tr>
+</tbody></table></div>
+<div class="key"><b>Exam angles</b>A retailer and a brand want overlap counts on hashed emails, and neither may see the other's customers: a clean room, not a share. A Standard Edition account wants masking policies or DMFs: upgrade to Enterprise. A Standard account can still join a clean room as an analysis runner. On shared data, consumer-side tags and policies are not enforced on the provider's objects, but the provider's policies are.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A nightly task runs CTAS from a raw customers table into a curated table. The raw email column has a masking policy, and the curated table now holds '***MASKED***' for every row. What went wrong and how do you fix it?</summary><p>Masking applies to the SELECT inside CTAS, and the task runs as its owner role, which the policy masks. Add the pipeline service role to the policy's unmasked branch (using <code>IS_ROLE_IN_SESSION</code>) and protect the curated column with its own policy or tag-based masking.</p></details>
+<details><summary>Analysts who use secondary roles report that the policy masks data even though PII_READER is one of their active roles. The policy uses CURRENT_ROLE() = 'PII_READER'. What should change?</summary><p><code>CURRENT_ROLE()</code> checks only the primary role. <code>IS_ROLE_IN_SESSION('PII_READER')</code> returns true for primary, secondary and inherited roles, which is the recommended check.</p></details>
+<details><summary>A governance team attached a STRING masking policy to the tag pii_level and set the tag on a whole schema. A new table's birth_date DATE column is not masked. Why?</summary><p>A tag holds one masking policy per data type, and a column is protected only when its type matches a policy on the tag. Assign a DATE policy to the same tag.</p></details>
+<details><summary>Views built on a tagged table get the tag, but a table loaded by INSERT ... SELECT from it does not. The tag uses PROPAGATE = ON_DEPENDENCY. What is the fix?</summary><p><code>ON_DEPENDENCY</code> covers views, materialized views and dynamic tables only. Change it to <code>ON_DEPENDENCY_AND_DATA_MOVEMENT</code> so CTAS, INSERT, MERGE, UPDATE and COPY also propagate the tag (Enterprise Edition).</p></details>
+<details><summary>You want new tables in a database to be checked for PII and masked automatically, with no manual tagging. What do you set up?</summary><p>A classification profile with <code>auto_tag</code> and a tag map from semantic categories to your own tag, set on the database with <code>ALTER DATABASE ... SET CLASSIFICATION_PROFILE</code>. Attach masking policies to that tag; system tags cannot hold policies.</p></details>
+<details><summary>Data scientists must join a marketing table to a CRM table on email but must never see email values in results. Which control fits best?</summary><p>A projection policy on the email column. It blocks the column from the final output (or nullifies it) while still allowing it in joins and filters. A masking policy would change the values and break the join unless both sides mask identically.</p></details>
+<details><summary>A table loaded once a day has ten DMFs on a '5 MINUTE' schedule and data quality credits are high. What change cuts cost without losing coverage?</summary><p>Set <code>DATA_METRIC_SCHEDULE = 'TRIGGER_ON_CHANGES'</code> so the DMFs run only after DML changes the table. Cost scales with how often scheduled DMFs run, and the schedule applies to all DMFs on the table.</p></details>
+<details><summary>An auditor asks which users read the SSN column in the past six months, including through views. Where do you look, and what limits apply?</summary><p><code>ACCOUNT_USAGE.ACCESS_HISTORY</code>, flattening <code>BASE_OBJECTS_ACCESSED</code> and its columns, which captures underlying table columns read through views. It needs Enterprise Edition, keeps 365 days, has up to 3 hours latency and omits failed queries.</p></details>
+<details><summary>Before dropping a column from a core table, you need every view and dynamic table that depends on it, even ones nobody has queried recently. Which source do you use?</summary><p><code>ACCOUNT_USAGE.OBJECT_DEPENDENCIES</code> or the Snowsight Lineage tab. Dependencies are recorded when objects are created, so they do not rely on queries having run, unlike ACCESS_HISTORY.</p></details>
+<details><summary>A provider shares one orders table with many customer accounts, and each must see only its own rows. A row access policy uses CURRENT_ROLE() and returns nothing in consumer accounts. Why, and what is the fix?</summary><p>In a consumer account <code>CURRENT_ROLE()</code> and <code>CURRENT_USER()</code> return NULL. Base the policy on <code>CURRENT_ACCOUNT()</code> joined to a mapping table of account to customer, or on database roles.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/object-tagging/introduction">Introduction to object tagging</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-tag">CREATE TAG</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/object-tagging/propagation">Automatic tag propagation</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tag-based-masking-policies">Tag-based masking policies</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/classify-intro">Introduction to sensitive data classification</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/classify-auto">Use SQL to set up sensitive data classification</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/classify-results">View and track sensitive data classification results</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/classes/classification_profile/commands/create-classification-profile">CREATE CLASSIFICATION_PROFILE</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-column-intro">Understanding column-level security (masking policies)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-row-intro">Understanding row access policies</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-row-using">Use row access policies</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/projection-policies">Projection policies</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/aggregation-policies">Aggregation policies</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/access-history">Access history</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/access_history">ACCESS_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/object-dependencies">Object dependencies</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/object_dependencies">OBJECT_DEPENDENCIES view</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/ui-snowsight-lineage">Data lineage in Snowsight</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-intro">Introduction to data quality and data metric functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-system-dmfs">System data metric functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-working">Use SQL to set up data metric functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-custom-dmfs">Custom data metric functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-expectations">Expectations for data quality checks</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-quality-access-control">Access control for data quality monitoring</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cleanrooms/about">About Snowflake Data Clean Rooms</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cleanrooms/introduction">Snowflake Data Clean Rooms introduction</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cleanrooms/differential-privacy">Differential privacy in Data Clean Rooms</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cleanrooms/overview">Overview of Snowflake Data Clean Rooms</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cleanrooms/cleanroom-cost">Snowflake Data Clean Rooms operational costs</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/tag_references">TAG_REFERENCES view</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/object-tagging/work">Work with tags (privileges)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/security-column-advanced">Advanced column-level security topics (INVOKER_ROLE)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/alter-table">ALTER TABLE (row access policy and DMF clauses)</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/protection/">← 8. Storage and data protection</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/udfs-procedures/">10. UDFs, stored procedures and external access →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

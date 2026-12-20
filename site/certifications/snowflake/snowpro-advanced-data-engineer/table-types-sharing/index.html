@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iceberg, external and hybrid tables, and sharing · Data Engineer study guide</title>
+<meta name="description" content="External tables, Apache Iceberg tables (Snowflake vs external catalogs, external volumes, catalog integrations, Horizon Catalog), hybrid tables, and Secure Data Sharing, listings and cross-region sharing for data engineers.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-data-engineer/table-types-sharing/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-data-engineer/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Data Engineer study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 5 of 12 · Domain 1 · Data Movement · 28%</p>
+<h1>Iceberg, external and hybrid tables, and sharing</h1>
+<p class="lede">External tables, Apache Iceberg tables (Snowflake vs external catalogs, external volumes, catalog integrations, Horizon Catalog), hybrid tables, and Secure Data Sharing, listings and cross-region sharing for data engineers.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#external-tables">External tables: query files where they sit</a><a href="#iceberg-basics">Apache Iceberg tables: storage and Snowflake as catalog</a><a href="#iceberg-external">Externally managed Iceberg tables and catalog integrations</a><a href="#horizon">Opening Iceberg tables to external engines through Horizon Catalog</a><a href="#hybrid-tables">Hybrid tables: row store for transactional work</a><a href="#sharing">Secure Data Sharing for pipelines</a><a href="#listings-cross-region">Listings, Cross-Cloud Auto-Fulfillment and cross-region sharing</a><a href="#choosing">Choosing a table type or sharing method</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="external-tables"><div class="wrap">
+<h2>External tables: query files where they sit</h2>
+<p>An <span class="hi">external table</span> is a read-only table over files in an external stage (S3, GCS or Azure). Snowflake stores only metadata about the files: names, paths, sizes and row-group statistics. The data stays in your bucket. External tables exist so you can query a data lake with SQL without loading it first, for example raw landing files that another system owns, or history that is too cold to load.</p>
+<h3>The mental model</h3>
+<ul>
+<li>Every external table has one column called <code>VALUE</code> of type VARIANT. Each row of a file becomes one VARIANT value. <code>SELECT *</code> returns only this column.</li>
+<li>Two pseudocolumns tell you where a row came from: <code>METADATA$FILENAME</code> (path and file name) and <code>METADATA$FILE_ROW_NUMBER</code> (row position in the file).</li>
+<li>You add <span class="hi">virtual columns</span>: expressions over <code>VALUE</code> or the pseudocolumns, cast to a type. They cost nothing to store; they are evaluated at query time.</li>
+<li><span class="hi">Partition columns</span> are virtual columns derived from the file path. They are the main performance lever, because Snowflake can skip whole folders when a query filters on them.</li>
+<li>Supported formats are those COPY INTO supports, except XML. Errors in a file during a scan are skipped, so a query can return partial results from a bad file.</li>
+</ul>
+<pre><code>CREATE EXTERNAL TABLE raw.ext_clicks (
+  event_date DATE    AS TO_DATE(SPLIT_PART(METADATA$FILENAME, '/', 3), 'YYYY-MM-DD'),
+  user_id    VARCHAR AS (VALUE:user_id::VARCHAR),
+  url        VARCHAR AS (VALUE:url::VARCHAR)
+)
+PARTITION BY (event_date)
+LOCATION = @raw.lake_stage/clicks/
+FILE_FORMAT = (TYPE = PARQUET)
+AUTO_REFRESH = TRUE;
+
+-- Pruning works only when the filter hits the partition column
+SELECT COUNT(*) FROM raw.ext_clicks WHERE event_date = '2026-12-01';</code></pre>
+<h3>Keeping metadata current: refresh</h3>
+<p>Snowflake does not know a new file arrived until the metadata is refreshed. A refresh adds new files, updates changed ones and removes files that are gone from the path.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Method</th><th>How it works</th><th>Cost</th></tr></thead><tbody>
+<tr><td>Automatic (<code>AUTO_REFRESH = TRUE</code>)</td><td>Cloud event notifications. On S3 you point an S3 event notification at the SQS queue shown in the <code>notification_channel</code> column of <code>SHOW EXTERNAL TABLES</code>. On GCS (Pub/Sub) and Azure (Event Grid) you also need a notification integration, set with <code>INTEGRATION = '...'</code>. Run one manual refresh after setup to catch files that landed before notifications started.</td><td>Billed as Snowpipe charges; grows with the number of files. Track with <code>AUTO_REFRESH_REGISTRATION_HISTORY</code> and <code>PIPE_USAGE_HISTORY</code>.</td></tr>
+<tr><td>Manual</td><td><code>ALTER EXTERNAL TABLE raw.ext_clicks REFRESH;</code> (optionally a subpath). Often scheduled from a task.</td><td>Cloud services credits.</td></tr>
+<tr><td>On create</td><td>Metadata is refreshed once when the table is created, by default.</td><td>Cloud services credits.</td></tr>
+</tbody></table></div>
+<p>Storage versioning on the bucket is not supported for external tables. Stale entries can be removed with <code>ALTER EXTERNAL TABLE ... REMOVE FILES</code>.</p>
+<h3>Automatic vs user-specified partitions</h3>
+<div class="grid"><div>
+<p><b>Automatic (default).</b> Partition columns are expressions that parse <code>METADATA$FILENAME</code>. Refresh (auto or manual) registers new files and their partitions.</p>
+</div><div>
+<p><b>User-specified.</b> Create with <code>PARTITION_TYPE = USER_SPECIFIED</code>. You register partitions yourself with <code>ALTER EXTERNAL TABLE ... ADD PARTITION (col = 'value') LOCATION 'path/'</code>. Auto-refresh is not supported and a manual REFRESH returns an error. Use this to mirror partitions that an external metastore (Hive, AWS Glue) already tracks.</p>
+</div></div>
+<p>The partitioning method is fixed at creation and cannot be changed later.</p>
+<h3>Metadata, streams and performance</h3>
+<ul>
+<li>Metadata views: <code>INFORMATION_SCHEMA.EXTERNAL_TABLES</code>, the table functions <code>EXTERNAL_TABLE_FILES</code> (files currently registered) and <code>EXTERNAL_TABLE_FILE_REGISTRATION_HISTORY</code> (what each refresh added or removed, with errors).</li>
+<li>Streams on external tables must be <span class="hi">insert-only</span> (<code>CREATE STREAM s ON EXTERNAL TABLE raw.ext_clicks INSERT_ONLY = TRUE;</code>). The stream records new files registered by refresh, which lets a task load only new rows into a native table. Deletes of files are not tracked. Docs conflict on one point: the streams introduction says streams are not supported on partitioned external tables, while the CREATE STREAM reference example builds an insert-only stream on a partitioned one. If an exam option hinges on this, prefer insert-only as the only stream type for external tables.</li>
+<li>Queries are slower than on native tables. A materialized view over the external table (Enterprise Edition) speeds up hot queries; for Parquet, Snowflake now recommends Iceberg tables instead (including Parquet Direct, in preview).</li>
+<li>Recommended file sizes: Parquet 256 to 512 MB; other formats 16 to 256 MB.</li>
+<li>Delta Lake external tables (<code>TABLE_FORMAT = DELTA</code>) are a preview feature that Snowflake says it will deprecate. They do not support auto-refresh or deletion vectors. Migrate to Iceberg tables with a Delta catalog integration.</li>
+<li>Privileges: USAGE on database and schema, CREATE EXTERNAL TABLE on the schema, USAGE on the stage.</li>
+</ul>
+<div class="key"><b>Exam angles</b>New files are in the bucket but queries do not show them: auto-refresh is not configured (missing event notification or notification integration) or the table uses user-specified partitions, so you must ADD PARTITION. A query scans every file: the filter is on a VALUE path, not on a partition column. Need incremental loads from an external table: insert-only stream plus a task. Need updates or deletes: external tables cannot do DML; use an Iceberg table or load into a native table.</div>
+</div></section>
+
+<section class="band" id="iceberg-basics"><div class="wrap">
+<h2>Apache Iceberg tables: storage and Snowflake as catalog</h2>
+<p><span class="hi">Apache Iceberg</span> is an open table format: data in Parquet files plus metadata files (snapshots, manifests) that describe which files make up each version of the table. Any engine that speaks Iceberg can read the same table. Snowflake Iceberg tables let you keep data in open format, often in your own bucket, while getting near-native Snowflake performance. Iceberg spec versions 1, 2 and 3 are supported; data files must be Parquet.</p>
+<p>Every Iceberg table has two settings: <b>where the files live</b> (an external volume) and <b>who owns the catalog</b> (Snowflake, or an external catalog through a catalog integration).</p>
+<h3>External volumes</h3>
+<p>An <span class="hi">external volume</span> is an account-level object that holds the cloud identity (for example an AWS IAM role) Snowflake uses to read and write your storage. One volume serves many tables. It needs the <code>CREATE EXTERNAL VOLUME</code> privilege (ACCOUNTADMIN by default). Storage integrations, used for stages, cannot be used for Iceberg locations. Alternatively, <code>EXTERNAL_VOLUME = SNOWFLAKE_MANAGED</code> stores the files in Snowflake storage.</p>
+<pre><code>CREATE EXTERNAL VOLUME lake_vol
+  STORAGE_LOCATIONS = ((
+    NAME = 'us-east-lake'
+    STORAGE_PROVIDER = 'S3'
+    STORAGE_BASE_URL = 's3://acme-lake/iceberg/'
+    STORAGE_AWS_ROLE_ARN = 'arn:aws:iam::123456789012:role/snowflake-iceberg'
+    ENCRYPTION = (TYPE = 'AWS_SSE_S3')))
+  ALLOW_WRITES = TRUE;   -- default TRUE; FALSE for read-only external tables
+
+DESC EXTERNAL VOLUME lake_vol;  -- get the IAM user ARN and external ID for the trust policy</code></pre>
+<p>A volume has one active storage location. You cannot drop or replace a volume while Iceberg tables use it. If you run <code>CREATE OR REPLACE</code> on an S3 volume without a fixed external ID, you must redo the IAM trust policy.</p>
+<h3>Snowflake-managed Iceberg tables</h3>
+<pre><code>CREATE ICEBERG TABLE gold.orders (
+  order_id NUMBER, customer_id NUMBER, amount NUMBER(12,2), order_ts TIMESTAMP_NTZ)
+  CATALOG = 'SNOWFLAKE'
+  EXTERNAL_VOLUME = 'lake_vol'
+  BASE_LOCATION = 'gold/orders/'
+  CLUSTER BY (order_ts::DATE);</code></pre>
+<p>With Snowflake as catalog you get full DML, multi-statement transactions, clustering, Time Travel (through snapshots), cloning, replication, streams (standard and append-only), dynamic Iceberg tables and data sharing. Snowflake handles maintenance such as compaction and snapshot expiry. You can publish these tables to Snowflake Open Catalog with <code>CATALOG_SYNC</code> so other engines discover them, or expose them through Horizon Catalog (next sections).</p>
+<h3>Cost and protection</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Item</th><th>Your external volume</th><th>SNOWFLAKE_MANAGED storage</th></tr></thead><tbody>
+<tr><td>Storage bill</td><td>Your cloud provider</td><td>Snowflake</td></tr>
+<tr><td>Compute and cloud services</td><td>Snowflake</td><td>Snowflake</td></tr>
+<tr><td>Fail-safe</td><td>No; you handle recovery (for example bucket versioning)</td><td>Yes, for permanent tables</td></tr>
+<tr><td>Transient Iceberg tables</td><td>Not allowed</td><td>Allowed</td></tr>
+<tr><td>Cross-region transfer</td><td>Snowflake bills its own cross-region writes; external engines' reads are billed by your cloud</td><td>Snowflake bills it (DATA_LAKE in DATA_TRANSFER_HISTORY)</td></tr>
+</tbody></table></div>
+<p>Limits that apply to all Iceberg tables: no temporary Iceberg tables, no hybrid Iceberg tables, no equality deletes (position deletes and v3 deletion vectors are read), Parquet unsigned integer types are not supported, and you cannot change a table's data location with ALTER (recreate it). Failed DML can leave orphan files in your bucket.</p>
+<div class="key"><b>Exam angles</b>Data must stay in the company's S3 bucket in open format and Snowflake must run full DML with transactions: Snowflake-managed Iceberg table on an external volume. A designer counts on Fail-safe for Iceberg data in their own bucket: wrong, Fail-safe only covers Snowflake storage. Error creating a table on a bucket: check the IAM trust policy against <code>DESC EXTERNAL VOLUME</code>, not a storage integration.</div>
+</div></section>
+
+<section class="band" id="iceberg-external"><div class="wrap">
+<h2>Externally managed Iceberg tables and catalog integrations</h2>
+<p>When another system owns the catalog (AWS Glue, Snowflake Open Catalog, Databricks Unity Catalog, any Iceberg REST catalog), Snowflake reads, and in some cases writes, through a <span class="hi">catalog integration</span>: an account-level object that tells Snowflake where table metadata lives and how to authenticate. Creating one needs <code>CREATE INTEGRATION</code>; using it needs USAGE on it.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Catalog</th><th><code>CATALOG_SOURCE</code></th><th>Notes</th></tr></thead><tbody>
+<tr><td>Any Iceberg REST catalog (including Glue's REST endpoint, S3 Tables, Unity Catalog)</td><td><code>ICEBERG_REST</code></td><td>Auth by OAuth, bearer token or SigV4. <code>ACCESS_DELEGATION_MODE</code> is <code>EXTERNAL_VOLUME_CREDENTIALS</code> (default) or <code>VENDED_CREDENTIALS</code> (catalog hands out short-lived storage credentials, so no external volume is needed)</td></tr>
+<tr><td>Snowflake Open Catalog (managed Apache Polaris)</td><td><code>POLARIS</code></td><td>Open Catalog was formerly called Polaris Catalog; exam questions may use either name</td></tr>
+<tr><td>AWS Glue Data Catalog (native API)</td><td><code>GLUE</code></td><td>Glue stores lowercase names, so use lowercase quoted identifiers</td></tr>
+<tr><td>Iceberg metadata files in storage</td><td><code>OBJECT_STORE</code></td><td>Point at a metadata JSON file; no catalog service</td></tr>
+<tr><td>Delta Lake files (Delta Direct)</td><td><code>OBJECT_STORE</code> with <code>TABLE_FORMAT = DELTA</code></td><td>Replacement for Delta external tables</td></tr>
+<tr><td>Iceberg tables in another Snowflake account</td><td>Horizon Catalog integration</td><td>See the Horizon section</td></tr>
+</tbody></table></div>
+<pre><code>CREATE CATALOG INTEGRATION glue_rest_int
+  CATALOG_SOURCE = ICEBERG_REST
+  TABLE_FORMAT = ICEBERG
+  CATALOG_NAMESPACE = 'sales'
+  REST_CONFIG = (
+    CATALOG_URI = 'https://glue.us-east-1.amazonaws.com/iceberg'
+    CATALOG_API_TYPE = AWS_GLUE
+    CATALOG_NAME = '123456789012'
+    ACCESS_DELEGATION_MODE = VENDED_CREDENTIALS)
+  REST_AUTHENTICATION = (
+    TYPE = SIGV4
+    SIGV4_IAM_ROLE = 'arn:aws:iam::123456789012:role/snowflake-glue')
+  ENABLED = TRUE
+  REFRESH_INTERVAL_SECONDS = 60;   -- 30 to 86400, default 30
+
+CREATE ICEBERG TABLE bronze.clicks
+  CATALOG = 'glue_rest_int'
+  CATALOG_TABLE_NAME = 'clicks'
+  AUTO_REFRESH = TRUE;</code></pre>
+<h3>Refresh</h3>
+<p>Snowflake learns about commits made by other engines by <span class="hi">polling</span> the catalog, not through cloud notifications. <code>REFRESH_INTERVAL_SECONDS</code> on the integration sets the poll interval (default 30 seconds); <code>AUTO_REFRESH</code> turns polling on per table. Manual refresh is <code>ALTER ICEBERG TABLE ... REFRESH</code> (for object-store tables you can pass a metadata file path).</p>
+<ul>
+<li>Monitor with the <code>auto_refresh_status</code> column of <code>SHOW ICEBERG TABLES</code>, <code>SYSTEM$AUTO_REFRESH_STATUS</code> (RUNNING is healthy) and <code>INFORMATION_SCHEMA.ICEBERG_TABLE_SNAPSHOT_REFRESH_HISTORY</code>.</li>
+<li>STALLED means Snowflake is retrying. STOPPED means an unrecoverable error: disable auto-refresh, run a manual refresh, re-enable it.</li>
+<li>Cost appears as Snowpipe charges (no per-file charge). Very short intervals on busy tables can hurt performance.</li>
+<li>Schema changes made with DML sync automatically; DDL-only schema changes need a manual refresh. Upgrading a table from v2 to v3 outside Snowflake breaks manual and automatic refresh; to recover, make the external engine commit a new snapshot, then run <code>CREATE OR REPLACE ICEBERG TABLE</code> in Snowflake.</li>
+</ul>
+<h3>Catalog-linked databases</h3>
+<p>Creating one Iceberg table per remote table does not scale to a catalog with hundreds of tables. A <span class="hi">catalog-linked database</span> is a Snowflake database connected to a REST or Glue catalog integration. Snowflake discovers namespaces (as schemas) and tables automatically and keeps them in sync.</p>
+<pre><code>CREATE DATABASE lake_link
+  LINKED_CATALOG = (
+    CATALOG = 'glue_rest_int',
+    ALLOWED_NAMESPACES = ('sales', 'marketing'),
+    ALLOWED_WRITE_OPERATIONS = NONE,   -- default ALL; NONE makes it read-only
+    SYNC_INTERVAL_SECONDS = 60);       -- default 30
+
+SELECT SYSTEM$CATALOG_LINK_STATUS('lake_link');</code></pre>
+<ul>
+<li>You can create only schemas, externally managed Iceberg tables and database roles inside it. With writes allowed, DML and table creation commit to the remote catalog.</li>
+<li>Remote renames drop and recreate the table locally. No replication, cloning or UNDROP ICEBERG TABLE. Remote catalog users and roles are not synced; you grant Snowflake privileges yourself. Masking policies and tags are supported.</li>
+<li>Billing: discovery uses cloud services credits; table creation by auto-refresh uses serverless compute; tables created on demand by a query use your warehouse. Track with <code>CATALOG_LINKED_DATABASE_USAGE_HISTORY</code>.</li>
+<li>Catalog-linked databases on REST catalogs can be shared through direct shares and listings.</li>
+</ul>
+<h3>Snowflake-managed vs externally managed</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Capability</th><th>Snowflake catalog</th><th>External catalog</th></tr></thead><tbody>
+<tr><td>Writes from Snowflake</td><td>Full DML, transactions</td><td>REST catalogs and Glue only; Snowflake commits to the remote catalog; autocommit only, no multi-statement transactions</td></tr>
+<tr><td>Freshness</td><td>Always current</td><td>As of the last refresh</td></tr>
+<tr><td>Maintenance</td><td>Snowflake</td><td>The catalog owner (Snowflake does no lifecycle management)</td></tr>
+<tr><td>Clustering, cloning, replication</td><td>Yes</td><td>No</td></tr>
+<tr><td>Streams</td><td>Standard and append-only</td><td>Limited (see note)</td></tr>
+<tr><td>Time Travel</td><td>Yes</td><td>Only snapshots Snowflake refreshed before the owner expired them</td></tr>
+</tbody></table></div>
+<p>Docs note on streams: the Iceberg overview and the CREATE STREAM reference say externally managed tables support insert-only streams (<code>INSERT_ONLY = TRUE</code>). The streams introduction adds that v3 externally managed tables also support standard streams, while v2 tables support insert-only only; append-only is never supported. Expect "insert-only" on the exam for the common v2 case.</p>
+<p>You can <span class="hi">convert</span> an externally managed table to Snowflake-managed to gain full platform support:</p>
+<pre><code>ALTER ICEBERG TABLE bronze.clicks CONVERT TO MANAGED
+  BASE_LOCATION = 'bronze/clicks/'     -- needed only if the table was created without one
+  DROP_FROM_SOURCE_CATALOG = TRUE;     -- default FALSE; removes the remote catalog entry, not the files</code></pre>
+<p>The role needs OWNERSHIP on the table and USAGE on the external volume and catalog integration; the volume must have <code>ALLOW_WRITES = TRUE</code>. Refresh first; active position-delete files block conversion until you run <code>ALTER ICEBERG TABLE ... OPTIMIZE (REMOVE_POSITION_DELETES)</code>. Tables in a catalog-linked database, and externally managed tables that Snowflake writes to, cannot be converted. After conversion Snowflake manages (and on DROP deletes) every file, including pre-conversion files, so stop non-Snowflake writes to the location. Through Horizon, external engines cannot write to converted tables and cannot use vended credentials for them.</p>
+<div class="key"><b>Exam angles</b>Spark writes to a Glue table and Snowflake shows stale rows: auto-refresh off, interval too long, or status STOPPED. Hundreds of tables in an Open Catalog must appear in Snowflake with no per-table DDL: catalog-linked database. Snowflake must own maintenance, cloning and replication of a table that Glue currently owns: convert to Snowflake-managed. A multi-statement transaction against an externally managed table fails: only autocommit writes are supported.</div>
+</div></section>
+
+<section class="band" id="horizon"><div class="wrap">
+<h2>Opening Iceberg tables to external engines through Horizon Catalog</h2>
+<p>Snowflake Horizon Catalog exposes an <span class="hi">Iceberg REST Catalog API</span>, so Spark, Trino, Flink or PyIceberg can read and write Snowflake-managed Iceberg tables directly, using their own compute, while Snowflake privileges still apply. The endpoint is <code>https://&lt;org&gt;-&lt;account&gt;.snowflakecomputing.com/polaris/api/catalog</code>. Read and write of Snowflake-managed v2 and v3 tables are generally available.</p>
+<ul>
+<li><b>Authentication:</b> External OAuth, key-pair JWT, programmatic access token (PAT) for a service user, or workload identity federation.</li>
+<li><b>Storage access:</b> the engine asks for vended credentials (header <code>X-Iceberg-Access-Delegation: vended-credentials</code>), so you never hand out bucket keys. The table owner role must keep USAGE on the external volume.</li>
+<li><b>Privileges:</b> reading needs SELECT on the table plus USAGE on database and schema; DML needs SELECT, INSERT, UPDATE, DELETE and TRUNCATE; creating tables needs CREATE ICEBERG TABLE on the schema and USAGE on the external volume.</li>
+<li><b>Governance:</b> masking and row access policies are enforced for external engines (for Spark, through Snowflake's documented connector setup).</li>
+<li><b>Externally managed tables:</b> since October 2026 (GA) the same endpoint also serves externally managed Iceberg tables in a catalog-linked or standard database; Snowflake forwards loadTable and updateTable to the remote catalog. Credential vending for these is off by default (enable per database with <code>ENABLE_HORIZON_IRC_UNMANAGED_CREDENTIAL_VENDING</code>) and needs a catalog integration using <code>EXTERNAL_VOLUME_CREDENTIALS</code>. Tables with Snowflake masking or row access policies are still preview. The main Horizon page's considerations still list externally managed tables as unsupported, so treat this as recent and possibly not yet reflected in exam questions.</li>
+<li><b>What is not supported:</b> native (standard) Snowflake tables and remote tables through this endpoint; CTAS from the external engine, registering tables, branches and tags, snapshot rollback, equality deletes, and writes to dynamic or shared tables. User-level network policies and static egress IPs are not supported; private connectivity is recommended.</li>
+<li><b>Cost:</b> available in all editions. Docs list API calls at a small number of cloud services credits per million calls, with billing starting in the second half of 2026; cross-region egress is billed at standard rates. Check the docs for current rates.</li>
+</ul>
+<p>Related options: <code>CATALOG_SYNC</code> publishes Snowflake-managed tables to Open Catalog; a Horizon catalog integration lets one Snowflake account read Iceberg tables of another; open data sharing (covered under listings below) shares Iceberg tables with non-Snowflake consumers.</p>
+<div class="key"><b>Exam angles</b>A Spark team must write to a governed table in the company's bucket without bucket keys and with masking enforced: Snowflake-managed Iceberg table accessed through the Horizon Iceberg REST endpoint with vended credentials. A Spark job needs a standard (non-Iceberg) Snowflake table through Horizon: not possible; only Iceberg tables are served.</div>
+</div></section>
+
+<section class="band" id="hybrid-tables"><div class="wrap">
+<h2>Hybrid tables: row store for transactional work</h2>
+<p>A <span class="hi">hybrid table</span> stores data in a row store as primary storage, so single-row reads and writes are fast. Snowflake copies data asynchronously to columnar object storage for large scans, and the optimizer picks where to read. Hybrid tables run in the same warehouses and SQL engine as standard tables, so you can join them with analytic tables and update both in one atomic transaction. Hybrid tables are GA in all commercial AWS, Azure and Google Cloud regions and in the China region; not in trial accounts or US SnowGov regions. The docs tie them to no particular edition.</p>
+<h3>Use cases</h3>
+<ul>
+<li>Pipeline control and metadata tables: watermarks, job status, run logs updated by many concurrent tasks.</li>
+<li>Serving precomputed results to an API or UI by key lookup.</li>
+<li>Lightweight transactional apps that need enforced keys and row-level locking.</li>
+</ul>
+<pre><code>CREATE HYBRID TABLE ops.job_runs (
+  run_id     NUMBER PRIMARY KEY,                     -- required and enforced
+  job_name   VARCHAR NOT NULL,
+  status     VARCHAR,
+  started_at TIMESTAMP_NTZ,
+  UNIQUE (job_name, started_at),
+  INDEX idx_job (job_name)                           -- secondary index, maintained synchronously
+);
+
+UPDATE ops.job_runs SET status = 'DONE' WHERE run_id = 42;   -- row-level lock</code></pre>
+<h3>Rules to memorize</h3>
+<ul>
+<li>PRIMARY KEY is required. PRIMARY KEY, UNIQUE, FOREIGN KEY, NOT NULL and CHECK are all <span class="hi">enforced</span>; you cannot mark them NOT ENFORCED. CHECK constraints only at creation. On standard tables PRIMARY KEY, UNIQUE and FOREIGN KEY are informational only (NOT NULL, and per the current docs CHECK, are enforced on standard tables too).</li>
+<li>Secondary indexes cannot be altered; drop and recreate. VARIANT, OBJECT, ARRAY, GEOGRAPHY, GEOMETRY and VECTOR columns cannot be keys or indexed.</li>
+<li>Locking is row-level, unlike standard tables, which lock at the table or partition level for DML. A transaction can include hybrid tables from one database only.</li>
+<li>For bulk loads, CTAS, COPY INTO or INSERT ... SELECT into an empty table use the optimized bulk-load path (up to about 10x faster). COPY INTO supports only <code>ON_ERROR = ABORT_STATEMENT</code>, with no error logging; load into a standard table first if you need to skip bad rows.</li>
+<li>Prefer INSERT, UPDATE and DELETE over MERGE for small changes. Hybrid table queries do not use the result cache.</li>
+<li>Reads are session-consistent by default; changes from other sessions can be up to about 100 ms stale unless <code>READ_LATEST_WRITES = TRUE</code>.</li>
+</ul>
+<h3>Limits</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Limit</th><th>Value</th></tr></thead><tbody>
+<tr><td>Row-store data per database</td><td>2 TB; writes that add data are blocked above it. Deletes free space only after background compaction (hours); TRUNCATE or DROP frees it in seconds.</td></tr>
+<tr><td>Throughput</td><td>Throttled per database; about 16,000 operations per second for an 80/20 read/write mix</td></tr>
+<tr><td>Databases with hybrid tables</td><td>200 per account</td></tr>
+<tr><td>Not supported</td><td>Clustering keys, data sharing, replication, Fail-safe, streams, dynamic tables and materialized views on them, Snowpipe and Snowpipe Streaming, search optimization, query acceleration, UNDROP TABLE, temporary or transient hybrid tables</td></tr>
+<tr><td>Time Travel</td><td>Only <code>AT(TIMESTAMP =&gt; ...)</code>; no OFFSET, STATEMENT, STREAM or BEFORE</td></tr>
+</tbody></table></div>
+<h3>Cost</h3>
+<p>Two parts: warehouse compute at normal rates, and row-store storage at a flat per-GB rate that is higher than standard storage (row data compresses less well). The columnar copy of current data is not billed; Time Travel data is billed at the standard rate. Monitor with the <code>HYBRID_TABLES</code> view, <code>HYBRID_TABLE_STORAGE_BYTES</code> in <code>STORAGE_USAGE</code>, and <code>AGGREGATE_QUERY_HISTORY</code> (short, frequent hybrid queries are aggregated there rather than listed one by one).</p>
+<div class="key"><b>Exam angles</b>Many concurrent tasks update a status table and block each other: hybrid table with row-level locking. Duplicates must be rejected at write time: only hybrid tables enforce primary keys. A design needs CDC from the table, sharing, replication for DR or Snowpipe into it: hybrid tables support none of these, so use a standard table. High-concurrency read-only dashboards are a job for interactive tables or standard tables, not hybrid tables.</div>
+</div></section>
+
+<section class="band" id="sharing"><div class="wrap">
+<h2>Secure Data Sharing for pipelines</h2>
+<p><span class="hi">Secure Data Sharing</span> gives another Snowflake account live, read-only access to your objects without copying data. A <span class="hi">share</span> is a metadata object listing granted objects and consumer accounts. Consumers query the provider's micro-partitions directly, with their own warehouse. The provider pays storage; the consumer pays compute. Direct shares work only within the same region; other regions need a listing with auto-fulfillment or replication (next section). Full sharing design, clean rooms and the Marketplace are covered in depth for architects; this section focuses on what a data engineer builds and consumes.</p>
+<h3>Provider side</h3>
+<pre><code>USE ROLE ACCOUNTADMIN;                      -- or a role with CREATE SHARE
+CREATE SHARE orders_share;
+GRANT USAGE ON DATABASE sales_db TO SHARE orders_share;
+GRANT USAGE ON SCHEMA sales_db.published TO SHARE orders_share;
+GRANT SELECT ON VIEW sales_db.published.v_orders TO SHARE orders_share;   -- secure view
+-- View reads tables in another database:
+GRANT REFERENCE_USAGE ON DATABASE ref_db TO SHARE orders_share;
+ALTER SHARE orders_share ADD ACCOUNTS = partnerorg.analytics;</code></pre>
+<ul>
+<li>Shareable: tables, dynamic tables, external tables, Snowflake-managed and externally managed Iceberg tables, secure views, secure materialized views, secure UDFs and more. Exception: externally managed Iceberg tables that Snowflake <i>writes to</i> cannot currently be shared (direct or listing); catalog-linked databases on REST catalogs can be. Hybrid tables cannot be shared. Streams cannot be shared.</li>
+<li>Shares accept only secure objects by default (<code>SECURE_OBJECTS_ONLY = TRUE</code>). A secure view hides its definition and blocks optimizations that could leak filtered rows.</li>
+<li>Use <code>CURRENT_ACCOUNT()</code> with an entitlement mapping table to give each consumer only its rows. <code>CURRENT_USER()</code> and <code>CURRENT_ROLE()</code> return NULL in the consumer context. Test with <code>ALTER SESSION SET SIMULATED_DATA_SHARING_CONSUMER = '&lt;account&gt;'</code>.</li>
+<li>Share database roles instead of direct grants when the consumer must give different teams different subsets. Database roles cannot carry REFERENCE_USAGE.</li>
+<li>Objects recreated with <code>CREATE OR REPLACE</code> are new objects and drop out of the share; re-grant them in the pipeline. This is a common cause of "the consumer's view broke after our nightly rebuild."</li>
+<li>By default a Business Critical account cannot share to a lower edition; <code>OVERRIDE SHARE RESTRICTIONS</code> plus <code>SHARE_RESTRICTIONS = FALSE</code> overrides it.</li>
+</ul>
+<h3>Consumer side</h3>
+<pre><code>CREATE DATABASE partner_orders FROM SHARE provorg.prov_acct.orders_share;
+GRANT IMPORTED PRIVILEGES ON DATABASE partner_orders TO ROLE etl_role;</code></pre>
+<p>The imported database is read-only: no DML, no cloning, no Time Travel on it, no replication. To transform it, read it into your own database.</p>
+<h3>Consuming shared data in a pipeline</h3>
+<div class="flow"><div><b>Provider</b><span>Enables change tracking and retention on shared tables</span></div><i>→</i><div><b>Consumer</b><span>Creates a stream on the shared table or view in its own database</span></div><i>→</i><div class="o"><b>Task or dynamic table</b><span>Merges changes into local tables</span></div></div>
+<pre><code>-- Provider
+ALTER TABLE sales_db.private.orders SET CHANGE_TRACKING = TRUE;
+ALTER TABLE sales_db.private.orders SET DATA_RETENTION_TIME_IN_DAYS = 14;
+
+-- Consumer (stream lives in a local database)
+CREATE STREAM local_db.etl.orders_stream ON VIEW partner_orders.published.v_orders;</code></pre>
+<ul>
+<li>Only the owner can enable change tracking, so the <b>provider</b> must do it on each shared table (or each table under a shared view). The consumer cannot.</li>
+<li>For local tables Snowflake can extend retention to keep an unconsumed stream from going stale (<code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code>). Streams on shared tables or views get <span class="hi">no such extension</span>. The provider must set a long enough <code>DATA_RETENTION_TIME_IN_DAYS</code>, and the consumer must consume often.</li>
+<li><code>ACCOUNT_USAGE.STREAMS</code> shows STALE_AFTER as NULL for streams on shared tables, so a NULL value does not mean healthy. Use <code>SHOW STREAMS</code> or <code>SYSTEM$STREAM_HAS_DATA</code>.</li>
+<li>Append-only streams are not supported on a secondary (replicated) source object in the target account.</li>
+<li>Dynamic tables can read shared tables, but cannot refresh inside reader accounts.</li>
+</ul>
+<h3>Reader accounts</h3>
+<p>A <span class="hi">reader account</span> (<code>CREATE MANAGED ACCOUNT ... TYPE = READER</code>, needs CREATE ACCOUNT) lets a customer without Snowflake query your shares. The provider owns it and pays all its compute, so put resource monitors on its warehouses. Reader accounts cannot load or modify data, create shares, stages or pipes, and can consume only the creating provider's shares. Default limit is 75 per provider.</p>
+<div class="key"><b>Exam angles</b>Consumer's stream on a shared table errors that change tracking is not enabled: the provider must enable it. Consumer's stream keeps going stale over weekends: the provider must raise retention, because shared-table streams do not get extended retention. Partner without Snowflake needs SQL access and must not pay: reader account with resource monitors. Partner needs to load their own data next to yours: a reader account cannot; they need a full account.</div>
+</div></section>
+
+<section class="band" id="listings-cross-region"><div class="wrap">
+<h2>Listings, Cross-Cloud Auto-Fulfillment and cross-region sharing</h2>
+<p>A <span class="hi">listing</span> wraps a share (or Native App package) with metadata: title, description, sample queries, data dictionary, usage metrics and optional pricing. Listings add what direct shares lack: delivery to any region or cloud, discovery and consumer analytics.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>Audience</th><th>Created with</th></tr></thead><tbody>
+<tr><td>Private (external) listing</td><td>Named accounts or organizations</td><td><code>CREATE EXTERNAL LISTING</code> (needs CREATE LISTING)</td></tr>
+<tr><td>Public Marketplace listing</td><td>Any Snowflake customer; free, limited trial or paid</td><td>Same, plus an approved provider profile</td></tr>
+<tr><td>Organizational listing</td><td>Accounts and roles in your own organization, on the Internal Marketplace</td><td><code>CREATE ORGANIZATION LISTING</code></td></tr>
+</tbody></table></div>
+<h3>Cross-Cloud Auto-Fulfillment</h3>
+<p>A share only points at storage, so it cannot cross regions. With <span class="hi">Cross-Cloud Auto-Fulfillment</span>, Snowflake replicates the listing's data product into each remote region where a consumer gets it, in a hidden secure share area. One copy per region serves all consumers there.</p>
+<div class="flow"><div><b>Step 1</b><span>ORGADMIN (GLOBALORGADMIN in multi-account orgs) runs SYSTEM$ENABLE_GLOBAL_DATA_SHARING_FOR_ACCOUNT</span></div><i>→</i><div><b>Step 2</b><span>Grant MANAGE LISTING AUTO FULFILLMENT to the provider role</span></div><i>→</i><div><b>Step 3</b><span>Create listing with auto_fulfillment in the manifest</span></div><i>→</i><div class="o"><b>Step 4</b><span>Remote consumer gets listing; Snowflake replicates and refreshes</span></div></div>
+<pre><code>CREATE EXTERNAL LISTING orders_global
+  SHARE orders_share AS
+$$
+title: "Partner orders"
+description: "Daily curated orders"
+listing_terms:
+  type: "OFFLINE"
+targets:
+  accounts: ["PARTNERORG.EU_ANALYTICS"]
+auto_fulfillment:
+  refresh_type: "SUB_DATABASE"
+  refresh_schedule: "60 MINUTE"
+$$;
+
+-- Push fresh data right after the pipeline finishes
+SELECT SYSTEM$TRIGGER_LISTING_REFRESH('LISTING', 'ORDERS_GLOBAL');</code></pre>
+<ul>
+<li>Remote consumers see data <span class="hi">as of the last refresh</span>, not live. Refresh is an interval or a cron schedule (not both), or on demand with <code>SYSTEM$TRIGGER_LISTING_REFRESH</code>, which a final pipeline task can call.</li>
+<li><code>refresh_type</code> is required in the manifest when you use auto_fulfillment. <code>SUB_DATABASE</code> (the default mode) replicates only objects in the share; <code>FULL_DATABASE</code> is deprecated. <code>refresh_schedule</code> ranges from 10 minutes to 8 days. Calling <code>SYSTEM$TRIGGER_LISTING_REFRESH</code> needs MANAGE LISTING AUTO FULFILLMENT and USAGE on the listing or database.</li>
+<li>Default 10 TB limit on the initial refresh size (<code>LISTING_AUTO_FULFILLMENT_INITIAL_REFRESH_SIZE_LIMIT_IN_TB</code>).</li>
+<li>Cost: the <b>provider</b> pays replication compute, storage of each regional copy and cross-region transfer. More frequent refresh costs more. Monitor with <code>LISTING_AUTO_FULFILLMENT_USAGE_HISTORY</code> in ORGANIZATION_USAGE.</li>
+<li>Not available in trial accounts. Native Apps that share external tables cannot be auto-fulfilled. Hybrid tables cannot be shared at all.</li>
+</ul>
+<h3>Alternative: replication plus a local share</h3>
+<p>Without listings, the provider replicates the database and share to its own account in the target region with a replication group (<code>OBJECT_TYPES = DATABASES, SHARES</code>; database and share replication work on all editions, while failover groups and replication of other account objects need Business Critical) and adds local consumers there. This needs a provider account per region and manual scheduling; replication groups are covered in the chapter "Storage and data protection".</p>
+<h3>Open data sharing to non-Snowflake engines</h3>
+<p>A listing can also expose <b>Snowflake-managed Iceberg tables</b> to an external consumer (Spark, Trino) through the Iceberg REST protocol: <code>CREATE EXTERNAL CONSUMER</code> (one region per consumer), authenticated by PAT or workload identity federation, added under <code>external_consumers</code> in a listing manifest that includes the <code>open_sharing</code> field. Open Data Sharing became GA in November 2026. Standard tables and externally managed Iceberg tables in the same share stay hidden from external consumers.</p>
+<div class="key"><b>Exam angles</b>Consumer on another cloud with least operational effort: listing with Cross-Cloud Auto-Fulfillment, not unloading files. Remote consumer sees yesterday's data: refresh schedule too slow; trigger a listing refresh at the end of the pipeline or shorten the interval, at higher provider cost. Direct share to an account in another region fails: direct shares are same-region only. Who pays for the remote copies: the provider.</div>
+</div></section>
+
+<section class="band" id="choosing"><div class="wrap">
+<h2>Choosing a table type or sharing method</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Requirement</th><th>Choose</th><th>Why not the others</th></tr></thead><tbody>
+<tr><td>Occasional SQL over raw files another system owns, read-only</td><td>External table</td><td>No load needed; Iceberg needs table metadata the files may not have</td></tr>
+<tr><td>Open format in own bucket, full DML, Spark also reads and writes</td><td>Snowflake-managed Iceberg + Horizon REST</td><td>External tables are read-only; externally managed lacks cloning, replication, transactions</td></tr>
+<tr><td>Glue or Open Catalog stays the owner; Snowflake queries it</td><td>Externally managed Iceberg or catalog-linked database</td><td>Converting would cut off the other engines' writes</td></tr>
+<tr><td>Single-row reads and writes, enforced keys, high concurrency</td><td>Hybrid table</td><td>Standard tables lock coarsely and do not enforce keys</td></tr>
+<tr><td>Live data to another account in the same region</td><td>Direct share</td><td>No copy, no refresh</td></tr>
+<tr><td>Data to other regions or clouds, many consumers</td><td>Listing with auto-fulfillment</td><td>Direct shares cannot cross regions</td></tr>
+<tr><td>Consumer without Snowflake, SQL access</td><td>Reader account (provider pays)</td><td>Open data sharing needs their own Iceberg engine</td></tr>
+</tbody></table></div>
+<div class="key"><b>Edition and privilege quick list</b>Materialized views over external tables need Enterprise Edition. CREATE EXTERNAL VOLUME and CREATE INTEGRATION default to ACCOUNTADMIN. CREATE SHARE, IMPORT SHARE, CREATE LISTING and CREATE ACCOUNT (reader accounts) are global privileges. Enabling auto-fulfillment needs ORGADMIN. Hybrid tables and Iceberg tables are not tied to a higher edition in the docs.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>New Parquet files land in S3 hourly, but an external table with AUTO_REFRESH = TRUE never shows them. The table was created with PARTITION_TYPE = USER_SPECIFIED. What is wrong?</summary><p>User-specified partitions do not support auto-refresh, and a manual REFRESH errors. You must register each new folder with ALTER EXTERNAL TABLE ... ADD PARTITION, or recreate the table with automatic partitions derived from METADATA$FILENAME.</p></details>
+<details><summary>A task should load only newly arrived rows from an external table into a native table. Which stream type do you create?</summary><p>An insert-only stream (INSERT_ONLY = TRUE). It is the only stream type supported on external tables and records rows from files registered by refresh.</p></details>
+<details><summary>Spark jobs commit to Iceberg tables in AWS Glue. Snowflake queries show data that is several hours old and SYSTEM$AUTO_REFRESH_STATUS returns STOPPED. How do you recover?</summary><p>STOPPED means an unrecoverable error. Set AUTO_REFRESH = FALSE, run a manual ALTER ICEBERG TABLE ... REFRESH, then re-enable auto-refresh and confirm the status returns to RUNNING.</p></details>
+<details><summary>An Open Catalog holds 400 Iceberg tables that analysts must query in Snowflake, with new tables appearing automatically and no writes from Snowflake. What is the least-effort design?</summary><p>A catalog-linked database on a catalog integration for Open Catalog, with ALLOWED_WRITE_OPERATIONS = NONE. Snowflake discovers and syncs namespaces and tables, so no per-table CREATE ICEBERG TABLE is needed.</p></details>
+<details><summary>The team stores Snowflake-managed Iceberg tables on its own S3 external volume and assumes Fail-safe will recover a dropped table after Time Travel expires. Is that right?</summary><p>No. Fail-safe covers only permanent Iceberg tables on Snowflake storage. On a customer-managed volume, recovery past Time Travel is the customer's job, for example through bucket versioning.</p></details>
+<details><summary>A Trino team must read and write a governed table in the company's bucket, with masking enforced and without receiving bucket credentials. What do you set up?</summary><p>A Snowflake-managed Iceberg table accessed through the Horizon Catalog Iceberg REST endpoint with vended credentials, authenticated with a service user's PAT, OAuth or key pair. Masking and row access policies are enforced and storage credentials are short-lived.</p></details>
+<details><summary>Dozens of tasks update one pipeline status table concurrently and frequently wait on locks. Duplicate run IDs have also slipped in. What table type fixes both problems?</summary><p>A hybrid table. It uses row-level locking and enforces the required primary key, so concurrent single-row updates do not block each other and duplicates are rejected.</p></details>
+<details><summary>An architect wants to replicate a hybrid table to the DR region and share it with a partner. What do you tell them?</summary><p>Hybrid tables support neither replication nor data sharing. Keep shared and replicated data in standard tables, for example by copying the hybrid data to a standard table on a schedule.</p></details>
+<details><summary>A consumer's stream on a shared table goes stale after a long holiday weekend. The consumer cannot change the table. Who fixes it and how?</summary><p>The provider. Streams on shared tables do not get the automatic retention extension that local streams get, so the provider must raise DATA_RETENTION_TIME_IN_DAYS on the shared table; the consumer must then recreate the stream and consume it more often.</p></details>
+<details><summary>A partner account on Azure in Europe needs your AWS US data refreshed right after your nightly pipeline. What is the lowest-effort design and who pays the replication cost?</summary><p>A private listing with Cross-Cloud Auto-Fulfillment, with the final pipeline task calling SYSTEM$TRIGGER_LISTING_REFRESH. The provider pays replication compute, regional storage and transfer; the consumer pays only for its own queries.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-external-intro">Introduction to external tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/streams-intro">Introduction to streams</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-iceberg">Apache Iceberg tables</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-external-volume">CREATE EXTERNAL VOLUME</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-configure-catalog-integration">Configure a catalog integration</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-catalog-integration-rest">CREATE CATALOG INTEGRATION (Apache Iceberg REST)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-catalog-integration-open-catalog">CREATE CATALOG INTEGRATION (Snowflake Open Catalog)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-auto-refresh">Automated refresh for Iceberg tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-catalog-linked-database">Use a catalog-linked database</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-access-using-external-query-engine-snowflake-horizon">Access Iceberg tables with an external engine through Snowflake Horizon Catalog</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-hybrid">Hybrid tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-hybrid-limitations">Hybrid table limitations</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-hybrid-cost">Evaluate cost for hybrid tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-sharing-provider">Create and configure shares</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/streams-manage">Manage streams</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-sharing-reader-create">Manage reader accounts</a></li>
+<li><a href="https://docs.snowflake.com/en/collaboration/provider-listings-auto-fulfillment">Cross-Cloud Auto-Fulfillment for listings</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/alter-iceberg-table-convert-to-managed">ALTER ICEBERG TABLE ... CONVERT TO MANAGED</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-conversion">Convert an Iceberg table to use Snowflake as the catalog</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/externally-managed-iceberg-tables-access-horizon-irc">Access externally managed Iceberg tables through Horizon Catalog</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-stream">CREATE STREAM</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-database-catalog-linked">CREATE DATABASE (catalog-linked)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/streams">ACCOUNT_USAGE STREAMS view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/alter-share">ALTER SHARE</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/account-replication-intro">Introduction to replication and failover</a></li>
+<li><a href="https://docs.snowflake.com/en/progaccess/listing-manifest-reference">Listing manifest reference</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/system_trigger_listing_refresh">SYSTEM$TRIGGER_LISTING_REFRESH</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/open-data-sharing">Share data with non-Snowflake consumers</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-hybrid-best-practices">Best practices for hybrid tables</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/dynamic-tables/">← 4. Dynamic tables and declarative pipelines</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/performance/">6. Performance optimization →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

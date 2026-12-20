@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowpipe, Snowpipe Streaming and connectors · Data Engineer study guide</title>
+<meta name="description" content="Snowpipe auto-ingest vs REST, pipe status and refresh, 14-day pipe metadata, Snowpipe Streaming (high-performance architecture and classic), channels and offset tokens, the Kafka and Spark connectors, Openflow, and cost.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-data-engineer/snowpipe-streaming/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-data-engineer/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Data Engineer study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 2 of 12 · Domain 1 · Data Movement · 28%</p>
+<h1>Snowpipe, Snowpipe Streaming and connectors</h1>
+<p class="lede">Snowpipe auto-ingest vs REST, pipe status and refresh, 14-day pipe metadata, Snowpipe Streaming (high-performance architecture and classic), channels and offset tokens, the Kafka and Spark connectors, Openflow, and cost.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#choosing">Choosing batch, micro-batch or streaming</a><a href="#snowpipe">Snowpipe: continuous file loading</a><a href="#snowpipe-ops">Operating Snowpipe: status, refresh, pausing and errors</a><a href="#streaming">Snowpipe Streaming: high-performance and classic architectures</a><a href="#kafka">The Snowflake Connector for Kafka</a><a href="#other-connectors">Spark, Snowpark Connect, Openflow and the SQL API</a><a href="#cost">Cost and monitoring of continuous ingestion</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="choosing"><div class="wrap">
+<h2>Choosing batch, micro-batch or streaming</h2>
+<p>Every ingestion question on the exam starts with the same three facts: how the data arrives (files or rows), how fresh it must be, and who should pay for compute. Get those right and the answer is usually obvious. This chapter covers the continuous options. Scheduled <code>COPY INTO</code>, stages, file formats and load metadata are covered in "Bulk loading and COPY troubleshooting".</p>
+<div class="tw"><table class="stack"><thead><tr><th>Pattern</th><th>Data arrives as</th><th>Typical latency</th><th>Compute and billing</th><th>Pick it when</th></tr></thead><tbody>
+<tr><td>Batch: <code>COPY INTO</code> (often from a task)</td><td>Files in a stage</td><td>Whatever the schedule is</td><td>Your warehouse, billed per second while running</td><td>Large periodic loads, backfills, you want control over timing and warehouse size</td></tr>
+<tr><td>Micro-batch: Snowpipe</td><td>Files in cloud storage or an internal stage</td><td>Typically within a minute of notification (not guaranteed)</td><td>Serverless, fixed credits per GB loaded</td><td>Files land continuously and you do not want to run a warehouse</td></tr>
+<tr><td>Streaming: Snowpipe Streaming</td><td>Rows from an app, device, Kafka or CDC tool</td><td>As low as about 5 seconds to queryable</td><td>Serverless, credits per uncompressed GB ingested (high-performance architecture)</td><td>Seconds matter, or the source produces rows and writing files would be an extra hop</td></tr>
+<tr><td>Managed connector: Openflow, Kafka connector</td><td>Topics, databases (CDC), SaaS APIs, documents</td><td>Seconds to minutes</td><td>Connector runtime plus the ingestion service it writes through</td><td>You would otherwise write and run polling or CDC code yourself</td></tr>
+</tbody></table></div>
+<div class="flow"><div><b>Files already exist?</b><span>Yes: Snowpipe or COPY</span></div><i>→</i><div class="o"><b>Need seconds?</b><span>Yes and rows: Snowpipe Streaming</span></div><i>→</i><div><b>Source is Kafka?</b><span>Kafka connector v4</span></div><i>→</i><div class="o"><b>Source is a DB or SaaS?</b><span>Openflow connector</span></div></div>
+<p>Downstream processing (streams, tasks, dynamic tables) is the same whichever ingestion path you choose. Those are covered in "Streams, tasks and task graphs" and "Dynamic tables and declarative pipelines".</p>
+<div class="key"><b>Exam angles</b>A task running <code>COPY</code> every minute on a warehouse "works" but is the expensive distractor next to Snowpipe, because the warehouse bills a 60-second minimum each time it resumes. An app that writes small files just so Snowpipe can load them is the classic case for switching to Snowpipe Streaming. If the scenario says "already lands files in S3 and a few minutes is fine", Snowpipe is correct and Streaming is over-engineering.</div>
+</div></section>
+
+<section class="band" id="snowpipe"><div class="wrap">
+<h2>Snowpipe: continuous file loading</h2>
+<p>A <span class="hi">pipe</span> is a named object that wraps one <code>COPY INTO &lt;table&gt;</code> statement. When Snowpipe learns that a new file exists, it runs that COPY for the file on Snowflake-managed (serverless) compute. You never size or resume a warehouse. Snowpipe learns about files in one of two ways.</p>
+<div class="grid"><div>
+<h3>Auto-ingest (event notifications)</h3>
+<p>Set <code>AUTO_INGEST = TRUE</code>. The cloud storage service sends an event for each new object, and Snowpipe queues the file.</p>
+<ul>
+<li><b>Amazon S3, SQS option (simplest):</b> create the pipe, run <code>DESC PIPE</code> or <code>SHOW PIPES</code>, copy the <code>notification_channel</code> ARN (a Snowflake-owned SQS queue) and point the bucket's object-created event notification at it. Snowflake reuses one queue per region for many pipes in the account.</li>
+<li><b>Amazon S3, SNS option:</b> use when other consumers also need the bucket events, or S3 refuses a second notification on an overlapping prefix. Add the statement from <code>SYSTEM$GET_AWS_SNS_IAM_POLICY</code> to the topic policy and create the pipe with <code>AWS_SNS_TOPIC</code>. EventBridge can feed an SNS topic if you cannot change the existing bucket notification.</li>
+<li><b>Azure Blob / ADLS Gen2:</b> Event Grid sends events to an Azure storage queue. Snowflake reads it through a notification integration (<code>NOTIFICATION_PROVIDER = AZURE_STORAGE_QUEUE</code>), named in the pipe's <code>INTEGRATION</code> parameter.</li>
+<li><b>Google Cloud Storage:</b> GCS publishes to a Pub/Sub topic; Snowflake reads a subscription through a notification integration (<code>NOTIFICATION_PROVIDER = GCP_PUBSUB</code>), again named in <code>INTEGRATION</code>.</li>
+<li><b>Internal stages:</b> auto-ingest from a named internal stage is (preview) and only on AWS-hosted accounts.</li>
+</ul>
+</div><div>
+<h3>REST API (<code>insertFiles</code>)</h3>
+<p>Leave <code>AUTO_INGEST = FALSE</code> (the default). Your application calls the Snowpipe REST endpoint <code>insertFiles</code> with a list of file paths it has already staged. It can then poll <code>insertReport</code> or <code>loadHistoryScan</code> for results.</p>
+<ul>
+<li>Authentication is key pair (JWT) or workload identity federation, not a password.</li>
+<li>The calling role needs <code>USAGE</code> on the database and schema and <code>OPERATE</code> on the pipe; status endpoints need <code>MONITOR</code> on the pipe (or <code>MONITOR EXECUTION</code>). It does not need privileges on the stage or table: the pipe owner's privileges are used.</li>
+<li>Choose REST when you cannot configure bucket events, when an orchestrator already knows exactly which files it wrote, or for internal stages without the preview.</li>
+</ul>
+</div></div>
+<pre><code>-- Azure example: notification integration, then an auto-ingest pipe
+CREATE NOTIFICATION INTEGRATION orders_evt_int
+  ENABLED = TRUE
+  TYPE = QUEUE
+  NOTIFICATION_PROVIDER = AZURE_STORAGE_QUEUE
+  AZURE_STORAGE_QUEUE_PRIMARY_URI = 'https://acmestore.queue.core.windows.net/orders-q'
+  AZURE_TENANT_ID = '00000000-0000-0000-0000-000000000000';
+
+CREATE PIPE raw.orders_pipe
+  AUTO_INGEST = TRUE
+  INTEGRATION = 'ORDERS_EVT_INT'
+  ERROR_INTEGRATION = pipe_errors_int     -- optional, outbound error notifications
+  AS
+  COPY INTO raw.orders
+  FROM @raw.orders_stage
+  PATTERN = '.*orders_.*[.]json'
+  FILE_FORMAT = (TYPE = JSON)
+  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;</code></pre>
+<h3>What a pipe's COPY can and cannot do</h3>
+<p>The COPY inside a pipe supports the normal transformations (column reordering, casts, <code>METADATA$FILENAME</code>) and <code>MATCH_BY_COLUMN_NAME</code>, including schema evolution if the table has <code>ENABLE_SCHEMA_EVOLUTION = TRUE</code> and the pipe owner has <code>EVOLVE SCHEMA</code> or <code>OWNERSHIP</code> on the table. These options are <span class="hi">not allowed</span> in a pipe: <code>FILES</code>, <code>VALIDATION_MODE</code>, <code>FORCE</code>, <code>LOAD_UNCERTAIN_FILES</code>, <code>PURGE = TRUE</code>, <code>SIZE_LIMIT</code>, <code>RETURN_FAILED_ONLY</code> and <code>ON_ERROR = ABORT_STATEMENT</code>. The default <code>ON_ERROR</code> for a pipe is <code>SKIP_FILE</code> (bulk COPY defaults to <code>ABORT_STATEMENT</code>). Snowpipe never deletes source files, so use a cloud lifecycle rule, and set it longer than 14 days.</p>
+<p>Avoid time functions such as <code>CURRENT_TIMESTAMP</code> in the pipe's COPY or as a column default on its target table: the value is the compile time and can be hours earlier than the real load time. The documented fix is to enable row timestamps on the table (<code>ROW_TIMESTAMP = TRUE</code>) and query <code>METADATA$ROW_LAST_COMMIT_TIME</code> (not supported on Iceberg tables).</p>
+<h3>Load metadata: 14 days, per pipe</h3>
+<ul>
+<li>Each pipe keeps its own load history for <span class="hi">14 days</span>, covering files that loaded and files that failed. A file with the same path and name staged again within that window is ignored, even if its content changed.</li>
+<li>After 14 days the record expires, so a re-staged file can load again and duplicate data.</li>
+<li>Bulk <code>COPY</code> keeps separate metadata on the table for 64 days. The two do not share history: a file loaded by the pipe can be loaded again by a manual COPY, and the reverse.</li>
+<li><code>TRUNCATE</code> on the target table clears the table's COPY metadata but not the pipe's metadata.</li>
+<li>Recreating the pipe (<code>CREATE OR REPLACE</code>) throws its load history away.</li>
+</ul>
+<h3>Sizing and ordering</h3>
+<p>Aim for compressed files of roughly 100 to 250 MB. If data trickles in, have the producer close a file about once a minute: smaller, more frequent files do not guarantee lower latency, and each file has some processing overhead. Snowpipe generally loads older files first but does <span class="hi">not</span> guarantee load order, so downstream logic must not assume it. Use an event timestamp in the data, not load order.</p>
+<h3>Privileges</h3>
+<p>Creating a pipe needs <code>USAGE</code> and <code>CREATE PIPE</code> on the schema, <code>INSERT</code> on the table, and <code>USAGE</code> on an external stage (or <code>READ</code> on an internal stage), plus <code>USAGE</code> on the file format and on any notification integration. The owning role must keep those privileges: revoke <code>INSERT</code> and the pipe silently stops loading. Changing ownership requires pausing the pipe first (see the next section).</p>
+<div class="key"><b>Exam angles</b>"A corrected file with the same name was uploaded and never loaded" is the 14-day pipe metadata at work: rename the file, or load it with a manual COPY from a path the pipe does not watch. "Duplicates appeared after someone recreated the pipe and ran REFRESH" is lost pipe history. GCS and Azure auto-ingest need a notification integration; S3 can use the pipe's own SQS queue. Asking for <code>ON_ERROR = ABORT_STATEMENT</code> or <code>PURGE</code> in a pipe is an invalid answer.</div>
+</div></section>
+
+<section class="band" id="snowpipe-ops"><div class="wrap">
+<h2>Operating Snowpipe: status, refresh, pausing and errors</h2>
+<h3>SYSTEM$PIPE_STATUS</h3>
+<p><code>SELECT SYSTEM$PIPE_STATUS('raw.orders_pipe');</code> returns JSON. The fields that solve most scenarios:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>executionState</code></td><td><code>RUNNING</code> is healthy; <code>PAUSED</code> means someone paused it. <code>STOPPED_STAGE_ALTERED</code> means the stage URL changed (recreate the pipe). <code>STALLED_STAGE_PERMISSION_ERROR</code> means the integration or credentials no longer grant access. <code>STALLED_EXECUTION_ERROR</code> and similar values mean the pipe is not loading. <code>FAILING_OVER</code> means the pipe is failing over from a primary to a secondary account (replication); <code>READ_ONLY</code> means the pipe or table is in a read-only secondary database.</td></tr>
+<tr><td><code>pendingFileCount</code></td><td>Files queued but not yet loaded. Growing steadily means a backlog or a stall.</td></tr>
+<tr><td><code>oldestPendingFilePath</code>, <code>oldestFileTimestamp</code></td><td>Shown when files are pending; tells you how stale the backlog is.</td></tr>
+<tr><td><code>lastIngestedTimestamp</code>, <code>lastIngestedFilePath</code></td><td>Last successful load. If this is old but files keep arriving, notifications are probably not reaching the pipe.</td></tr>
+</tbody></table></div>
+<p>If files are in the bucket but do not appear in <code>COPY_HISTORY</code> at all, Snowpipe never received an event: check the bucket notification, the queue or integration, the stage URL (a missing trailing <code>/</code> also matches sibling paths) and the <code>PATTERN</code>. If they appear with status "Load failed", the problem is the data or file format. <code>VALIDATE_PIPE_LOAD</code> lists every error for files a pipe processed in a time range.</p>
+<h3>ALTER PIPE ... REFRESH</h3>
+<pre><code>-- Queue files staged in the last 7 days that the pipe has not processed
+ALTER PIPE raw.orders_pipe REFRESH
+  PREFIX = '2026/12/'
+  MODIFIED_AFTER = '2026-12-14T00:00:00Z';</code></pre>
+<ul>
+<li>Only considers files staged within the <span class="hi">last 7 days</span>. Older files need a manual <code>COPY INTO</code> backfill.</li>
+<li>Skips files the pipe already processed (loaded or failed) and files <code>COPY</code> already loaded. A failed file counts as processed, so REFRESH will not retry it.</li>
+<li>Meant for one-off recovery and initial catch-up after creating a pipe, not as a replacement for notifications.</li>
+<li>On S3, REFRESH applies <code>PATTERN</code> to the full path from the bucket root, so start patterns with <code>.*</code>.</li>
+</ul>
+<h3>Pausing, stale pipes and ownership</h3>
+<ul>
+<li><code>ALTER PIPE p SET PIPE_EXECUTION_PAUSED = TRUE</code> stops new loads; loads in flight finish, and queued notifications are kept for up to 14 days. The parameter can also be set on the schema or account; a pipe-level value overrides it in either direction, and <code>UNSET</code> makes the pipe inherit again.</li>
+<li>A pipe paused for more than 14 days becomes <span class="hi">stale</span>. Setting the parameter back to FALSE does not resume it; use <code>SELECT SYSTEM$PIPE_FORCE_RESUME('p', 'staleness_check_override')</code>. Notifications older than 14 days may be lost and are outside the 7-day REFRESH window, so backfill them with COPY.</li>
+<li>Transferring ownership: pause, <code>GRANT OWNERSHIP ON PIPE p TO ROLE r COPY CURRENT GRANTS</code> (fails if not paused), then resume with <code>SYSTEM$PIPE_FORCE_RESUME</code>.</li>
+</ul>
+<h3>Changing a pipe safely</h3>
+<p>The COPY statement, <code>ON_ERROR</code>, <code>AUTO_INGEST</code>, <code>AWS_SNS_TOPIC</code>, <code>INTEGRATION</code> and the target table cannot be altered (renaming the target table, or renaming or replacing the stage or notification integration, also forces a recreate): you must <code>CREATE OR REPLACE PIPE</code>, which drops load history and hides the old pipe's history from the <code>COPY_HISTORY</code> table function. The documented safe sequence is: pause the pipe, wait for <code>pendingFileCount</code> to reach 0, save DDL and grants, recreate, pause the new pipe, reapply grants, resume, then <code>REFRESH ... MODIFIED_AFTER</code> the time you paused. <code>ERROR_INTEGRATION</code>, <code>PIPE_EXECUTION_PAUSED</code>, <code>LOG_EVENT_LEVEL</code>, comments and tags can be changed with <code>ALTER PIPE ... SET</code>. Changing the stage's storage integration, credentials or encryption does not require recreating the pipe. A dropped and recreated stage, or a changed stage URL, also requires recreating the pipe.</p>
+<h3>Error notifications and error tables</h3>
+<p>Snowpipe can push a message when a file fails to load. Create an outbound notification integration (<code>TYPE = QUEUE</code>, <code>DIRECTION = OUTBOUND</code>) to an SNS standard topic (AWS), Pub/Sub topic (Google Cloud) or Event Grid custom topic (Azure), grant <code>USAGE</code> on it to the pipe owner, and set <code>ERROR_INTEGRATION</code> on the pipe.</p>
+<ul>
+<li>The topic must be on the same cloud as the Snowflake account (the source files may be elsewhere). Email and webhook integrations are not supported for this.</li>
+<li>Works for auto-ingest pipes, REST <code>insertFiles</code> pipes, and the Kafka connector in Snowpipe mode.</li>
+<li>Messages carry only the first error per file. Partially loaded files do not trigger a message, and stalls or broken notification channels are not reported: use alerts on <code>SYSTEM$PIPE_STATUS</code> or <code>COPY_HISTORY</code> for those.</li>
+<li>Delivery is at least once, so consumers deduplicate on <code>messageId</code>. Delivery status is in <code>NOTIFICATION_HISTORY</code>.</li>
+</ul>
+<p>For every rejected row, enable <span class="hi">error logging</span> on the target table (<code>ALTER TABLE raw.orders SET ERROR_LOGGING = TRUE</code>) for CSV, JSON or Parquet sources and query it with the <code>ERROR_TABLE</code> table function, filtering on <code>error_metadata:service = 'snowpipe'</code>. With <code>ON_ERROR = SKIP_FILE</code> it records one error per skipped file; with <code>CONTINUE</code> it records each bad row while good rows load. Rows rejected before logging was turned on are not captured.</p>
+<div class="key"><b>Exam angles</b>Pipe RUNNING, files in the bucket, nothing in COPY_HISTORY: fix the event notification, then REFRESH. Pipe shows <code>STOPPED_STAGE_ALTERED</code>: recreate the pipe. Missing files older than 7 days: COPY, not REFRESH. "Unpause a pipe paused for three weeks": <code>SYSTEM$PIPE_FORCE_RESUME</code>. "The team needs every bad row, not just a ping": error table, not error notifications. <code>COPY_HISTORY</code> view (Account Usage) can lag up to 2 hours; the table function is current.</div>
+</div></section>
+
+<section class="band" id="streaming"><div class="wrap">
+<h2>Snowpipe Streaming: high-performance and classic architectures</h2>
+<p>Snowpipe Streaming writes <span class="hi">rows</span> straight into a table through an SDK or REST API. There are no staged files to manage and no notification plumbing. It exists for sources that naturally produce events (applications, IoT devices, Kafka partitions, CDC streams) where waiting to build files adds latency and cost.</p>
+<h3>High-performance architecture: the mental model</h3>
+<div class="flow"><div><b>Client</b><span>SDK (Java, Python, Node.js, C++) or REST</span></div><i>→</i><div class="o"><b>Channel</b><span>Ordered lane, named or elastic</span></div><i>→</i><div><b>PIPE object</b><span>Validate, transform, pre-cluster</span></div><i>→</i><div class="o"><b>Table</b><span>Standard or Snowflake-managed Iceberg</span></div></div>
+<ul>
+<li><b>Clients:</b> SDKs for Java 11+, Python 3.9+, Node.js 20+ and C++17, sharing a Rust core that batches and buffers rows by time and size. A REST API suits lightweight, IoT and edge producers (you send newline-delimited JSON and handle compression yourself; requests are capped at 4 MB compressed). Snowflake recommends the SDK where possible.</li>
+<li><b>PIPE object:</b> every high-performance stream goes through a pipe. A <span class="hi">default pipe</span> named <code>&lt;TABLE_NAME&gt;-STREAMING</code> is created on demand the first time a client targets the table. You cannot create, alter or drop it; it maps columns by name, applies column <code>DEFAULT</code> values and supports identity columns and clustering keys, but has no transformations. Create a <span class="hi">custom pipe</span> when you need in-flight transformations or pre-clustering.</li>
+<li><b>Performance:</b> up to 20 GB/s uncompressed per table, data queryable in as little as about 5 seconds (about 30 seconds for external engines reading an Iceberg table). A single named channel handles about 20 MB/s and 10 requests per second by default.</li>
+<li><b>Limits worth knowing:</b> 10 pipes per table, 50,000 pipes per account (default pipes count), 2,000 active named channels per pipe by default. Support can raise throughput limits, not the 4 MB request cap.</li>
+</ul>
+<pre><code>-- Custom streaming pipe: transform JSON rows and pre-cluster on ingest
+CREATE OR REPLACE PIPE raw.events_stream_pipe
+AS COPY INTO raw.events (event_id, device_id, event_ts, payload)
+  FROM (
+    SELECT $1:id::NUMBER,
+           $1:device::STRING,
+           $1:ts::TIMESTAMP_NTZ,
+           $1
+    FROM TABLE(DATA_SOURCE(TYPE =&gt; 'STREAMING'))
+  )
+  CLUSTER_AT_INGEST_TIME = TRUE;   -- table must already have a clustering key</code></pre>
+<h3>Channels and offset tokens</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Named channels</th><th>Elastic channels</th></tr></thead><tbody>
+<tr><td>Delivery</td><td>Exactly-once within a channel, when the client replays from the committed offset</td><td>At-least-once</td></tr>
+<tr><td>Ordering</td><td>Preserved within a channel, not across channels on the same table</td><td>Not guaranteed</td></tr>
+<tr><td>Offset tokens</td><td>Yes: client attaches a token to each append; Snowflake persists it when the batch commits</td><td>No offset tokens, no committed-offset query, no server-side dedup</td></tr>
+<tr><td>Coordination</td><td>Client opens and owns channels (typically one per source partition)</td><td>Snowflake manages and scales channels; producers just write</td></tr>
+<tr><td>Use for</td><td>Kafka partitions, CDC, anything that must recover without loss or duplicates</td><td>Telemetry and events where a rare duplicate is acceptable; Snowflake's suggested starting point for new apps that do not need ordering (GA September 2026; SDK 1.8.0 or later)</td></tr>
+</tbody></table></div>
+<p>An <span class="hi">offset token</span> is a string you choose, usually the source position (a Kafka offset, a CDC log sequence number). The recovery loop is: reopen the channel by name, call <code>getLatestCommittedOffsetToken</code>, and replay source records after that token. Reopening a channel discards any uncommitted data buffered for it. This only gives exactly-once if the source still holds the records to replay. Channels are meant to be long-lived; a channel inactive for 30 days is deleted along with its offset token, so keep your own copy of offsets for rarely used channels.</p>
+<p>Two traps. First, ingestion always behaves like <code>ON_ERROR = CONTINUE</code>: a committed offset can move past rows the server rejected, so a committed offset does not prove every row landed. Enable error logging on the target table to keep rejected rows. Second, do not rely on <code>CURRENT_TIMESTAMP</code> in a pipe as a load time: for file-loading pipes the docs say it returns the compile time, and the streaming docs do not promise per-row evaluation. Prefer a timestamp from the source, or <code>METADATA$ROW_LAST_COMMIT_TIME</code> with row timestamps enabled (standard tables only).</p>
+<h3>What it supports</h3>
+<ul>
+<li><b>Targets:</b> standard tables and Snowflake-managed Iceberg tables (v2 and v3, partitioned or not, on Snowflake storage or an external volume). Externally managed Iceberg tables (Glue, Hive) are not supported targets. Length-limited <code>VARCHAR(n)</code> columns are not supported for Iceberg streaming; use <code>STRING</code>. Iceberg design is in "Iceberg, external and hybrid tables, and sharing".</li>
+<li><b>Insert-only:</b> rows are appended. Updates and deletes from a CDC source land as change rows and are applied downstream with a stream and <code>MERGE</code> or a dynamic table.</li>
+<li><b>Schema evolution:</b> new fields in the stream can add columns automatically on standard and managed Iceberg tables when the table allows schema evolution and the role has <code>EVOLVE SCHEMA</code> or <code>OWNERSHIP</code>.</li>
+<li><b>Monitoring:</b> event table telemetry for progress, latency and row or channel errors; <code>SHOW CHANNELS</code>; the channel status API. <code>SNOWPIPE_STREAMING_CHANNEL_HISTORY</code> records only channels with errors, so it can be empty when all is well.</li>
+</ul>
+<h3>Privileges and authentication</h3>
+<p>The streaming role needs <code>USAGE</code> on the database and schema and <code>INSERT</code> on the table; <code>OPERATE</code> on the pipe for a custom pipe (not for the default pipe); <code>EVOLVE SCHEMA</code> or <code>OWNERSHIP</code> if schema evolution is on; and <code>USAGE</code> on the external volume for Iceberg tables on customer storage. The SDK uses the user's default role unless the <code>role</code> property is set. Authentication is key pair (JWT); OAuth and programmatic access tokens need SDK 1.4.0 or later.</p>
+<h3>Classic architecture</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Aspect</th><th>High-performance</th><th>Classic</th></tr></thead><tbody>
+<tr><td>Status</td><td>Recommended for all new work</td><td>Supported; Snowflake has said it plans to announce deprecation (docs say mid-2026), followed by an 18-month migration window</td></tr>
+<tr><td>Client</td><td>Java, Python, Node.js, C++ SDKs and REST</td><td>Java <code>snowflake-ingest-sdk</code> only</td></tr>
+<tr><td>Server object</td><td>PIPE (default or custom)</td><td>None; channels open directly on the table</td></tr>
+<tr><td>Storage path</td><td>Written in query-optimized form; pre-clustering available</td><td>Rows land in an intermediate format, then a background process migrates them to native files</td></tr>
+<tr><td>Transformations, server-side validation</td><td>Yes, in the pipe</td><td>No; the client validates and handles errors (<code>CONTINUE</code>, <code>SKIP_BATCH</code>, <code>ABORT</code>)</td></tr>
+<tr><td>Iceberg</td><td>v2 and v3</td><td>v2 only</td></tr>
+<tr><td>Billing</td><td>Credits per uncompressed GB ingested</td><td>Per-second serverless compute plus per-second charges for clients actively writing data, plus migration compute</td></tr>
+<tr><td>Monitoring views</td><td><code>METERING_HISTORY</code> (<code>SERVICE_TYPE = 'SNOWPIPE_STREAMING'</code>), event table</td><td><code>SNOWPIPE_STREAMING_CLIENT_HISTORY</code>, <code>SNOWPIPE_STREAMING_FILE_MIGRATION_HISTORY</code></td></tr>
+</tbody></table></div>
+<p>Classic also has named channels with offset tokens and the same exactly-once-per-channel idea, which is why the Kafka connector can migrate offsets between the two. Docs note: as of December 2026 the classic page still says only that a formal deprecation announcement is planned for mid-2026, with an 18-month migration window after it; no end-of-life date is published.</p>
+<div class="key"><b>Exam angles</b>Exactly-once with restart recovery: named channels plus offset tokens, with the source retaining data for replay. Elastic channels never give ordering or exactly-once. A transformation or pre-clustering requirement means a custom PIPE (high-performance only). "Streaming into a Glue-catalogued Iceberg table" is unsupported. A new design built on the classic Java SDK is the wrong answer. Upserts cannot be streamed; land rows and MERGE downstream.</div>
+</div></section>
+
+<section class="band" id="kafka"><div class="wrap">
+<h2>The Snowflake Connector for Kafka</h2>
+<p>The Kafka connector is a sink connector that runs in <span class="hi">your</span> Kafka Connect cluster (self-managed Apache Kafka, Confluent Platform, or Confluent Cloud as a custom plugin), not inside Snowflake. It reads topics and writes to tables. There is no separate connector fee; you pay for the Snowflake ingestion it uses and storage.</p>
+<h3>Version 4 (current)</h3>
+<ul>
+<li>A rewrite that uses only high-performance Snowpipe Streaming through PIPE objects. The <code>snowflake.ingestion.method</code> property is gone.</li>
+<li>Up to 10 GB/s per table, 5 to 10 seconds end to end, exactly-once and ordered delivery per partition (each partition maps to a named channel and the Kafka offset is the offset token).</li>
+<li>Connector class <code>com.snowflake.kafka.connector.SnowflakeStreamingSinkConnector</code>; Java 11 or later; community converters (the Snowflake JSON and Avro converters were removed).</li>
+<li><code>snowflake.enable.schematization</code> defaults to <code>true</code> in v4 (it was <code>false</code> in v3): record fields map to typed columns. With it off you get the two VARIANT columns <code>RECORD_CONTENT</code> (payload) and <code>RECORD_METADATA</code> (topic, partition, offset, key, headers, CreateTime).</li>
+<li>Validation is <code>server_side</code> by default: bad records go to the table's error table. <code>client_side</code> makes the connector fail on bad records or route them to a dead letter queue when <code>errors.tolerance=all</code>.</li>
+<li>Buffer settings (<code>buffer.flush.time</code>, <code>buffer.size.bytes</code>, <code>buffer.count.records</code>) and <code>snowflake.streaming.max.client.lag</code> were removed: the SDK manages buffering.</li>
+<li><code>snowflake.topic2table.map</code> (comma-separated <code>topic:table</code> pairs, regex allowed) maps topics to tables. Table name sanitization and column identifier normalization default to <code>false</code> in v4 (they were on in v3), so unmapped topic names are no longer uppercased and cleaned the v3 way.</li>
+<li>Authentication: key pair in 4.0; OAuth from 4.1.0; workload identity (SPCS) from 4.2.0. From 4.1.0 it can auto-create Snowflake-managed Iceberg tables.</li>
+<li>Records that expire from Kafka retention before the connector reads them are never loaded, and Kafka deletions are not reflected in Snowflake.</li>
+</ul>
+<h3>Version 3 (classic) and its two modes</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Snowpipe mode</th><th>Snowpipe Streaming (classic) mode</th></tr></thead><tbody>
+<tr><td>How</td><td>Connector buffers records, writes temporary files to an internal stage, calls Snowpipe REST. Creates one stage per topic and one pipe per partition.</td><td>Connector writes rows through classic channels, one per partition</td></tr>
+<tr><td>Latency</td><td>Minutes, driven by <code>buffer.flush.time</code> and file loading</td><td>Seconds</td></tr>
+<tr><td>Delivery</td><td>No duplicates "except in rare cases"; order not guaranteed</td><td>Exactly-once via offset tokens</td></tr>
+<tr><td>Cost</td><td>Snowpipe per GB, plus many small files to process</td><td>Classic streaming compute and client time</td></tr>
+</tbody></table></div>
+<p>v3 (and v2) are still officially supported, but Snowflake recommends v4 for new work (the v3 overview says a formal deprecation announcement is planned for mid-2026, followed by an 18-month migration window; v3 runs on Java 8+, v4 needs Java 11+). Unmapped topics create a table named from the topic (uppercased, illegal characters become underscores, with a hash suffix on collisions); <code>snowflake.topic2table.map</code> maps topics to existing tables. Running two connector instances on the same topics can duplicate rows.</p>
+<h3>Migrating v3 to v4</h3>
+<p>Create a new configuration with the v4 class, reuse the same connector name (same consumer group), and set <code>snowflake.streaming.classic.offset.migration</code>: <code>skip</code> when coming from Snowpipe mode, <code>best_effort</code> or <code>strict</code> from streaming mode. A startup validator fails the connector if migration settings are missing. Finish the switchover within <code>offsets.retention.minutes</code> (default 7 days). Watch for value format changes in <code>RECORD_CONTENT</code> (timestamps become ISO 8601 strings) that can break downstream SQL.</p>
+<p>Alternative: the Openflow Kafka connector runs in an Openflow runtime instead of your Connect cluster, useful when there is no Connect infrastructure to operate.</p>
+<div class="key"><b>Exam angles</b>"Kafka data takes minutes and costs too much with thousands of tiny files": move from Snowpipe mode to v4 streaming. "Columns instead of one VARIANT blob": schematization. "Duplicates after a connector restart" on v4 points to misconfiguration (two connectors, offsets not migrated), since v4 is exactly-once. Tuning <code>buffer.flush.time</code> is a v3 answer and does not apply to v4.</div>
+</div></section>
+
+<section class="band" id="other-connectors"><div class="wrap">
+<h2>Spark, Snowpark Connect, Openflow and the SQL API</h2>
+<h3>Snowflake Connector for Spark</h3>
+<p>The Spark connector lets a Spark cluster (self-managed, EMR, Databricks and so on) read Snowflake tables or queries into DataFrames and write DataFrames to tables. Compute is split: Spark work runs on the Spark cluster, and anything pushed down runs on the Snowflake warehouse in the connection options.</p>
+<ul>
+<li><b>Transfer:</b> internal transfer (default, recommended) uses a temporary internal stage the connector creates and drops per session. External transfer uses your S3 or Azure location; files are not cleaned up for you, and it is needed for jobs that may run 36 hours or more because internal-transfer credentials expire after 36 hours.</li>
+<li><b>Pushdown:</b> from 2.1.0 the connector translates Spark plans (fully or partly) into SQL that runs in Snowflake. Spark UDFs cannot be pushed down, so plans containing them pull data out to Spark.</li>
+<li><code>columnmapping</code> maps differently named columns (internal transfer only).</li>
+</ul>
+<h3>Snowpark Connect for Apache Spark</h3>
+<p>Snowpark Connect runs existing PySpark, Spark SQL and Java/Scala DataFrame code on Snowflake warehouses without a Spark cluster. It uses the Spark Connect protocol (Spark 3.4 and later), which separates the client from the server; Snowflake is the server. Develop in Snowflake Notebooks, VS Code or IntelliJ; run batch jobs with the Snowpark Submit CLI, orchestrated by Airflow or similar. Cost is the warehouse time. Choose it to retire a Spark cluster; choose the Spark connector when Spark must stay (for example, other data lives in that Spark platform). Snowpark itself is covered in "Snowpark, notebooks, Git and dbt Projects".</p>
+<h3>Snowflake Openflow</h3>
+<p>Openflow is Snowflake's managed integration service built on Apache NiFi. It moves structured and unstructured data, batch or streaming, through prebuilt connectors or custom flows built from NiFi processors.</p>
+<ul>
+<li><b>Deployment:</b> Snowflake Deployment runs on Snowpark Container Services in a compute pool in your account (GA on AWS, Azure and GCP commercial regions, with exceptions). Bring Your Own Cloud (BYOC) runs the data plane in your own AWS VPC while Snowflake runs the control plane (GA in AWS commercial regions); pick it when sources sit in private networks or data must be processed inside your network first.</li>
+<li><b>Runtimes</b> host flows; use several to separate teams or dev/test/prod.</li>
+<li><b>Connectors:</b> database CDC (MySQL, PostgreSQL, SQL Server, Oracle, MongoDB), streaming (Kafka, Kinesis), files and documents (SharePoint, Google Drive, Box) and SaaS sources. Check the docs for the current list.</li>
+<li><b>Access:</b> ACCOUNTADMIN grants the privileges to create deployments and runtimes; finer roles afterward. Default authentication to Snowflake is a Snowflake-managed token. Not enabled automatically in trial accounts.</li>
+<li><b>Cost:</b> Snowflake Deployment bills compute pool uptime (idle, suspended runtimes cost nothing); BYOC bills your cloud infrastructure. In both, the ingestion services the connector writes through (Snowpipe, Snowpipe Streaming) appear as their own line items, and telemetry in an event table is extra.</li>
+</ul>
+<h3>Snowflake SQL API</h3>
+<p>A REST API at <code>/api/v2/statements</code> to submit SQL, check status, cancel, and fetch results in partitions. It suits apps and serverless functions that cannot use a driver. Things to remember: <code>PUT</code> and <code>GET</code> are not supported (so it cannot upload files to a stage); explicit transactions, <code>USE</code>, <code>ALTER SESSION</code> and temporary objects only work in a multi-statement request; autocommit must be on at the statement level; network policies apply; some result fetches consume cloud services credits. It is not an ingestion service: for streaming rows use Snowpipe Streaming REST, for files use Snowpipe <code>insertFiles</code>.</p>
+<div class="key"><b>Exam angles</b>"Replicate PostgreSQL changes without third-party tools": Openflow CDC connector. "Source database is in a private network and data must not leave it unprocessed": Openflow BYOC. "Run existing PySpark jobs, drop the cluster": Snowpark Connect. "Spark job slow because it pulls whole tables": check pushdown and Spark UDFs. "Upload files through the SQL API" is impossible.</div>
+</div></section>
+
+<section class="band" id="cost"><div class="wrap">
+<h2>Cost and monitoring of continuous ingestion</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Service</th><th>Billing basis</th><th>Where to see it</th></tr></thead><tbody>
+<tr><td>Snowpipe</td><td>Fixed credits per GB loaded. Text formats (CSV, JSON, XML) count uncompressed size; binary formats (Parquet, Avro, ORC) count stored size. No per-file fee and no compute-time charge.</td><td><code>ACCOUNT_USAGE.PIPE_USAGE_HISTORY</code> (365 days, up to 3 hours lag; <code>CREDITS_USED</code>, <code>BYTES_BILLED</code>, <code>FILES_INSERTED</code>, <code>BYTES_INSERTED</code>); <code>INFORMATION_SCHEMA.PIPE_USAGE_HISTORY</code> table function (14 days)</td></tr>
+<tr><td>Snowpipe Streaming, high-performance</td><td>Credits per uncompressed GB of input received (values only, not keys); not per client or per hour</td><td><code>ACCOUNT_USAGE.METERING_HISTORY</code> where <code>SERVICE_TYPE = 'SNOWPIPE_STREAMING'</code>, joined to <code>PIPES</code> on <code>ENTITY_ID = PIPE_ID</code> for per-pipe totals</td></tr>
+<tr><td>Snowpipe Streaming, classic</td><td>Per-second serverless compute plus per-second time of clients actively writing, plus file migration</td><td><code>METERING_HISTORY</code> (same <code>SNOWPIPE_STREAMING</code> service type, total), <code>SNOWPIPE_STREAMING_CLIENT_HISTORY</code>, <code>SNOWPIPE_STREAMING_FILE_MIGRATION_HISTORY</code></td></tr>
+<tr><td>Bulk COPY</td><td>Warehouse credits while running</td><td><code>WAREHOUSE_METERING_HISTORY</code>, <code>COPY_HISTORY</code></td></tr>
+<tr><td>Openflow</td><td>Compute pool (Snowflake Deployment) or your cloud (BYOC), plus ingestion line items</td><td>Metering views by compute pool</td></tr>
+</tbody></table></div>
+<p>Snowpipe moved from compute time plus a fee per 1,000 files to per-GB billing: Business Critical and VPS accounts on 1 August 2025, Standard and Enterprise on 8 December 2025. Check the Service Consumption Table for the current rate rather than memorizing it. Estimating is simple: billed GB per day times the rate.</p>
+<ul>
+<li>Auto-refresh of external tables, directory tables and Iceberg tables shows up under Snowpipe in <code>PIPE_USAGE_HISTORY</code> but is still billed on compute time; such rows may show credits with zero bytes and a table name or NULL in <code>PIPE_NAME</code>.</li>
+<li><code>PIPE_NAME</code> alone does not include database and schema; join to <code>ACCOUNT_USAGE.PIPES</code> on <code>PIPE_ID</code>.</li>
+<li>Viewing these needs <code>IMPORTED PRIVILEGES</code> on the SNOWFLAKE database or the <code>USAGE_VIEWER</code> database role.</li>
+<li><span class="hi">Resource monitors cannot limit Snowpipe</span> or other serverless credits; they only control warehouses. Use budgets, which notify but do not stop pipes on their own (a budget can call a stored procedure, for example one that pauses pipes). Budgets and alerting are covered in "Monitoring pipelines and cost".</li>
+<li>Lever for cost: load only what you need (tight <code>PATTERN</code>, no duplicate pipes on overlapping paths), prefer compressed binary formats such as Parquet for Snowpipe because text is billed uncompressed, and avoid reloading data.</li>
+</ul>
+<pre><code>-- Snowpipe credits by pipe, last 30 days, with fully qualified names
+SELECT p.pipe_catalog || '.' || p.pipe_schema || '.' || p.pipe_name AS pipe,
+       SUM(u.credits_used)                    AS credits,
+       SUM(u.bytes_billed) / POWER(1024, 3)   AS gb_billed,
+       SUM(u.files_inserted)                  AS files
+FROM snowflake.account_usage.pipe_usage_history u
+JOIN snowflake.account_usage.pipes p ON p.pipe_id = u.pipe_id
+WHERE u.start_time &gt;= DATEADD(day, -30, CURRENT_TIMESTAMP())
+GROUP BY 1
+ORDER BY credits DESC;</code></pre>
+<p>Editions: Snowpipe, Snowpipe Streaming and the connectors in this chapter are not gated to Enterprise edition in the docs. Edition mainly changed the date your account moved to per-GB Snowpipe billing.</p>
+<div class="key"><b>Exam angles</b>"Stop Snowpipe from exceeding 100 credits a month with a resource monitor" is a trap: resource monitors do not cover serverless features. CSV Snowpipe bills look higher than the stored file size suggests because text is billed uncompressed. Since the per-GB change, many tiny files no longer add a per-file fee, but they still add latency. A classic streaming bill driven by many concurrently writing clients (charged per client-second) becomes a pure per-GB charge under the high-performance architecture.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>An S3 auto-ingest pipe shows executionState RUNNING and lastIngestedTimestamp from two days ago. New files are in the bucket and none appear in COPY_HISTORY. What is the most likely cause and the fix?</summary><p>Snowpipe is not receiving event notifications, for example the bucket notification was removed or redirected, or a new prefix is not covered. Fix the S3 event notification to the pipe's SQS ARN (or SNS topic), then run ALTER PIPE ... REFRESH to queue files from the last 7 days.</p></details>
+<details><summary>A vendor re-uploads a corrected sales_2026-12-10.csv with the same name three days after the original failed. The pipe does not load it. Why, and what should you do?</summary><p>The pipe's 14-day load metadata records the file as processed (failed files count), so the same path and name is skipped, and REFRESH will not retry it. Have the vendor use a new file name, or load it with a manual COPY INTO from a path the pipe does not watch.</p></details>
+<details><summary>An engineer recreated a pipe to change its COPY statement and then ran ALTER PIPE ... REFRESH. Row counts doubled. What happened?</summary><p>CREATE OR REPLACE PIPE drops the pipe's load history, so REFRESH re-queued files from the last 7 days that the old pipe had already loaded. The safe procedure is to pause, drain, recreate, and REFRESH with MODIFIED_AFTER set to the time the old pipe was paused.</p></details>
+<details><summary>A pipe was paused for a month during a migration. Setting PIPE_EXECUTION_PAUSED = FALSE does nothing. What is required, and what about files that arrived early in the pause?</summary><p>A pipe paused over 14 days is stale and must be resumed with SYSTEM$PIPE_FORCE_RESUME using staleness_check_override. Notifications older than 14 days may be dropped and are outside the 7-day REFRESH window, so load those files with a manual COPY INTO.</p></details>
+<details><summary>An IoT team writes a small JSON file per device every 10 seconds so Snowpipe can load it. Latency is about a minute and the team wants under 10 seconds with no files. What should they use?</summary><p>Snowpipe Streaming with the high-performance architecture, writing rows through the SDK or REST API. It makes data queryable in as little as about 5 seconds and is billed per uncompressed GB, with no staged files to manage.</p></details>
+<details><summary>A CDC application must recover after a crash with no lost or duplicated rows and must preserve per-partition order. Which channel type and mechanism?</summary><p>Named channels, one per source partition, with offset tokens. On restart the app reopens each channel, reads getLatestCommittedOffsetToken and replays source records after it; elastic channels give only at-least-once with no ordering.</p></details>
+<details><summary>Streaming rows must have a JSON field cast to typed columns and land pre-clustered on device_id. The current setup uses the default pipe. What changes?</summary><p>The default pipe cannot transform data. Create a custom pipe whose COPY selects from TABLE(DATA_SOURCE(TYPE =&gt; 'STREAMING')) with casts and CLUSTER_AT_INGEST_TIME = TRUE, after defining a clustering key on the table, and grant OPERATE on the pipe to the streaming role.</p></details>
+<details><summary>A Kafka connector v3 deployment in Snowpipe mode has multi-minute latency and processes thousands of small files. What is the recommended fix and a key migration setting?</summary><p>Move to Kafka connector v4, which uses high-performance Snowpipe Streaming with exactly-once delivery and per-GB pricing. Set snowflake.streaming.classic.offset.migration to skip (coming from Snowpipe mode), set schematization explicitly, and finish within offsets.retention.minutes.</p></details>
+<details><summary>Finance wants a hard monthly credit cap on Snowpipe using a resource monitor. What do you tell them?</summary><p>Resource monitors only control warehouses and cannot limit Snowpipe or other serverless credits. Use a budget for notifications, monitor PIPE_USAGE_HISTORY, and pause pipes or reduce loaded volume (for example Parquet instead of uncompressed-billed CSV) to control spend.</p></details>
+<details><summary>A team wants to replicate a SQL Server database into Snowflake with CDC, but the server is in a private network that must not be opened to the internet. Which option fits?</summary><p>An Openflow database CDC connector on a BYOC deployment, where the data plane runs inside the team's own cloud network and Snowflake runs only the control plane. Ingestion into Snowflake is billed separately from the infrastructure the team pays its cloud provider for.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro">Snowpipe</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-auto-s3">Automating Snowpipe for Amazon S3</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-manage">Managing Snowpipe</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-errors">Snowpipe error notifications</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-error-tables">Error logging for COPY INTO and Snowpipe</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-billing">Snowpipe costs</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-pipe">CREATE PIPE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/alter-pipe">ALTER PIPE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/system_pipe_status">SYSTEM$PIPE_STATUS</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-rest-apis">Snowpipe REST API</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-notification-integration-queue-inbound-azure">CREATE NOTIFICATION INTEGRATION (inbound Azure Event Grid)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-notification-integration-queue-inbound-gcp">CREATE NOTIFICATION INTEGRATION (inbound Google Pub/Sub)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview">Snowpipe Streaming</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-high-performance-overview">Snowpipe Streaming key concepts</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-channels">Named Channels and exactly-once delivery</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-choosing-channel-type">Choosing a channel type</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-engineering/row-timestamps">Use row timestamps to measure latency</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-pipe-object">The PIPE object</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-access-control">Snowpipe Streaming access control</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-high-performance-limitations">Snowpipe Streaming high-performance limitations</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-high-performance-iceberg">Snowpipe Streaming with Apache Iceberg tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-high-performance-cost">Snowpipe Streaming high-performance architecture: understand your costs</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-classic-overview">Snowpipe Streaming classic architecture</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-classic-billing">Costs for Snowpipe Streaming Classic</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/kafka-connector/index">Snowflake Connector for Kafka</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/kafka-connector/setup-kafka">Install and configure the Kafka connector</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/kafka-connector/migrate-v3-to-v4">Migrate from Kafka connector v3 to v4</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/kafka-connector-overview">Overview of the Kafka connector (v3)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/spark-connector-overview">Overview of the Spark connector</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark-connect/snowpark-connect-overview">Snowpark Connect for Apache Spark</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-integration/openflow/about">About Openflow</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-integration/openflow/cost-spcs">Openflow Snowflake Deployment cost and scaling considerations</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/sql-api/intro">Snowflake SQL API</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/loading-copy/">← 1. Bulk loading and COPY troubleshooting</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/streams-tasks/">3. Streams, tasks and task graphs →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

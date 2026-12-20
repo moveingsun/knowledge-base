@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowpark, notebooks, Git and dbt Projects · Data Engineer study guide</title>
+<meta name="description" content="Snowpark DataFrames and lazy evaluation, Snowpark Python procedures, Snowpark Connect for Spark, Snowflake Notebooks, Git repository objects, Snowflake CLI and CI/CD, and dbt Projects on Snowflake.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-data-engineer/snowpark-devops/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-data-engineer/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Data Engineer study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 12 of 12 · Domain 5 · Data Transformation · 25%</p>
+<h1>Snowpark, notebooks, Git and dbt Projects</h1>
+<p class="lede">Snowpark DataFrames and lazy evaluation, Snowpark Python procedures, Snowpark Connect for Spark, Snowflake Notebooks, Git repository objects, Snowflake CLI and CI/CD, and dbt Projects on Snowflake.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#snowpark-dataframes">Snowpark sessions, DataFrames and lazy evaluation</a><a href="#snowpark-code">Registering UDFs, UDTFs and stored procedures from Snowpark</a><a href="#pandas-spark">pandas on Snowflake and Snowpark Connect for Apache Spark</a><a href="#notebooks">Snowflake Notebooks</a><a href="#git">Git repository objects</a><a href="#cli-cicd">Snowflake CLI, CI/CD and declarative DevOps</a><a href="#dbt-projects">dbt Projects on Snowflake</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="snowpark-dataframes"><div class="wrap">
+<h2>Snowpark sessions, DataFrames and lazy evaluation</h2>
+<p>Snowpark is Snowflake's set of client libraries (Python, Java, Scala) for building data pipelines in code instead of SQL strings. The key idea: your code runs on a client (a laptop, a CI runner, a notebook, or inside a stored procedure), but the data work runs <span class="hi">inside Snowflake</span> on a virtual warehouse. Snowpark turns DataFrame calls into SQL and sends that SQL to Snowflake. Data does not leave Snowflake unless you ask for it. This is called <b>pushdown</b>.</p>
+
+<h3>The Session</h3>
+<p>Every Snowpark program starts with a <code>Session</code>, which wraps a connection with a role, warehouse, database and schema. Outside Snowflake you build it yourself. Inside a stored procedure or a notebook, Snowflake creates it for you.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Where code runs</th><th>How you get a session</th></tr></thead><tbody>
+<tr><td>Local script or CI job</td><td><code>Session.builder.configs({...}).create()</code>, or a named connection from <code>connections.toml</code> with <code>Session.builder.config("connection_name", "dev").create()</code></td></tr>
+<tr><td>Python stored procedure</td><td>Snowflake passes a session as the handler's first argument. You cannot create your own.</td></tr>
+<tr><td>Notebook or Python worksheet</td><td><code>get_active_session()</code> returns the session that is already open</td></tr>
+</tbody></table></div>
+<p>Call <code>session.close()</code> when done; it also cancels queries still running on that session. Sessions are thread-safe for submitting queries, but threads sharing one session cannot run separate transactions. Use separate sessions for separate transactions or settings.</p>
+
+<h3>Lazy evaluation: transformations vs actions</h3>
+<p>A Snowpark DataFrame is a description of a query, not a result. Transformations such as <code>filter</code>, <code>select</code>, <code>join</code>, <code>group_by</code> and <code>with_column</code> return a new DataFrame and only build SQL. Nothing runs until you call an <b>action</b>.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Action</th><th>What it does</th><th>Watch out for</th></tr></thead><tbody>
+<tr><td><code>collect()</code></td><td>Runs the query and returns a list of <code>Row</code> objects to the client</td><td>Pulls every row into client memory</td></tr>
+<tr><td><code>collect_nowait()</code></td><td>Starts the query asynchronously and returns an async job handle</td><td>Not supported for fire-and-forget child jobs inside stored procedures; a child query still running when the procedure ends is cancelled</td></tr>
+<tr><td><code>show(n)</code></td><td>Runs and prints rows; default is 10</td><td>Only for inspection</td></tr>
+<tr><td><code>count()</code></td><td>Runs and returns the row count</td><td>A full query each time</td></tr>
+<tr><td><code>to_pandas()</code></td><td>Returns a local pandas DataFrame</td><td>Can run out of memory on large data</td></tr>
+<tr><td><code>df.write.save_as_table(name, mode=...)</code></td><td>Writes results to a table entirely server-side (modes: append, overwrite, truncate, errorifexists, ignore; <code>table_type</code> can be temp or transient)</td><td>No <code>collect()</code> needed; data never travels to the client</td></tr>
+<tr><td><code>cache_result()</code></td><td>Runs the query once and stores the result in a temporary table, returning a DataFrame over it (dropped when the session ends, or earlier with <code>drop_table()</code>)</td><td>Use when one expensive DataFrame feeds several actions</td></tr>
+</tbody></table></div>
+<p>Each action runs the whole query plan again. If a script calls <code>count()</code>, then <code>show()</code>, then <code>save_as_table()</code> on the same complex DataFrame, the joins run three times. <code>cache_result()</code> fixes that. Metadata such as <code>df.schema</code> does not run the query. <code>df.explain()</code> shows the generated SQL and plan.</p>
+<pre><code>from snowflake.snowpark import Session
+from snowflake.snowpark.functions import col, sum as sum_
+
+session = Session.builder.config("connection_name", "dev").create()
+
+orders = session.table("raw.orders")             # lazy: no query yet
+daily = (orders.filter(col("status") == "SHIPPED")
+               .group_by(col("order_date"))
+               .agg(sum_(col("amount")).alias("revenue")))
+
+daily.write.save_as_table("analytics.daily_revenue", mode="overwrite")  # one query, runs in Snowflake
+</code></pre>
+
+<h3>Gotchas the docs state plainly</h3>
+<ul>
+<li>Unquoted identifiers become uppercase. Quoted names are case-sensitive.</li>
+<li>A self-join on one DataFrame object fails; use <code>df.copy()</code> or aliases for the second side.</li>
+<li>DataFrames built with <code>session.sql()</code> only accept transformations if the SQL is a SELECT. <code>session.sql("LS @stage").filter(...)</code> errors.</li>
+<li>Code that is not pushdown-friendly, such as a Python loop over <code>collect()</code> rows, moves data to the client and is slow. Express logic as DataFrame operations or UDFs instead.</li>
+</ul>
+
+<h3>Cost</h3>
+<p>Snowpark has no separate charge. Pushed-down SQL runs on the session's warehouse at normal credit rates. Memory-heavy Python (large UDF state, ML training inside a procedure) may need a Snowpark-optimized warehouse; sizing is covered in "Performance optimization".</p>
+
+<div class="key"><b>Exam angles</b>A job is slow and the client runs out of memory: look for <code>collect()</code> or <code>to_pandas()</code> followed by Python loops, and replace with server-side DataFrame operations and <code>save_as_table()</code>. A script re-runs the same expensive join several times: add <code>cache_result()</code>. "Nothing happened" after building a DataFrame: no action was called. Snowpark compute is billed as ordinary warehouse time.</div>
+</div></section>
+
+<section class="band" id="snowpark-code"><div class="wrap">
+<h2>Registering UDFs, UDTFs and stored procedures from Snowpark</h2>
+<p>When logic cannot be expressed as built-in SQL functions, Snowpark lets you ship Python code into Snowflake as a UDF (one value per row), UDTF (rows out per row or partition) or stored procedure (a program that issues queries). This chapter covers how Snowpark registers them. Rights models, SQL syntax for <code>CREATE FUNCTION</code>/<code>CREATE PROCEDURE</code>, vectorized UDF tuning and external access are in "UDFs, stored procedures and external access".</p>
+
+<h3>Ways to register</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Method</th><th>Result</th><th>When to use</th></tr></thead><tbody>
+<tr><td><code>udf(func, ...)</code> with no name</td><td>Anonymous, temporary; lives while the Python variable is in scope</td><td>Quick, session-only logic</td></tr>
+<tr><td><code>@udf(name=...)</code> decorator</td><td>Named temporary UDF, or permanent with <code>is_permanent=True</code> and <code>stage_location</code></td><td>Inline definitions</td></tr>
+<tr><td><code>session.udf.register(...)</code></td><td>Same options; tied to an explicit session</td><td>Recommended when code may run across several sessions (<code>udf()</code> can fail to find the default session)</td></tr>
+<tr><td><code>session.udf.register_from_file(...)</code></td><td>UDF from a local or staged .py file</td><td>Reuse an existing module (not in Python worksheets)</td></tr>
+<tr><td><code>session.udtf.register</code> / <code>@udtf</code></td><td>Table function from a handler class with <code>process</code> (and optional <code>end_partition</code>)</td><td>Row explosion, per-partition logic</td></tr>
+<tr><td><code>session.sproc.register</code> / <code>@sproc</code></td><td>Stored procedure whose handler receives a <code>Session</code> first</td><td>Pipeline steps that run several queries</td></tr>
+</tbody></table></div>
+<p><b>Temporary vs permanent.</b> Temporary objects disappear when the session ends. Permanent objects need <code>is_permanent=True</code> plus a <code>stage_location</code> where Snowpark uploads the pickled code; then any SQL user with privileges can call them by name, including tasks.</p>
+
+<h3>Dependencies</h3>
+<ul>
+<li><code>session.add_packages()</code> / <code>add_requirements()</code> declare packages from the Snowflake Anaconda channel for the session. A <code>packages=[...]</code> argument on the decorator overrides them.</li>
+<li><code>session.add_import()</code> uploads local or staged files, zip archives and folders.</li>
+<li>Python stored procedures need the Snowpark package: in SQL, <code>CREATE PROCEDURE</code> must always list <code>snowflake-snowpark-python</code> in <code>PACKAGES</code>, and the Snowpark examples list it in <code>packages=[...]</code> too.</li>
+<li>If you omit a version, the latest is resolved. Permanent objects resolve once at creation; pin versions for temporary ones so behaviour does not drift.</li>
+<li>The Snowpark version available inside procedures usually lags the public release by about one version; query <code>INFORMATION_SCHEMA.PACKAGES</code> to check.</li>
+</ul>
+<pre><code>from snowflake.snowpark.functions import sproc
+from snowflake.snowpark import Session
+
+@sproc(name="ops.load_daily", is_permanent=True, stage_location="@ops.code_stage",
+       packages=["snowflake-snowpark-python"], replace=True)
+def load_daily(session: Session, run_date: str) -&gt; str:
+    src = session.table("raw.orders").filter(f"order_date = '{run_date}'")
+    src.write.save_as_table("stage.orders_daily", mode="append")
+    return f"loaded {run_date}"
+
+# Later, from SQL or a task:
+# CALL ops.load_daily('2026-12-01');
+</code></pre>
+<p>The SQL equivalent is <code>CREATE PROCEDURE ... LANGUAGE PYTHON RUNTIME_VERSION = '...' PACKAGES = ('snowflake-snowpark-python') HANDLER = 'run'</code> with code inline or imported from a stage or a Git repository clone.</p>
+
+<div class="key"><b>Exam angles</b>A task calling a Snowpark UDF fails with "does not exist": the UDF was registered temporary; re-register with <code>is_permanent=True</code> and a stage. A procedure fails importing a library: add it to <code>packages</code> (or upload it with imports) and check it exists in the Anaconda channel. Behaviour changed after a package update: pin versions. Python UDFs run on the warehouse, so they cost warehouse credits and are slower than native SQL functions; prefer built-ins when available.</div>
+</div></section>
+
+<section class="band" id="pandas-spark"><div class="wrap">
+<h2>pandas on Snowflake and Snowpark Connect for Apache Spark</h2>
+<p>Both features let teams keep a familiar API while Snowflake does the work. pandas on Snowflake serves pandas users. Snowpark Connect serves teams with existing PySpark code.</p>
+
+<h3>pandas on Snowflake</h3>
+<p>pandas on Snowflake (built on Modin, earlier called Snowpark pandas) runs pandas-style code by translating it to SQL. You change imports and keep most code:</p>
+<pre><code>import modin.pandas as pd
+import snowflake.snowpark.modin.plugin      # registers the Snowflake backend
+
+df = pd.read_snowflake("raw.orders")         # uses the active Snowpark session
+df = df[df["STATUS"] == "SHIPPED"]
+df.groupby("REGION")["AMOUNT"].sum().to_snowflake("analytics.region_rev", if_exists="replace", index=False)
+</code></pre>
+<ul>
+<li>Install with the <code>[modin]</code> extra of <code>snowflake-snowpark-python</code> (1.17.0 or later); Modin and pandas versions must match what that Snowpark release expects.</li>
+<li>The API looks eager, but it builds a lazy query graph. I/O and calls that return non-DataFrame objects (<code>to_pandas</code>, <code>to_list</code>, printing) run immediately.</li>
+<li><b>Hybrid execution</b> (default from Snowpark Python 1.40.0) picks a backend per operation: small data (roughly under 100k rows) may run locally in pandas, large data runs in Snowflake. <code>pd.explain_switch()</code> shows switches; <code>pin_backend()</code> fixes one.</li>
+<li>Snowflake types apply: all nulls become SQL NULL, booleans are not cast to integers.</li>
+<li>Limits: no guarantee with third-party libraries (convert with <code>to_pandas()</code> first), no lazy MultiIndex, unsupported APIs raise <code>NotImplementedError</code>, categorical/period/interval/sparse types are unsupported.</li>
+<li>Avoid <code>iterrows</code> and row loops. <code>apply</code>/<code>applymap</code> become UDFs and are slower than native operations.</li>
+</ul>
+
+<h3>Snowpark Connect for Apache Spark</h3>
+<p>Snowpark Connect runs existing PySpark DataFrame code (and Spark SQL, Java and Scala clients) on Snowflake without a Spark cluster. It uses Spark Connect, the client/server protocol introduced in Spark 3.4: your Spark client sends unresolved logical plans to a Snowpark Connect server, which translates them to Snowflake SQL that runs on a warehouse. Use it from Snowflake Notebooks, an IDE such as VS Code, or submit batch jobs with the Snowpark Submit CLI (orchestrated by Airflow or similar). Check the release notes for the current status of each language client.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Area</th><th>Known difference from Apache Spark</th></tr></thead><tbody>
+<tr><td>Version</td><td>Targets Spark 3.5 only. Code for 3.4 or earlier, or 4.0 and later, may hit protocol or missing-API errors.</td></tr>
+<tr><td>Unsupported APIs</td><td><code>sparkContext</code>, RDDs (<code>sc.parallelize</code>, <code>rdd.map</code>), broadcast variables and accumulators, <code>foreach</code>/<code>foreachPartition</code>, <code>pyspark.ml</code> (use Snowflake ML), Structured Streaming (<code>readStream</code>/<code>writeStream</code>), JVM interop. Rewrite RDD code as DataFrame operations.</td></tr>
+<tr><td>Types</td><td>Byte, Short and Integer types often come back as Long or Decimal; float and double are not reliably distinguished. Opt-in settings such as <code>snowpark.connect.integralTypesEmulation</code> help.</td></tr>
+<tr><td>Errors</td><td>Plans are resolved on the server, so a bad column name only fails when an action runs. Error messages come from Snowflake.</td></tr>
+<tr><td>Performance hints</td><td><code>repartition</code>, <code>broadcast()</code>, <code>bucketBy</code> are ignored or unhelpful. Each action is a separate Snowflake query; use <code>df.cache()</code> for reuse.</td></tr>
+<tr><td>Other</td><td>Regex is POSIX ERE, not Java regex. STRUCT fields are ordered alphabetically. No Spark partition columns. Some functions run as Python UDFs and are slower. <code>explain()</code> shows Snowflake plans.</td></tr>
+</tbody></table></div>
+
+<h3>Choosing</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Situation</th><th>Choose</th></tr></thead><tbody>
+<tr><td>New Python pipeline, full control of generated SQL</td><td>Snowpark DataFrame API</td></tr>
+<tr><td>Existing pandas code or pandas-fluent team</td><td>pandas on Snowflake</td></tr>
+<tr><td>Existing PySpark jobs to move off a Spark cluster</td><td>Snowpark Connect for Spark (rewrite RDD, streaming and MLlib parts)</td></tr>
+<tr><td>Older Snowpark migration path from Spark</td><td>Snowpark Migration Accelerator converts code to Snowpark API; Snowpark Connect avoids most rewrites</td></tr>
+</tbody></table></div>
+
+<div class="key"><b>Exam angles</b>A migrated Spark job fails on <code>sc.parallelize</code> or <code>rdd.map</code>: RDDs are unsupported; rewrite as DataFrames. A Structured Streaming job will not run on Snowpark Connect: use Snowpipe Streaming or dynamic tables instead. Integer columns appear as long: expected type mapping. pandas code is slow because of <code>apply</code> or <code>iterrows</code>: use vectorized DataFrame operations. All of these run on warehouse compute; there is no Spark cluster to pay for.</div>
+</div></section>
+
+<section class="band" id="notebooks"><div class="wrap">
+<h2>Snowflake Notebooks</h2>
+<p>Snowflake Notebooks are interactive Python and SQL notebooks inside Snowsight. Two generations exist, and exam questions may describe either.</p>
+
+<h3>Legacy Notebooks: warehouse runtime vs container runtime</h3>
+<p>The original product is now called <b>Legacy Notebooks</b>. Accounts created after April 2026 cannot create them, and Snowflake plans to migrate users to Notebooks in Workspaces (import began March 2026; a behaviour change notice precedes any forced migration).</p>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Warehouse Runtime</th><th>Container Runtime</th></tr></thead><tbody>
+<tr><td>Where the Python kernel runs</td><td>On the notebook warehouse</td><td>On a Snowpark Container Services compute pool node (CPU or GPU)</td></tr>
+<tr><td>Packages</td><td>Snowflake Anaconda channel or a stage</td><td>pip, conda or a stage (pip from the internet needs an external access integration)</td></tr>
+<tr><td>Strength</td><td>Fastest start, simple SQL/Snowpark work</td><td>ML, GPUs, open-source packages</td></tr>
+<tr><td>SQL and Snowpark queries</td><td colspan="2">Always run on a query warehouse in both runtimes</td></tr>
+</tbody></table></div>
+<p>In Legacy Notebooks, scheduling (runs the notebook as a task) and Git integration were preview features, and a role needed ownership of a notebook to edit it.</p>
+
+<h3>Notebooks in Workspaces (current)</h3>
+<p>Notebooks in Workspaces is generally available and is the recommended experience. It is Jupyter-compatible, lives inside a Snowsight workspace with files, a terminal and Git integration, and can run <code>.py</code> files as well as notebooks.</p>
+<ul>
+<li><b>Compute:</b> each user's notebook <b>service</b> runs on one node of a compute pool, using a chosen Container Runtime version (which fixes the Python version and preinstalled packages). Notebooks attached to the same service share that node. SQL and Snowpark pushdown run on a separate <b>query warehouse</b>.</li>
+<li><b>Privileges:</b> the role needs <code>USAGE</code> on the compute pool, and the pool's <code>ALLOWED_SPCS_WORKLOAD_TYPES</code> must include NOTEBOOK (default ALL). External access integrations are set on the service; changing them restarts it.</li>
+<li><b>Idle timeout:</b> default 24 hours, counted from when all running cells finish. ACCOUNTADMIN can restrict the choices with <code>NOTEBOOK_VNEXT_IDLE_TIMEOUT_OPTIONS_MINUTES</code> (minimum 15). Suspending the service drops installed packages, variables and files written to <code>/tmp</code> or the workspace file system.</li>
+<li><b>Cost:</b> compute pool credits accrue the whole time the service is RUNNING, even if idle, until it suspends. Warehouse credits accrue only while SQL or Snowpark work runs. Lower the idle timeout and set the pool's <code>AUTO_SUSPEND_SECS</code> to control cost.</li>
+</ul>
+
+<h3>Scheduling: code bundles</h3>
+<p>To run a notebook unattended, you deploy the workspace directory into a <b>code bundle</b>, a schema-level object (formerly called a <b>notebook project object</b>; old <code>CREATE/EXECUTE NOTEBOOK PROJECT</code> statements still work). A task then runs <code>EXECUTE CODE BUNDLE</code> with an <code>ENTRYPOINT</code> naming the notebook; notebooks can chain others with <code>%run</code>.</p>
+<ul>
+<li>Compute pool, runtime, warehouse, dependencies, integrations and secrets come from <code>code_bundle.yml</code>; <code>WITH SPECIFICATION</code> overrides per run.</li>
+<li>Edits in the workspace are not seen by scheduled runs until you redeploy the bundle.</li>
+<li>Runs need USAGE on database, schema and bundle, USAGE and MONITOR on the warehouse, USAGE on the compute pool, and the account-level <code>EXECUTE TASK</code> privilege for scheduled runs. The compute pool must have a free node at run time.</li>
+<li>Bundles use caller's rights. <code>EXECUTE AS USER</code> on the task (requires IMPERSONATE) runs as a named service user, which the docs recommend for production.</li>
+<li>Effective timeout is the lower of <code>USER_TASK_TIMEOUT_MS</code> (default 60 minutes) and the warehouse's statement timeout.</li>
+<li>For CI/CD, a pipeline (for example GitHub Actions) uploads files to a stage, creates or updates the bundle from it, and a task runs it.</li>
+</ul>
+
+<div class="key"><b>Exam angles</b>The notebook bill is high although nobody is running cells: the compute pool service stays up until idle timeout; shorten it. A scheduled notebook still runs old code: redeploy the code bundle. A scheduled run fails to start: the pool has no free node, or the owner lacks <code>EXECUTE TASK</code> or pool USAGE. <code>pip install</code> fails: add an external access integration. A notebook needs GPUs or open-source packages: Container Runtime.</div>
+</div></section>
+
+<section class="band" id="git"><div class="wrap">
+<h2>Git repository objects</h2>
+<p>Snowflake connects to remote Git repositories in two ways. A <b>Git workspace</b> in Snowsight is for development: edit, branch, commit, push, pull and resolve conflicts. A <b>Git repository clone</b> (created with <code>CREATE GIT REPOSITORY</code>, often called a Git repository object or stage) is a <span class="hi">read-only</span>, schema-level copy of the remote's branches, tags and commits that SQL, procedures, UDFs and tasks can reference. Supported hosts include GitHub, GitLab, Bitbucket, Azure DevOps and AWS CodeCommit, including custom URLs.</p>
+
+<div class="flow"><div><b>Step 1</b><span>Secret (token) if the repo is private</span></div><i>→</i><div><b>Step 2</b><span>API integration, API_PROVIDER = git_https_api</span></div><i>→</i><div class="o"><b>Step 3</b><span>CREATE GIT REPOSITORY</span></div><i>→</i><div><b>Step 4</b><span>ALTER ... FETCH, then use files</span></div></div>
+
+<pre><code>CREATE SECRET ops.git.gh_token
+  TYPE = PASSWORD
+  USERNAME = 'ci-bot'
+  PASSWORD = '&lt;personal access token&gt;';   -- Bitbucket uses x-token-auth as username
+
+CREATE API INTEGRATION git_api
+  API_PROVIDER = git_https_api
+  API_ALLOWED_PREFIXES = ('https://github.com/my-org')
+  ALLOWED_AUTHENTICATION_SECRETS = (ops.git.gh_token)
+  ENABLED = TRUE;
+
+CREATE GIT REPOSITORY ops.git.pipelines
+  API_INTEGRATION = git_api
+  GIT_CREDENTIALS = ops.git.gh_token
+  ORIGIN = 'https://github.com/my-org/pipelines.git';
+
+ALTER GIT REPOSITORY ops.git.pipelines FETCH;        -- pull latest refs
+LS @ops.git.pipelines/branches/main/sql/;
+EXECUTE IMMEDIATE FROM @ops.git.pipelines/branches/main/sql/deploy.sql
+  USING (env => 'prod');                              -- Jinja variables (preview)
+</code></pre>
+
+<h3>Key facts</h3>
+<ul>
+<li><b>Authentication:</b> none (public repos), token via a <code>TYPE = PASSWORD</code> secret (recommended for automation), or OAuth2 via <code>API_USER_AUTHENTICATION</code>, including <code>TYPE = SNOWFLAKE_GITHUB_APP</code> for github.com. OAuth sign-in works only in Snowsight, not for clones created with SQL.</li>
+<li><b>Network:</b> public internet (Snowflake egress IPs can be allowlisted) or outbound private link.</li>
+<li><b>Paths:</b> <code>@repo/branches/&lt;name&gt;/</code>, <code>@repo/tags/&lt;name&gt;/</code>, <code>@repo/commits/&lt;hash&gt;/</code>. Pin production to a tag or commit for reproducibility.</li>
+<li><b>Freshness:</b> code always reflects the last fetch. <code>FETCH</code> also prunes branches and commits deleted remotely. There is no automatic sync; schedule a task or have CI run <code>ALTER ... FETCH</code> (or <code>snow git fetch</code>).</li>
+<li><b>Privileges:</b> <code>CREATE GIT REPOSITORY</code> on the schema, <code>USAGE</code> on the API integration and on the secret. Fetch and other operations fail unless the current role or the repository owner has USAGE on the integration.</li>
+<li><b>Limits:</b> read-only (only workspaces push), no submodules, repositories over 2 GB unsupported, clones cannot be shared or created in application packages or consumer-side native apps.</li>
+</ul>
+
+<h3>EXECUTE IMMEDIATE FROM</h3>
+<ul>
+<li>Runs every statement in one file from a stage or repository clone. Directories cannot be executed.</li>
+<li>Files: UTF-8, uncompressed (use <code>AUTO_COMPRESS = FALSE</code> with PUT), up to 10 MB; nested calls by relative path up to 5 levels deep.</li>
+<li>Not transactional: statements before a failure stay applied. Write scripts to be rerunnable, for example with <code>CREATE OR ALTER</code>.</li>
+<li>Templates: start the file with <code>--!jinja</code>, pass values with <code>USING (key =&gt; value)</code>, and preview the rendered SQL with <code>DRY_RUN = TRUE</code> (both preview). Rendered output is limited to 100,000 bytes. The template file itself may sit in a repository clone, but a template cannot include or import other files from Git repositories or Native Apps.</li>
+<li>Privileges: READ on an internal stage or USAGE on an external stage, plus privileges for every statement in the file.</li>
+</ul>
+
+<div class="key"><b>Exam angles</b>Production ran old code after a merge: nobody fetched; add <code>ALTER GIT REPOSITORY ... FETCH</code> to the pipeline. A team wants to push changes from SQL: clones are read-only; use a Git workspace or a client. A deploy script failed halfway and left partial objects: <code>EXECUTE IMMEDIATE FROM</code> does not roll back; make scripts idempotent. Fetch fails with insufficient privileges: grant USAGE on the API integration. Creating the API integration is an account-level task normally done by ACCOUNTADMIN or a role with CREATE INTEGRATION.</div>
+</div></section>
+
+<section class="band" id="cli-cicd"><div class="wrap">
+<h2>Snowflake CLI, CI/CD and declarative DevOps</h2>
+<p><b>Snowflake CLI</b> (<code>snow</code>) is the open-source command-line client Snowflake recommends for new work. It replaces SnowSQL, which is legacy and receives no new features (1.5.x supported to April 2028).</p>
+<div class="tw"><table class="stack"><thead><tr><th>Command group</th><th>Typical use</th></tr></thead><tbody>
+<tr><td><code>snow connection add / test</code></td><td>Manage named connections in <code>config.toml</code></td></tr>
+<tr><td><code>snow sql -q "..."</code> / <code>-f file.sql</code></td><td>Run SQL; client-side variables with <code>-D name=value</code> substituted into <code>&lt;% name %&gt;</code> (the recommended syntax; SnowSQL-style <code>&amp;name</code> also works)</td></tr>
+<tr><td><code>snow stage copy / list</code></td><td>Upload and download stage files</td></tr>
+<tr><td><code>snow git setup / fetch / execute</code></td><td>Create a repository clone (setup prompts for the URL and creates or reuses the secret and API integration), fetch it, run files from it</td></tr>
+<tr><td><code>snow snowpark build / deploy</code></td><td>Package (build zips code and non-Anaconda dependencies) and deploy UDFs and procedures defined in the <code>snowflake.yml</code> project file</td></tr>
+<tr><td><code>snow streamlit</code>, <code>snow notebook</code>, <code>snow app</code>, <code>snow spcs</code></td><td>Deploy Streamlit apps, notebooks, Native Apps, container services</td></tr>
+<tr><td><code>snow dbt deploy / execute / list / describe / drop</code></td><td>Manage dbt project objects</td></tr>
+<tr><td><code>snow dcm plan / deploy / test</code></td><td>DCM project lifecycle (also create, preview, list-deployments, drop; the TEST and PREVIEW commands are still in preview)</td></tr>
+<tr><td><code>snow object create / list / describe / drop</code></td><td>Generic object management</td></tr>
+</tbody></table></div>
+
+<h3>CI/CD pattern</h3>
+<div class="flow"><div><b>Pull request</b><span>Validate: plan, compile, test in an isolated clone</span></div><i>→</i><div class="o"><b>Merge</b><span>Deploy: snow dcm deploy, snow sql -f, snow dbt deploy</span></div><i>→</i><div><b>After deploy</b><span>Verify: tests and expectations</span></div></div>
+<ul>
+<li><b>Authentication:</b> use workload identity federation (OIDC). Create a service user with <code>TYPE = SERVICE</code> and a <code>WORKLOAD_IDENTITY</code> block (<code>TYPE = OIDC</code>, issuer and subject of your CI platform), so no long-lived secret is stored in CI. If OIDC is unavailable, use key-pair auth with the key in a CI secret (<code>SNOWFLAKE_PRIVATE_KEY_RAW</code> or <code>SNOWFLAKE_CONNECTIONS_&lt;NAME&gt;_PRIVATE_KEY_RAW</code>). Passwords are legacy only.</li>
+<li><b>Precedence:</b> command-line flags, then connection-specific environment variables, then <code>config.toml</code>, then generic variables like <code>SNOWFLAKE_USER</code>.</li>
+<li><b>Integrations:</b> GitHub Actions and the Azure DevOps extension are GA; the GitLab CI/CD component is in preview. Any runner can install the CLI with one command.</li>
+<li>One service user and target per environment, least-privilege roles, network policies on the service user.</li>
+<li>A Git repository object is not required for CI/CD: the runner checks out the code itself.</li>
+</ul>
+
+<h3>Environments with zero-copy cloning</h3>
+<p>A common pattern gives each pull request or developer its own environment: <code>CREATE DATABASE analytics_pr_142 CLONE analytics_prod;</code>. The clone is instant and costs storage only for changed micro-partitions. Run the build and tests there, then drop it. What happens to streams, tasks, pipes and stages inside a clone is covered in "Storage and data protection".</p>
+
+<h3>Idempotent DDL: CREATE OR ALTER</h3>
+<p><code>CREATE OR ALTER &lt;object&gt;</code> creates the object if missing, changes it to match the definition if it exists, and does nothing if it already matches. Unlike <code>CREATE OR REPLACE</code>, it <span class="hi">keeps data, grants, tags and attached policies</span>.</p>
+<pre><code>CREATE OR ALTER TABLE analytics.customers (
+  id NUMBER,
+  name STRING,
+  segment STRING          -- new column is added; a column left out would be dropped
+) DATA_RETENTION_TIME_IN_DAYS = 7;
+</code></pre>
+<ul>
+<li>Supported for many objects: tables, views, schemas, databases, warehouses, roles, tasks, dynamic tables, functions, procedures, stages, streams, pipes, file formats, policies and more (some, like API and storage integrations, in preview).</li>
+<li>A column missing from the new definition is dropped (data recoverable only with Time Travel). Properties you omit are unset to defaults, except CHANGE_TRACKING and ROW_TIMESTAMP.</li>
+<li>Cannot rename objects or columns (a rename looks like drop plus add), reorder columns, make incompatible type changes, or use AS SELECT.</li>
+<li>Tags, policies and grants are not managed by the statement; existing ones stay.</li>
+<li>Tasks must be suspended first. Table changes are not atomic.</li>
+</ul>
+
+<h3>DCM Projects (declarative change management)</h3>
+<p><b>DCM Projects</b> manage Snowflake objects as code in a declarative way. Released in preview in March 2026 and generally available since August 2026; some commands and object types (for example TEST and PREVIEW, DEFINE PIPE, DEFINE STREAM) remain in preview, so check the docs. You write <code>DEFINE</code> and <code>GRANT</code> statements describing the desired state; Snowflake computes the difference and applies it.</p>
+<pre><code>-- definitions/teams.sql (Jinja templated; values from manifest.yml profiles)
+DEFINE DATABASE {{team}}_DB;
+DEFINE WAREHOUSE {{team}}_WH WITH warehouse_size = '{{wh_size}}' auto_suspend = 300;
+GRANT OWNERSHIP ON DATABASE {{team}}_DB TO ROLE {{team}}_ADMIN;
+</code></pre>
+<ul>
+<li>A DCM project is a schema-level object; create one per environment. <code>manifest.yml</code> holds deployment targets and configuration profiles.</li>
+<li>Workflow: <code>PLAN</code> previews changes, <code>DEPLOY</code> applies them (<code>snow dcm plan --target PROD</code>, <code>snow dcm deploy</code>, or <code>EXECUTE DCM PROJECT ... PLAN</code> in SQL). Statement order does not matter; dependencies are sorted.</li>
+<li>Removing a definition removes the object on the next deploy (for example a team dropped from a loop loses its database). Removing a GRANT that DCM created revokes it; grants made outside DCM are left alone.</li>
+<li>Limits: 10,000 entities per project, 50 MB of source plus rendered definitions; large projects can take 10+ minutes to plan. Do not put credentials in template variables.</li>
+<li>Cost: no DCM fee; PLAN and DEPLOY use cloud services and a small warehouse (X-Small is enough).</li>
+<li>Inline DCM (preview, available to all accounts) runs PLAN/DEPLOY on definitions inside one SQL statement, without a project object or manifest, but does not support Jinja.</li>
+</ul>
+<p><b>Tool split:</b> the DevOps guidance recommends DCM for objects inside databases, Terraform for account-level objects and external infrastructure, and dbt for transformations. Manage each object with only one tool.</p>
+
+<div class="key"><b>Exam angles</b>A rerunnable deploy script wipes table data and grants with <code>CREATE OR REPLACE</code>: switch to <code>CREATE OR ALTER</code>. A column rename via <code>CREATE OR ALTER</code> lost data: renames are drop plus add; use <code>ALTER TABLE ... RENAME COLUMN</code>. CI stores a password in plain config: move to OIDC workload identity federation with a service user. Reviewers want to see changes before production: DCM PLAN on the pull request. Terraform and DCM fight over the same schema: give each object one owner tool.</div>
+</div></section>
+
+<section class="band" id="dbt-projects"><div class="wrap">
+<h2>dbt Projects on Snowflake</h2>
+<p>dbt Projects on Snowflake runs dbt (an open-source framework for SQL transformations with models, tests and dependencies) natively in Snowflake. Snowflake provides managed dbt Core and dbt Fusion runtimes, so there is no dbt server or container to run. dbt Cloud projects are not supported.</p>
+
+<div class="flow"><div><b>Develop</b><span>Workspace (optionally Git-connected)</span></div><i>→</i><div class="o"><b>Deploy</b><span>CREATE DBT PROJECT or snow dbt deploy</span></div><i>→</i><div><b>Run</b><span>EXECUTE DBT PROJECT</span></div><i>→</i><div><b>Schedule</b><span>Task or Airflow</span></div></div>
+
+<h3>Develop in a workspace</h3>
+<p>Workspaces in Snowsight edit, compile, run and visualize the dbt DAG. You can run straight from a workspace with <code>EXECUTE DBT PROJECT FROM WORKSPACE user$.public."My Workspace"</code>; only the workspace owner can do this. Workspace output is not streamed; it appears when the command finishes.</p>
+
+<h3>Required project files</h3>
+<ul>
+<li><code>dbt_project.yml</code> at the source root.</li>
+<li><code>profiles.yml</code> or <code>dbt_projects_profiles.yml</code> (the latter wins if both exist), with <code>type: snowflake</code> and a target warehouse, database, schema and role. Account and user can be placeholders; no password is needed because the run uses the Snowflake session.</li>
+<li>Optional <code>env.yml</code> for named environments and variables, versioned in Git.</li>
+<li>At most 100,000 files including <code>target</code>, <code>dbt_packages</code> and <code>logs</code>. The CLI skips dot-files; use <code>--exclude</code> or <code>--exclude-gitignore</code>.</li>
+</ul>
+
+<h3>Deploy: CREATE DBT PROJECT</h3>
+<pre><code>CREATE DBT PROJECT analytics.dbt.sales_model
+  FROM '@ops.git.pipelines/branches/main/dbt/sales'   -- Git clone path, named internal stage, workspace or another project
+  DEFAULT_TARGET = 'prod'
+  EXTERNAL_ACCESS_INTEGRATIONS = (dbt_hub_access)    -- needed for dbt deps
+  DBT_VERSION = '1.12.3';
+
+-- to update files later, keep the object and redeploy:
+-- ALTER DBT PROJECT ... DEPLOY   or   snow dbt deploy sales_model
+</code></pre>
+<ul>
+<li><code>AUTO_COMPILE</code> (default TRUE) runs <code>dbt deps</code> (if integrations are set) and <code>dbt compile</code> at deploy time.</li>
+<li><code>DEFAULT_WRITEBACK</code> (default TRUE) writes target and log files from runs back to the live version.</li>
+<li>If <code>DBT_VERSION</code> is omitted, the account parameter <code>DEFAULT_DBT_VERSION</code> applies.</li>
+<li><code>CREATE OR REPLACE DBT PROJECT</code> can remove run history; use <code>ALTER ... DEPLOY</code> or <code>snow dbt deploy</code> to update.</li>
+<li>User and table stages are not valid sources.</li>
+</ul>
+
+<h3>Run: EXECUTE DBT PROJECT</h3>
+<pre><code>EXECUTE DBT PROJECT analytics.dbt.sales_model
+  ARGS = 'build --select tag:finance --target prod';
+
+-- Slim CI: build only changed models, defer to production state
+EXECUTE DBT PROJECT ci.dbt.pr_project
+  ARGS = 'build --state ./imports/state --defer --select state:modified+'
+  IMPORTS = (SYSTEM$DBT_GET_LAST_SUCCESSFUL_RUN_TARGET('analytics.dbt.sales_model') AS 'state');
+</code></pre>
+<ul>
+<li>If <code>ARGS</code> is omitted, the command stored in the project definition runs; with options but no command, <code>dbt run</code> is the default. Other parameters: <code>DBT_VERSION</code>, <code>ENVIRONMENT</code>, <code>ENV_VARS</code> (uppercase, <code>DBT_</code> prefix, no secrets), <code>EXTERNAL_ACCESS_INTEGRATIONS</code>, <code>WRITEBACK</code>, <code>PROJECT_ROOT</code> (workspaces only).</li>
+<li><code>SYSTEM$DBT_GET_LAST_FAILED_RUN_TARGET</code> with <code>--select result:error+</code> reruns only failed models. State imports need MONITOR on the source project and a successful run in the past 14 days.</li>
+<li>On failure no row is returned; get logs with <code>SYSTEM$GET_DBT_LOG(query_id)</code> and artifacts with <code>SYSTEM$LOCATE_DBT_ARTIFACTS</code>. Set <code>LOG_LEVEL</code>/<code>TRACE_LEVEL</code> on the project to send telemetry to the event table.</li>
+</ul>
+
+<h3>Privileges</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Privilege</th><th>Allows</th></tr></thead><tbody>
+<tr><td>CREATE DBT PROJECT (schema)</td><td>Create or deploy a project object</td></tr>
+<tr><td>OWNERSHIP</td><td>Alter, drop, replace the live version, connect a workspace</td></tr>
+<tr><td>USAGE</td><td>Execute the project and list, get or modify its files (there is no separate EXECUTE privilege on a dbt project)</td></tr>
+<tr><td>MONITOR</td><td>See run history in Snowsight and import artifacts from recent runs</td></tr>
+</tbody></table></div>
+<p>The models run as the role in the profile's <code>outputs</code> block but are limited to what the calling user can do. Both need warehouse and object access. From stored procedures, call <code>EXECUTE DBT PROJECT</code> from a <b>caller's rights</b> procedure; an owner's rights procedure must deploy with <code>AUTO_COMPILE = FALSE</code>.</p>
+
+<h3>Schedule and orchestrate</h3>
+<pre><code>CREATE OR ALTER TASK analytics.dbt.run_sales
+  WAREHOUSE = transform_wh                 -- required: serverless tasks cannot run dbt projects
+  SCHEDULE = 'USING CRON 0 5 * * * UTC'
+AS EXECUTE DBT PROJECT analytics.dbt.sales_model ARGS = 'run --target prod';
+
+CREATE OR ALTER TASK analytics.dbt.test_sales
+  WAREHOUSE = transform_wh
+  AFTER analytics.dbt.run_sales
+AS EXECUTE DBT PROJECT analytics.dbt.sales_model ARGS = 'test --target prod';
+
+ALTER TASK analytics.dbt.test_sales RESUME;
+ALTER TASK analytics.dbt.run_sales RESUME;
+</code></pre>
+<ul>
+<li>Every orchestration option calls <code>EXECUTE DBT PROJECT</code>. Tasks need no extra infrastructure; Airflow (SQL operator, or <code>snow dbt execute</code>) suits existing Airflow estates or cross-system workflows.</li>
+<li>Parallel child tasks can run different selections (<code>tag:finance</code>, <code>tag:sales</code>) with <code>WRITEBACK = FALSE</code> to avoid artifact conflicts.</li>
+<li>Task graph config can feed <code>ENV_VARS</code> through <code>SYSTEM$GET_TASK_GRAPH_CONFIG</code>. Snowflake recommends tasks in the same database and schema as the project. Task details are in "Streams, tasks and task graphs".</li>
+</ul>
+
+<h3>CI/CD and cost</h3>
+<p>Typical flow: on a pull request, CI deploys the project to a per-PR clone database and runs Slim CI with deferral to production; after merge, <code>snow dbt deploy</code> updates the production project object. Running a project uses a normal virtual warehouse; there are no extra licence or per-user fees. Snowsight shows run history, the project DAG (up to 300 models at a time) and column-level lineage (needs at least one materializing run).</p>
+
+<div class="key"><b>Exam angles</b>A serverless task running <code>EXECUTE DBT PROJECT</code> fails: give it a warehouse. <code>dbt deps</code> fails at deploy: add an external access integration. Run history vanished after redeploy: someone used CREATE OR REPLACE; use ALTER ... DEPLOY. CI rebuilds everything on each PR: import the last successful production state and use <code>state:modified+</code> with <code>--defer</code>. Concurrent runs overwrite each other's artifacts: <code>WRITEBACK = FALSE</code>. A user can run the project but not see history: grant MONITOR.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A Snowpark script builds a DataFrame with three joins, then calls <code>count()</code>, <code>show()</code> and <code>save_as_table()</code>. Query history shows the joins ran three times. What is the fix?</summary><p>DataFrames are lazy, and every action re-executes the full plan. Call <code>cache_result()</code> once after the joins so later actions read from a temporary table, or drop the unnecessary inspection actions.</p></details>
+<details><summary>A nightly task calls a Python UDF that a developer registered in a notebook with <code>@udf(name="clean_phone")</code>. The task fails with "unknown function". Why?</summary><p>Without <code>is_permanent=True</code> and a <code>stage_location</code>, a Snowpark UDF is temporary and disappears when the session ends. Re-register it as permanent so the task can resolve it by name.</p></details>
+<details><summary>A team migrates PySpark jobs to Snowpark Connect. Jobs using DataFrame joins work, but one using <code>sc.parallelize</code> and <code>rdd.map</code> fails. What should they do?</summary><p>Snowpark Connect is built on Spark Connect, which does not support <code>sparkContext</code> or RDD APIs. Rewrite that logic with DataFrame operations such as <code>select</code>, <code>explode</code> and <code>withColumn</code>.</p></details>
+<details><summary>Notebooks in Workspaces costs keep rising overnight although no cells are executing. What is the most likely cause and fix?</summary><p>The notebook service on the compute pool bills while RUNNING, and the default idle timeout is 24 hours. Lower the idle timeout (admins can restrict options) and set the pool's auto-suspend; warehouse credits only accrue while queries run.</p></details>
+<details><summary>A task runs <code>EXECUTE IMMEDIATE FROM @repo/branches/main/deploy.sql</code>. After a merge to main, the task still deploys the old script. Why?</summary><p>A Git repository clone only reflects the last fetch. Add <code>ALTER GIT REPOSITORY ... FETCH</code> before execution (in the task or CI), or pin to a tag that CI creates and fetches.</p></details>
+<details><summary>A deployment script uses <code>CREATE OR REPLACE TABLE</code> so it can be rerun. After each deploy, analysts lose access and historical rows vanish. What should change?</summary><p><code>CREATE OR REPLACE</code> builds a new empty object without the old grants. <code>CREATE OR ALTER TABLE</code> changes the existing table to match the definition while keeping data, grants, tags and policies.</p></details>
+<details><summary>A GitHub Actions workflow stores a Snowflake password as a repository secret. Security wants no long-lived credentials in CI. What is the recommended setup?</summary><p>Use workload identity federation: create a <code>TYPE = SERVICE</code> user with an OIDC <code>WORKLOAD_IDENTITY</code> that trusts the GitHub issuer and subject. The Snowflake CLI action then authenticates with short-lived OIDC tokens.</p></details>
+<details><summary>A dbt project task was created as a serverless task to save costs, and every run fails. What is wrong?</summary><p>Serverless tasks cannot execute dbt project objects. The task must specify a user-managed warehouse, ideally the same one the dbt profile targets.</p></details>
+<details><summary>Pull-request CI for a dbt project rebuilds all 800 models and takes an hour. How do you cut it to changed models only?</summary><p>Run <code>EXECUTE DBT PROJECT</code> with <code>IMPORTS = (SYSTEM$DBT_GET_LAST_SUCCESSFUL_RUN_TARGET('prod_project') AS 'state')</code> and <code>ARGS</code> using <code>--state ./imports/state --defer --select state:modified+</code>. The CI role needs MONITOR on the production project, which must have succeeded within 14 days.</p></details>
+<details><summary>An engineer redeployed a dbt project with <code>CREATE OR REPLACE DBT PROJECT</code> and now Snowsight shows no previous runs. How should updates be deployed?</summary><p>Replacing the object can remove its run history. Update files with <code>ALTER DBT PROJECT ... DEPLOY</code> or <code>snow dbt deploy</code>, which keep the same object.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark/python/working-with-dataframes">Working with DataFrames in Snowpark Python</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark/python/creating-session">Creating a Session for Snowpark Python</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark/python/creating-udfs">Creating User-Defined Functions (UDFs) for DataFrames in Python</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/stored-procedure/python/procedure-python-writing">Writing stored procedures with Python</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark/python/pandas-on-snowflake">pandas on Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark-connect/snowpark-connect-overview">Snowpark Connect for Apache Spark</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark-connect/snowpark-connect-limitations">Snowpark Connect for Spark known differences from Apache Spark</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark-connect/snowpark-connect-compatibility">Snowpark Connect for Spark compatibility guide</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/ui-snowsight/notebooks">About Legacy Snowflake Notebooks</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/ui-snowsight/notebooks-in-workspaces/notebooks-in-workspaces-overview">Notebooks in Workspaces</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/ui-snowsight/notebooks-in-workspaces/notebooks-in-workspaces-compute-setup">Compute setup for Snowflake Notebooks in Workspaces</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/ui-snowsight/notebooks-in-workspaces/notebooks-in-workspaces-schedule">Run and schedule Notebooks in Workspaces</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/git/git-overview">Using a Git repository in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/git/git-setting-up-public">Connect to a Git repository over a public network</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/git/git-operations">Git repository operations</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/git/git-limitations">Git integration limitations</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-git-repository">CREATE GIT REPOSITORY</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/execute-immediate-from">EXECUTE IMMEDIATE FROM</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-cli/introduction/introduction">Introducing Snowflake CLI</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-cli/cicd/integrate-ci-cd">Integrating CI/CD with Snowflake CLI</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/builders/devops-with-snowflake">DevOps with Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-or-alter">CREATE OR ALTER</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dcm-projects/dcm-projects-overview">Snowflake DCM Projects</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-08-07-dcm-projects-ga">DCM Projects general availability release note</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-engineering/dbt-projects-on-snowflake">dbt Projects on Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-dbt-project">CREATE DBT PROJECT</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/execute-dbt-project">EXECUTE DBT PROJECT</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-engineering/dbt-projects-on-snowflake-orchestration">Understanding orchestration for dbt Projects on Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-engineering/dbt-projects-on-snowflake-access-control">Access control for dbt Projects on Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-engineering/dbt-projects-on-snowflake-limitations">Limitations for dbt Projects on Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-cli/command-reference/dbt-commands/overview">snow dbt commands</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark/reference/python/latest/snowpark/api/snowflake.snowpark.DataFrameWriter.save_as_table">DataFrameWriter.save_as_table</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark/reference/python/latest/snowpark/api/snowflake.snowpark.DataFrame.cache_result">DataFrame.cache_result</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark/python/creating-sprocs">Creating stored procedures for DataFrames in Python</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-procedure">CREATE PROCEDURE</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-cli/command-reference/sql-commands/sql">snow sql</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-cli/command-reference/git-commands/setup">snow git setup</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-cli/command-reference/snowpark-commands/build">snow snowpark build</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-cli/command-reference/dcm-commands/overview">snow dcm commands</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-engineering/dbt-projects-on-snowflake-schedule-project-execution">Schedule execution of dbt project objects</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/clients-drivers/snowpark-connect">Snowpark Connect for Spark release notes</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/semi-structured-ai/">← 11. Semi-structured, unstructured data and Cortex in pipelines</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/">Back to the guide overview →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

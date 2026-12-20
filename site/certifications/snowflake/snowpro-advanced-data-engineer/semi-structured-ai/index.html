@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semi-structured, unstructured data and Cortex in pipelines · Data Engineer study guide</title>
+<meta name="description" content="VARIANT, FLATTEN and LATERAL, building JSON, structured types, directory tables and file URLs, processing files, and calling Cortex AI functions in SQL pipelines with the right privileges and cost controls.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-data-engineer/semi-structured-ai/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-data-engineer/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Data Engineer study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 11 of 12 · Domain 5 · Data Transformation · 25%</p>
+<h1>Semi-structured, unstructured data and Cortex in pipelines</h1>
+<p class="lede">VARIANT, FLATTEN and LATERAL, building JSON, structured types, directory tables and file URLs, processing files, and calling Cortex AI functions in SQL pipelines with the right privileges and cost controls.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#variant-basics">VARIANT, OBJECT and ARRAY: storing and querying semi-structured data</a><a href="#building-json">Building JSON and detecting schemas</a><a href="#structured-types">Structured ARRAY, OBJECT and MAP types</a><a href="#directory-urls">Unstructured files: directory tables, FILE values and URLs</a><a href="#processing-files">Processing files: UDFs with SnowflakeFile, AI_PARSE_DOCUMENT and AI_EXTRACT</a><a href="#cortex-pipelines">Cortex AI functions in SQL pipelines</a><a href="#cortex-governance">Cortex privileges, cost and governance</a><a href="#asof-windows">ASOF JOIN and window functions for transformations</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="variant-basics"><div class="wrap">
+<h2>VARIANT, OBJECT and ARRAY: storing and querying semi-structured data</h2>
+<p>Semi-structured data has its shape inside the data, not in a table definition. JSON, Avro, Parquet, ORC and XML all fit. Snowflake stores this data in three types:</p>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>What it holds</th><th>Typical source</th></tr></thead><tbody>
+<tr><td><code>VARIANT</code></td><td>Any value: a number, a string, an object, an array, or a JSON null</td><td>One column per file record when loading JSON or Parquet</td></tr>
+<tr><td><code>OBJECT</code></td><td>Key-value pairs. Keys are VARCHAR and values are VARIANT</td><td><code>OBJECT_CONSTRUCT</code>, <code>{...}</code> constants</td></tr>
+<tr><td><code>ARRAY</code></td><td>An ordered list of VARIANT values</td><td><code>ARRAY_CONSTRUCT</code>, <code>ARRAY_AGG</code>, <code>[...]</code> constants</td></tr>
+</tbody></table></div>
+<p>A VARIANT value can hold up to 128 MB of uncompressed data. Internal overhead often makes the real limit a little lower. <code>PARSE_JSON</code> accepts input up to 64 MB compressed. Loading large files with COPY and options such as <code>STRIP_OUTER_ARRAY</code> belong in "Bulk loading and COPY troubleshooting".</p>
+
+<h3>How Snowflake stores VARIANT (and why it matters for speed)</h3>
+<p>On load, Snowflake pulls as many paths as it can into hidden columns. This is called columnarization. By default it extracts up to 200 elements per partition, per table. A query on an extracted path reads only that column and can prune micro-partitions. A query on a path that was not extracted must read and parse the whole document for every row.</p>
+<p>Two things stop a path from being extracted:</p>
+<ul>
+<li>A JSON <code>null</code> in that element, even once. A missing key does not block extraction.</li>
+<li>Mixed types in that element across rows, for example a number in one row and a string in another.</li>
+</ul>
+<p>Dates and timestamps inside VARIANT are stored as strings, so they compare and prune worse than typed columns. Snowflake's guidance: when you filter on dates, numbers held as strings, or arrays, move those fields into typed relational columns. If you are unsure, start with VARIANT, then compare.</p>
+
+<h3>Navigating: colon, dot and bracket notation</h3>
+<pre><code>SELECT v:customer.name::STRING            AS name,        -- dot for nested keys
+       v:customer['first name']::STRING   AS first_name,  -- brackets for spaces or symbols
+       v['order-id']::NUMBER              AS order_id,    -- first level, bracket form
+       v:items[0].sku::STRING             AS first_sku,   -- array index, zero-based
+       GET_PATH(v, 'customer.name')       AS same_as_dot  -- function form
+FROM bronze.raw_orders;</code></pre>
+<ul>
+<li>The colon starts the path from a column. After that, use dots or brackets.</li>
+<li><span class="hi">Keys are case-sensitive</span>. <code>v:Customer</code> and <code>v:customer</code> are different paths. Column names are not case-sensitive.</li>
+<li>A path that does not exist returns SQL NULL, not an error. A typo in a key silently gives NULLs.</li>
+<li>The result of a path is still VARIANT. A string shows with double quotes (<code>"Alice"</code>) until you cast it with <code>::STRING</code>.</li>
+</ul>
+
+<h3>Casting and TRY_ functions</h3>
+<p><code>::</code> (or <code>CAST</code>) fails the whole query when one value cannot convert. In pipelines that read messy data, use the TRY_ forms, which return NULL instead. <code>TRY_CAST</code> only accepts string input, so cast the VARIANT path to STRING first.</p>
+<pre><code>SELECT TRY_TO_NUMBER(v:amount::STRING)                     AS amount,
+       TRY_TO_TIMESTAMP_NTZ(v:ts::STRING)                  AS event_ts,
+       TRY_CAST(v:qty::STRING AS INTEGER)                  AS qty,
+       TRY_PARSE_JSON(raw_text)                            AS parsed     -- NULL on bad JSON
+FROM bronze.events;</code></pre>
+<p><code>PARSE_JSON</code> turns a JSON string into VARIANT. By default duplicate keys in an object raise an error; the optional <code>'d'</code> argument allows them and keeps the last value. An empty string returns NULL. Plain decimals keep exact NUMBER precision; scientific notation is stored as DOUBLE. <code>TO_JSON</code> goes the other way, but key order and whitespace may change.</p>
+
+<h3>JSON null versus SQL NULL</h3>
+<p>These are different values. SQL NULL means missing or unknown. A JSON null is a real value inside the VARIANT. <code>v:c IS NULL</code> is FALSE when <code>c</code> is a JSON null, which breaks filters and COALESCE.</p>
+<ul>
+<li><code>STRIP_NULL_VALUE(v:c)</code> turns a JSON null into SQL NULL and leaves other values alone. <code>IS_NULL_VALUE</code> tests for JSON null.</li>
+<li>Casting to text (<code>v:c::STRING</code>, <code>TO_VARCHAR</code>) also returns SQL NULL for a JSON null.</li>
+<li>The file format option <code>STRIP_NULL_VALUES = TRUE</code> removes object fields and array elements whose value is null at load time. Use it when null just means "not present". It also helps columnarization.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Filters on a JSON path are slow and do not prune: the path holds JSON nulls or mixed types, so it was not extracted; strip nulls at load or move the field into a typed column. A query returns all NULLs for a field that is clearly in the data: check key case or spelling. One bad value fails a load-transform query: use TRY_ functions. <code>WHERE v:status IS NULL</code> misses rows: those are JSON nulls; use <code>STRIP_NULL_VALUE</code> or <code>IS_NULL_VALUE</code>.</div>
+</div></section>
+
+<section class="band" id="flatten">
+<div class="wrap">
+<h2>FLATTEN and LATERAL: turning arrays into rows</h2>
+<p><code>FLATTEN</code> is a table function. It takes one VARIANT, OBJECT or ARRAY and returns one row per element. Used with <code>LATERAL</code>, it runs once for each row of the table on its left, and every output row keeps that parent row's columns. That is how one order document becomes one row per order line.</p>
+<pre><code>FLATTEN( INPUT =&gt; expr
+       [, PATH =&gt; 'path']
+       [, OUTER =&gt; FALSE | TRUE]
+       [, RECURSIVE =&gt; FALSE | TRUE]
+       [, MODE =&gt; 'BOTH' | 'OBJECT' | 'ARRAY'] )</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Argument</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>INPUT</code></td><td>required</td><td>The value to expand: VARIANT, OBJECT or ARRAY (structured types too)</td></tr>
+<tr><td><code>PATH</code></td><td>empty string</td><td>Path inside INPUT to the element to expand. Empty means the outermost element</td></tr>
+<tr><td><code>OUTER</code></td><td>FALSE</td><td>FALSE drops parent rows whose element is missing, empty or not expandable. TRUE keeps one row for each, with NULL KEY, INDEX and VALUE (THIS is also NULL for an empty array or object, which tells it apart from a missing path)</td></tr>
+<tr><td><code>RECURSIVE</code></td><td>FALSE</td><td>FALSE expands only the element at PATH. TRUE walks every nested level</td></tr>
+<tr><td><code>MODE</code></td><td>'BOTH'</td><td>Expand only objects, only arrays, or both</td></tr>
+</tbody></table></div>
+<p>Output columns: <code>SEQ</code> (a number per input record, not guaranteed gap-free or ordered), <code>KEY</code> (object key, NULL for arrays), <code>PATH</code>, <code>INDEX</code> (array position, NULL for objects), <code>VALUE</code> (the element) and <code>THIS</code> (the element being flattened, most useful with RECURSIVE).</p>
+
+<h3>One level, and nested arrays</h3>
+<pre><code>-- One row per order line; orders with no lines are kept
+SELECT o.v:order_id::NUMBER   AS order_id,
+       l.index                AS line_no,
+       l.value:sku::STRING    AS sku,
+       d.value:code::STRING   AS discount_code
+FROM bronze.raw_orders o,
+     LATERAL FLATTEN(INPUT =&gt; o.v:lines, OUTER =&gt; TRUE) l,          -- level 1
+     LATERAL FLATTEN(INPUT =&gt; l.value:discounts, OUTER =&gt; TRUE) d;  -- level 2 reads level 1</code></pre>
+<ul>
+<li>For nested arrays, chain FLATTENs. Each one reads the previous one's <code>VALUE</code>. This is why LATERAL matters: the later call refers to a column produced by the earlier one.</li>
+<li>For a single level, <code>TABLE(FLATTEN(...))</code> and <code>LATERAL FLATTEN(...)</code> give the same result. The comma join after a table makes the lateral correlation implicit.</li>
+<li>Without <code>OUTER =&gt; TRUE</code>, an inner chain loses the parent row whenever any level is empty. The classic symptom: order counts drop after flattening.</li>
+</ul>
+
+<h3>Discovering keys with RECURSIVE</h3>
+<pre><code>-- Every distinct path in the data: useful for profiling an unknown feed
+SELECT DISTINCT f.path, TYPEOF(f.value) AS value_type
+FROM bronze.raw_orders,
+     LATERAL FLATTEN(INPUT =&gt; v, RECURSIVE =&gt; TRUE) f;</code></pre>
+<p>Flattening an object (not an array) gives one row per key, with KEY filled in. That pattern turns "pivot-style" JSON such as <code>{"2026-01": 10, "2026-02": 12}</code> into rows.</p>
+<p>In dynamic tables, LATERAL FLATTEN is supported for incremental refresh; a general LATERAL join with a subquery is not. See "Dynamic tables and declarative pipelines".</p>
+<div class="key"><b>Exam angles</b>Rows disappear after FLATTEN: the arrays are empty or missing; set <code>OUTER =&gt; TRUE</code>. Need values two arrays deep: chain two LATERAL FLATTENs, the second on the first's <code>VALUE</code>. Need every key at every depth: <code>RECURSIVE =&gt; TRUE</code>. Need the position of an element: <code>INDEX</code>. Need the key name: <code>KEY</code>.</div>
+</div></section>
+
+<section class="band" id="building-json"><div class="wrap">
+<h2>Building JSON and detecting schemas</h2>
+<p>Pipelines also go the other way: they build JSON for an API, an export, an AI prompt or a VARIANT column in a curated layer.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Function</th><th>Builds</th><th>NULL behavior and gotchas</th></tr></thead><tbody>
+<tr><td><code>OBJECT_CONSTRUCT(k1, v1, ...)</code></td><td>One object per row</td><td>A pair is <span class="hi">dropped</span> if the key or value is SQL NULL. A JSON null value is kept. Key order is not guaranteed</td></tr>
+<tr><td><code>OBJECT_CONSTRUCT_KEEP_NULL</code></td><td>Same, but keeps SQL NULL values as JSON null</td><td>Use when downstream needs every key present</td></tr>
+<tr><td><code>OBJECT_CONSTRUCT(*)</code> or <code>{*}</code></td><td>Row to object, column names as keys</td><td>Supports <code>ILIKE</code> or <code>EXCLUDE</code> (not both), only in SELECT list or GROUP BY</td></tr>
+<tr><td><code>ARRAY_CONSTRUCT(...)</code></td><td>Array from values in one row</td><td>Keeps NULLs as undefined elements</td></tr>
+<tr><td><code>ARRAY_AGG(x) WITHIN GROUP (ORDER BY ...)</code></td><td>Array across rows (aggregate)</td><td>NULLs omitted. Element order is not guaranteed without WITHIN GROUP. Maximum 128 MB per call. DISTINCT and WITHIN GROUP must use the same column</td></tr>
+<tr><td><code>OBJECT_AGG(key, value)</code></td><td>Object across rows (aggregate)</td><td>Pairs with a NULL key or value are ignored. A repeated key in a group raises "Duplicate field key". Value must be VARIANT</td></tr>
+<tr><td><code>TO_JSON(variant)</code></td><td>JSON text from VARIANT</td><td>Use for export or for passing JSON as a string</td></tr>
+</tbody></table></div>
+<pre><code>-- Re-nest order lines into one document per order (the reverse of FLATTEN)
+SELECT order_id,
+       OBJECT_CONSTRUCT(
+         'order_id', order_id,
+         'customer', OBJECT_CONSTRUCT('id', customer_id, 'tier', tier),
+         'lines', ARRAY_AGG(OBJECT_CONSTRUCT('sku', sku, 'qty', qty))
+                    WITHIN GROUP (ORDER BY line_no)
+       ) AS order_doc
+FROM silver.order_lines
+GROUP BY order_id, customer_id, tier;
+
+-- Attribute pivot: one object per entity from key-value rows
+SELECT device_id, OBJECT_AGG(attr_name, attr_value::VARIANT) AS attrs
+FROM silver.device_attributes
+GROUP BY device_id;</code></pre>
+
+<h3>Schema detection</h3>
+<p>For staged Parquet, Avro, ORC, JSON and CSV files, <code>INFER_SCHEMA</code> reads file metadata and returns column names and types. <code>CREATE TABLE ... USING TEMPLATE</code> builds a table from that result, and <code>ENABLE_SCHEMA_EVOLUTION</code> lets loads add new columns. The details and limits are in "Bulk loading and COPY troubleshooting". In transformation work, the choice is usually: land raw records as VARIANT (tolerant of drift), then project typed columns in silver; or detect the schema up front and load straight into typed columns (faster queries, but every new field needs evolution or an ALTER).</p>
+<div class="key"><b>Exam angles</b>Keys vanish from an exported JSON: their values were NULL and OBJECT_CONSTRUCT dropped them; use OBJECT_CONSTRUCT_KEEP_NULL. Array order differs between runs: add <code>WITHIN GROUP (ORDER BY ...)</code>. OBJECT_AGG fails with "Duplicate field key": the key is not unique in the group; deduplicate first (DISTINCT does not help when values differ).</div>
+</div></section>
+
+<section class="band" id="structured-types"><div class="wrap">
+<h2>Structured ARRAY, OBJECT and MAP types</h2>
+<p>Structured types declare what is inside the container: <code>ARRAY(NUMBER)</code>, <code>OBJECT(city VARCHAR, zip VARCHAR)</code>, <code>MAP(VARCHAR, NUMBER)</code>. They give you a typed contract instead of "anything goes". Accessed values come back as the declared type, so no cast is needed. They map one-to-one to Iceberg <code>list</code>, <code>struct</code> and <code>map</code>, which is the main reason they exist.</p>
+<pre><code>CREATE TABLE silver.customers (
+  id      NUMBER,
+  address OBJECT(street VARCHAR, city VARCHAR, zip VARCHAR),
+  tags    ARRAY(VARCHAR),
+  scores  MAP(VARCHAR, NUMBER)
+);
+INSERT INTO silver.customers
+SELECT v:id,
+       v:address::OBJECT(street VARCHAR, city VARCHAR, zip VARCHAR),
+       v:tags::ARRAY(VARCHAR),
+       v:scores::MAP(VARCHAR, NUMBER)
+FROM bronze.raw_customers;
+
+-- Add a key to an OBJECT value: new field is NULL
+SELECT CAST(address AS OBJECT(street VARCHAR, city VARCHAR, zip VARCHAR, country VARCHAR) ADD FIELDS)
+FROM silver.customers;</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Aspect</th><th>Semi-structured</th><th>Structured</th></tr></thead><tbody>
+<tr><td>Shape</td><td>Any</td><td>Declared types; up to 1,000 sub-columns per column</td></tr>
+<tr><td>Missing key in a query</td><td>Returns NULL</td><td>Compile-time error</td></tr>
+<tr><td>Converting from VARIANT</td><td>Not needed</td><td>Explicit CAST or <code>::</code> only. A cast fails if a required key is missing or an extra key is present. <span class="hi">TRY_CAST is not supported</span></td></tr>
+<tr><td>Implicit coercion</td><td>Yes, between VARIANT, OBJECT, ARRAY</td><td>None between structured and semi-structured</td></tr>
+<tr><td>Where allowed</td><td>Everywhere</td><td>Standard and Iceberg tables; UDFs and procedures in SQL, Scripting, Python, Java, Scala (not JavaScript). Not in dynamic, hybrid or external tables</td></tr>
+</tbody></table></div>
+<ul>
+<li>MAP keys must be VARCHAR or NUMBER with scale 0, never NULL or floating point. MAP key order is not guaranteed.</li>
+<li><code>TYPEOF</code>, <code>IS_ARRAY</code>, <code>IS_OBJECT</code>, <code>AS_ARRAY</code>, <code>AS_OBJECT</code> reject structured inputs. <code>PARSE_JSON</code> never returns structured types.</li>
+<li><code>ARRAY_CONSTRUCT</code> and <code>OBJECT_CONSTRUCT</code> cannot take structured values; use <code>ARRAY_CONSTRUCT_STRUCTURED</code>, <code>OBJECT_CONSTRUCT_KEEP_NULL_STRUCTURED</code> or <code>MAP_CONSTRUCT</code>.</li>
+<li>FLATTEN works on structured values. For a non-recursive flatten of a structured ARRAY, VALUE has the element type.</li>
+<li>Schema evolution can add structured columns and fields as files load. ALTER TABLE ADD, DROP and RENAME COLUMN work as usual.</li>
+</ul>
+<p>When to choose: VARIANT for raw landing and drifting feeds; structured types for curated tables with a stable contract, and for Iceberg tables that other engines read (see "Iceberg, external and hybrid tables, and sharing").</p>
+<div class="key"><b>Exam angles</b>A cast from VARIANT to a structured OBJECT fails on some rows: those rows have extra or missing keys; clean them first, because TRY_CAST cannot be used. A dynamic table definition with a structured column fails: structured types are not supported in dynamic tables; keep VARIANT there. Typed nested columns for an Iceberg table that Spark also reads: structured types.</div>
+</div></section>
+
+<section class="band" id="directory-urls"><div class="wrap">
+<h2>Unstructured files: directory tables, FILE values and URLs</h2>
+<p>Unstructured data means files such as PDFs, images, audio and video. Snowflake does not load them into rows. They stay on an internal or external stage, and you work with references to them.</p>
+
+<h3>Directory tables</h3>
+<p>A directory table is a file catalog built into a stage. It is not a separate object and has no privileges of its own. Enable it with <code>DIRECTORY = (ENABLE = TRUE)</code> on CREATE or ALTER STAGE, then query it with <code>DIRECTORY(@stage)</code>.</p>
+<pre><code>CREATE STAGE raw.docs
+  DIRECTORY  = (ENABLE = TRUE)
+  ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE');    -- server-side: needed for URLs and for files read by AI_COMPLETE and AI_EMBED
+
+ALTER STAGE raw.docs REFRESH;              -- sync metadata after PUT on an internal stage
+
+SELECT relative_path, size, last_modified, md5, etag, file_url
+FROM DIRECTORY(@raw.docs)
+WHERE relative_path ILIKE '%.pdf';</code></pre>
+<ul>
+<li><b>Columns:</b> RELATIVE_PATH, SIZE (bytes), LAST_MODIFIED, MD5, ETAG and FILE_URL.</li>
+<li><b>Refresh:</b> manual with <code>ALTER STAGE ... REFRESH</code>, or automatic with <code>AUTO_REFRESH = TRUE</code> driven by cloud event notifications on external stages. Automatic refresh on internal stages is in preview (AWS only at time of writing; check the docs).</li>
+<li><b>Cost:</b> automatic refresh is billed like Snowpipe and grows with the number of files; see <code>PIPE_USAGE_HISTORY</code> and <code>AUTO_REFRESH_REGISTRATION_HISTORY</code>. Manual refresh is a small cloud services charge. Refresh errors show in <code>STAGE_DIRECTORY_FILE_REGISTRATION_HISTORY</code>.</li>
+<li><b>Privileges:</b> query needs READ on an internal stage (READ or USAGE on external). REFRESH needs WRITE on internal (WRITE or USAGE on external).</li>
+<li><b>Streams:</b> a stream on a stage with a directory table records added and removed files. With a task on <code>SYSTEM$STREAM_HAS_DATA</code> this gives an event-driven file pipeline. The stream only sees files after the directory table is refreshed. Streams and triggered tasks are covered in "Streams, tasks and task graphs".</li>
+</ul>
+
+<h3>The FILE data type</h3>
+<p><code>TO_FILE('@stage', relative_path)</code> returns a FILE value: a reference holding the stage, path, size, content type and ETag. You can store FILE values in a table, pass them to AI functions such as AI_PARSE_DOCUMENT and AI_EXTRACT, or to Python UDFs. <code>TRY_TO_FILE</code> returns NULL instead of an error when the file is missing or inaccessible.</p>
+
+<h3>Three kinds of URL</h3>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Scoped URL</th><th>File URL</th><th>Pre-signed URL</th></tr></thead><tbody>
+<tr><td>Function</td><td><code>BUILD_SCOPED_FILE_URL</code></td><td><code>BUILD_STAGE_FILE_URL</code> or the directory table's FILE_URL</td><td><code>GET_PRESIGNED_URL</code></td></tr>
+<tr><td>Who can use it</td><td>Only the user who generated it</td><td>Any role with stage access (READ internal, USAGE external)</td><td>Anyone holding the URL, no Snowflake login</td></tr>
+<tr><td>Lifetime</td><td>Persisted query result period, currently 24 hours</td><td>Permanent</td><td><code>expiration_time</code> seconds: default 3,600; maximum 604,800 (7 days), but 3,600 for stages using an AWS IAM role and OneLake stages</td></tr>
+<tr><td>Through secure views in a share</td><td>Yes</td><td>No</td><td>Yes</td></tr>
+<tr><td>Typical use</td><td>Handing files to UDFs, apps and sharing consumers safely; access is logged</td><td>Custom apps needing lasting access with their own authentication</td><td>BI tools and browsers that just open a link</td></tr>
+</tbody></table></div>
+<p>A scoped URL created inside an owner's-rights object uses the owner's stage privileges: a role that has only SELECT on a secure view (or USAGE on a UDF or procedure) can get scoped URLs for exactly the files that view exposes. That is the standard pattern for giving per-tenant file access without granting the stage. Pre-signed URLs require server-side encryption on the stage. GET_PRESIGNED_URL returns a URL even if the file does not exist. In Business Critical accounts, scoped and file URLs use the PrivateLink hostname by default.</p>
+<div class="key"><b>Exam angles</b>A BI tool must show images without Snowflake credentials: pre-signed URL. Share files with a consumer account through a secure view: scoped URL (file URLs do not work for consumers). A link must still work next month for an app that authenticates: file URL. A pre-signed URL stops working after one hour on an S3 stage using an IAM role: that is the maximum there. New S3 files never reach the pipeline: AUTO_REFRESH is off or event notifications are missing. Downloaded files are corrupt: the internal stage is not SNOWFLAKE_SSE.</div>
+</div></section>
+
+<section class="band" id="processing-files"><div class="wrap">
+<h2>Processing files: UDFs with SnowflakeFile, AI_PARSE_DOCUMENT and AI_EXTRACT</h2>
+<h3>Reading files in Python and Java code</h3>
+<p>Python and Java UDFs, UDTFs and stored procedures can read staged files. There are two ways:</p>
+<ul>
+<li><b>Static:</b> list the file in <code>IMPORTS</code>. Snowflake copies it into the function's import directory when the function is created. Good for a fixed lookup file or a model.</li>
+<li><b>Dynamic:</b> open a file passed in at call time with <code>SnowflakeFile.open()</code> from <code>snowflake.snowpark.files</code>. It returns a file-like stream, so it handles large files and many files. Use <code>'rb'</code> for binary content such as images or PDFs.</li>
+</ul>
+<pre><code>CREATE OR REPLACE FUNCTION util.pdf_page_count(file_url STRING)
+  RETURNS NUMBER
+  LANGUAGE PYTHON
+  RUNTIME_VERSION = '3.12'
+  PACKAGES = ('snowflake-snowpark-python', 'pypdf')
+  HANDLER = 'run'
+AS $$
+from snowflake.snowpark.files import SnowflakeFile
+from pypdf import PdfReader
+def run(file_url):
+    with SnowflakeFile.open(file_url, 'rb') as f:   # scoped URL required by default
+        return len(PdfReader(f).pages)
+$$;
+
+SELECT relative_path,
+       util.pdf_page_count(BUILD_SCOPED_FILE_URL(@raw.docs, relative_path)) AS pages
+FROM DIRECTORY(@raw.docs);</code></pre>
+<p><code>require_scoped_url</code> defaults to TRUE. That stops a caller from passing a path to a file the UDF owner can read but the caller cannot (file injection). Setting <code>require_scoped_url = False</code> accepts stage paths, but then the read uses the owner's stage privileges, so do it only for predictable paths. A FILE argument built with plain <code>TO_FILE('@stage', path)</code> has no scoped URL, so the handler must pass <code>require_scoped_url=False</code>; a FILE built from <code>TO_FILE(BUILD_SCOPED_FILE_URL(...))</code> does not. A UDTF can open each file and yield many rows, for example parsing a custom log format. UDF design in general is in "UDFs, stored procedures and external access".</p>
+
+<h3>AI_PARSE_DOCUMENT and AI_EXTRACT</h3>
+<p>For documents, Cortex functions usually replace custom code.</p>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>AI_PARSE_DOCUMENT</th><th>AI_EXTRACT</th></tr></thead><tbody>
+<tr><td>Returns</td><td>The whole document as text (OCR mode, default) or Markdown with tables and headings (LAYOUT mode). AGENTIC mode (preview) adds structure from charts and diagrams</td><td>JSON answers to your questions: fields, lists, tables, with optional confidence scores</td></tr>
+<tr><td>Old name</td><td><code>SNOWFLAKE.CORTEX.PARSE_DOCUMENT</code></td><td><code>EXTRACT_ANSWER</code>; also replaces Document AI, which was decommissioned in 2026 (legacy Document AI models are called through AI_EXTRACT with a <code>model</code> argument)</td></tr>
+<tr><td>Use for</td><td>Feeding RAG, search and summarization</td><td>Invoices, forms, contracts with known fields</td></tr>
+<tr><td>Billing</td><td>Per page</td><td>Tokens; each document page counts as 970 input tokens, plus prompt and output</td></tr>
+<tr><td>Key limits</td><td>100 MB, 2,000 pages; <code>page_filter</code> processes selected pages only</td><td>100 MB; 125 pages without cross-region inference, 1,000 with it; up to 100 entity questions per call (a table question counts as 10)</td></tr>
+</tbody></table></div>
+<pre><code>-- Event-driven extraction: run only when new files land
+CREATE STREAM raw.doc_files ON STAGE raw.docs;
+CREATE TASK raw.extract_invoices
+  WAREHOUSE = ai_wh                                    -- MEDIUM or smaller
+  WHEN SYSTEM$STREAM_HAS_DATA('raw.doc_files')
+AS
+INSERT INTO silver.invoice_fields (relative_path, result, loaded_at)
+SELECT relative_path,
+       AI_EXTRACT(file =&gt; TO_FILE('@raw.docs', relative_path),
+                  responseFormat =&gt; {'invoice_no': 'What is the invoice number?',
+                                     'total': 'What is the total amount due?'}),
+       CURRENT_TIMESTAMP()
+FROM raw.doc_files
+WHERE METADATA$ACTION = 'INSERT' AND relative_path ILIKE '%.pdf';</code></pre>
+<p>Stage requirements differ by function. AI_PARSE_DOCUMENT and AI_EXTRACT accept files on stages with client-side or server-side encryption. AI_COMPLETE with a file requires server-side encryption, and the AI_EMBED page says AI functions do not work on FILE values from internal stages with <code>SNOWFLAKE_FULL</code> (the default for internal stages) or from external stages with customer-side encryption such as <code>AWS_CSE</code>. A named stage with <code>SNOWFLAKE_SSE</code> works for all of them; the encryption type cannot be changed after the stage is created. Without cross-region inference, one bad file can fail the whole AI_EXTRACT statement.</p>
+<div class="key"><b>Exam angles</b>A Python UDF fails when given a stage path: SnowflakeFile requires a scoped URL by default; pass BUILD_SCOPED_FILE_URL. Known fields from invoices: AI_EXTRACT, not parse-then-prompt. Tables in a financial report for RAG: AI_PARSE_DOCUMENT in LAYOUT mode. A 300-page PDF fails AI_EXTRACT: enable cross-region inference. Old questions naming Document AI map to AI_EXTRACT.</div>
+</div></section>
+
+<section class="band" id="cortex-pipelines"><div class="wrap">
+<h2>Cortex AI functions in SQL pipelines</h2>
+<p>Cortex AI Functions run large language models inside Snowflake as ordinary SQL functions. In a pipeline they turn free text, documents, images and audio into columns you can filter, join and aggregate. Data stays inside Snowflake's boundary and table governance still applies. The SQL functions are tuned for batch throughput; low-latency interactive calls belong on the REST APIs.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Function</th><th>Pipeline job</th><th>Older name</th></tr></thead><tbody>
+<tr><td><code>AI_COMPLETE</code></td><td>General generation with a chosen model; structured JSON output with <code>response_format</code></td><td><code>SNOWFLAKE.CORTEX.COMPLETE</code> (and TRY_COMPLETE)</td></tr>
+<tr><td><code>AI_CLASSIFY</code></td><td>Assign text or images to your labels (single or multi-label)</td><td><code>CLASSIFY_TEXT</code></td></tr>
+<tr><td><code>AI_FILTER</code></td><td>TRUE/FALSE test in WHERE or a JOIN condition</td><td>none</td></tr>
+<tr><td><code>AI_SENTIMENT</code></td><td>Overall and per-aspect sentiment labels</td><td><code>SENTIMENT</code>, <code>ENTITY_SENTIMENT</code></td></tr>
+<tr><td><code>AI_EXTRACT</code></td><td>Fields from text or files</td><td><code>EXTRACT_ANSWER</code>, Document AI</td></tr>
+<tr><td><code>AI_AGG</code>, <code>AI_SUMMARIZE_AGG</code></td><td>Aggregate insight or summary over many rows, not limited by one context window</td><td>none</td></tr>
+<tr><td><code>AI_SUMMARIZE</code>, <code>AI_TRANSLATE</code></td><td>Per-row summary; translation (empty source language means auto-detect)</td><td><code>SUMMARIZE</code>, <code>TRANSLATE</code></td></tr>
+<tr><td><code>AI_REDACT</code>, <code>AI_TRANSCRIBE</code>, <code>AI_EMBED</code>, <code>AI_SIMILARITY</code></td><td>Remove PII; audio and video to text; vectors; similarity scores</td><td><code>EMBED_TEXT_768</code>/<code>_1024</code> for AI_EMBED</td></tr>
+</tbody></table></div>
+<p>Exam questions may use either name. Model lists, regional availability and preview status change often; check the docs for the current list.</p>
+<pre><code>SELECT ticket_id,
+       AI_CLASSIFY(body, ['billing', 'technical', 'account']):labels[0]::STRING   AS topic,
+       AI_SENTIMENT(body, ['price', 'support']):categories                        AS sentiment,
+       AI_COMPLETE(model =&gt; 'claude-sonnet-4-6',               -- example model name
+                   prompt =&gt; 'Summarize in one sentence: ' || body) AS summary
+FROM silver.tickets
+WHERE created_at &gt;= DATEADD(day, -1, CURRENT_DATE())
+  AND AI_FILTER(PROMPT('Is this ticket a complaint? {0}', body));
+
+-- Across rows: one insight per product
+SELECT product_id, AI_AGG(body, 'List the three most common problems') AS top_issues
+FROM silver.reviews GROUP BY product_id;</code></pre>
+
+<h3>Design rules for AI enrichment</h3>
+<ul>
+<li><b>Process each row once.</b> Calls are billed per token, so re-running them on unchanged rows is pure waste. Use a stream plus task, MERGE on a "not yet processed" key, or a dynamic table. Standard incremental refresh allows AI functions in the SELECT list only (not WHERE, GROUP BY, HAVING or QUALIFY). Snowflake's current guidance for AI in dynamic tables is <code>REFRESH_MODE = CUSTOM_INCREMENTAL</code> reading <code>CHANGES</code> from the source, created with CREATE OR ALTER so stored results survive. Details in "Dynamic tables and declarative pipelines".</li>
+<li><b>Filter with plain SQL first.</b> Cheap predicates before the AI call reduce tokens. Put AI_FILTER after them, not before.</li>
+<li><b>Store results in tables, not views.</b> A view re-calls the model on every read.</li>
+<li><b>Prefer task functions.</b> AI_CLASSIFY and AI_EXTRACT give steadier, structured output than free-form AI_COMPLETE. With AI_COMPLETE, request JSON with a schema.</li>
+<li><b>Keep the raw input and a version label.</b> When you change model or prompt you can reprocess only what you need.</li>
+<li><b>Handle row errors.</b> Most AI functions now return NULL for a failing row instead of failing the statement. Pass <code>return_error_details =&gt; TRUE</code> to get an object with <code>value</code> and <code>error</code>, route failures to a retry table, and alert when the NULL rate crosses a threshold. <code>AI_THROW_IF_ERROR</code> on that object restores fail-fast behavior; <code>AI_NULL_IF_ERROR</code> returns just the value. AI_EXTRACT does not take <code>return_error_details</code> (with cross-region inference it reports per-document errors in its own <code>error</code> field), and the NULL-per-row behavior for AI_EMBED and AI_SIMILARITY comes in a separate behavior change bundle.</li>
+</ul>
+<div class="key"><b>Exam angles</b>AI costs rise every day though only a few new rows arrive: the job re-processes the whole table; make it incremental. An AI function in a dynamic table's WHERE clause forces full refresh: move it to SELECT or use custom incremental. A downstream report view calls AI_COMPLETE: materialize. A pipeline "succeeds" with many NULL results: row-level error handling; use return_error_details. A Python loop calling the model row by row is slow: use one set-based SQL statement.</div>
+</div></section>
+
+<section class="band" id="cortex-governance"><div class="wrap">
+<h2>Cortex privileges, cost and governance</h2>
+<h3>Privileges</h3>
+<p>Calling AI functions needs two things:</p>
+<ul>
+<li>The account-level <code>USE AI FUNCTIONS</code> privilege (or a per-function <code>USE AI FUNCTION &lt;name&gt;</code> grant; the blanket privilege overrides per-function revokes). It is granted to PUBLIC by default and only ACCOUNTADMIN manages it.</li>
+<li>One of the database roles <code>SNOWFLAKE.CORTEX_USER</code> or <code>SNOWFLAKE.AI_FUNCTIONS_USER</code>. CORTEX_USER is granted to PUBLIC by default and covers AI functions and Cortex services. AI_FUNCTIONS_USER is narrower (scalar AI functions only, no AI_AGG or AI_SUMMARIZE_AGG, no Cortex Agents or Analyst) and is not granted to PUBLIC. <code>SNOWFLAKE.CORTEX_EMBED_USER</code>, also not granted to PUBLIC, covers AI_EMBED.</li>
+</ul>
+<pre><code>USE ROLE ACCOUNTADMIN;
+REVOKE USE AI FUNCTIONS ON ACCOUNT FROM ROLE PUBLIC;        -- lock down
+GRANT  USE AI FUNCTIONS ON ACCOUNT TO ROLE pipeline_role;
+REVOKE DATABASE ROLE SNOWFLAKE.CORTEX_USER FROM ROLE PUBLIC;
+GRANT  DATABASE ROLE SNOWFLAKE.CORTEX_USER TO ROLE pipeline_role;</code></pre>
+<p>The role also needs normal access to the data and, for files, the stage. Model access is controlled with RBAC on model objects in <code>SNOWFLAKE.MODELS</code>: per-model application roles plus <code>CORTEX-MODEL-ROLE-ALL</code> for all current and future models. By default CORTEX-MODEL-ROLE-ALL reaches every user through a bootstrap grant to <code>SNOWFLAKE.PUBLIC</code>; remove it with the stored procedure Snowflake provides, not a plain REVOKE. The legacy account parameter <code>CORTEX_MODELS_ALLOWLIST</code> no longer controls model access (behavior change bundle 2026_07, enabled by default, fully retired January 2027); model RBAC now also covers embedding models. A role with CORTEX_USER can still be blocked from a specific model. ACCOUNTADMIN always has access to all models, so test with another role. If a model is not available in your region, <code>CORTEX_ENABLED_CROSS_REGION</code> (set by ACCOUNTADMIN) allows inference in another region; consider data residency before enabling it. The docs state no edition requirement for AI functions; availability depends on region and cross-region settings.</p>
+
+<h3>Cost model</h3>
+<ul>
+<li>You pay AI credits per million tokens, at a rate that depends on the function and model, plus warehouse time while the query runs. About four characters make a token.</li>
+<li>Generating functions bill input and output tokens. AI_EMBED and AI_SIMILARITY bill input only. Hidden prompts count: AI_CLASSIFY bills its label list on every row.</li>
+<li>AI_PARSE_DOCUMENT bills per page; AI_EXTRACT counts 970 tokens per document page.</li>
+<li>Use a warehouse no larger than MEDIUM. A bigger one does not make model calls faster and adds cost.</li>
+<li><code>AI_COUNT_TOKENS('ai_complete', model, text)</code> estimates input tokens on a sample before a big run. It ignores output tokens.</li>
+</ul>
+<h3>Monitoring and controls</h3>
+<ul>
+<li><code>SNOWFLAKE.ACCOUNT_USAGE.CORTEX_AI_FUNCTIONS_USAGE_HISTORY</code> is the current view for AI function usage from SQL, in hourly windows with user and role attribution. The older <code>CORTEX_FUNCTIONS_USAGE_HISTORY</code> and <code>CORTEX_FUNCTIONS_QUERY_USAGE_HISTORY</code> stopped receiving data on 21 November 2025 and were slated for deprecation on 22 November 2026; <code>CORTEX_AISQL_USAGE_HISTORY</code> is slated for deprecation on 15 January 2027, and document processing usage is now in the new view too. Latency is up to about five minutes. <code>METERING_DAILY_HISTORY</code> shows AI_SERVICES totals.</li>
+<li>Resource monitors work only for warehouses, so they do not cover AI credits; the warehouse part of an AI query still counts. Budgets track AI spend (service type AI_SERVICES; shared resource budgets for AI features are GA since April 2026) and can notify or run actions, but actions can take hours after a threshold is crossed. Per-user quotas are the only AI cost control with built-in enforcement: with block enforcement on, users who reach their limit are denied further AI requests. See "Monitoring pipelines and cost".</li>
+<li><code>AI_REDACT</code> removes PII before text is sent to a generating function. Masking and row access policies are applied when the query reads the column, before the value reaches the function, so a role that sees a masked value sends the masked value to the model. The AI function pages do not state this as a separate rule; it follows from normal query-time policy evaluation.</li>
+</ul>
+<div class="key"><b>Exam angles</b>Only the data engineering role may call AI functions: revoke USE AI FUNCTIONS (or CORTEX_USER) from PUBLIC and grant to that role. "Unknown model" for one role only: model RBAC, not CORTEX_USER. Model unavailable in region: cross-region inference, if residency rules allow. AI query on an XL warehouse is no faster: drop to MEDIUM. Need cost by user: CORTEX_AI_FUNCTIONS_USAGE_HISTORY. A resource monitor did not stop AI spend: use budgets or AI quotas.</div>
+</div></section>
+
+<section class="band" id="asof-windows"><div class="wrap">
+<h2>ASOF JOIN and window functions for transformations</h2>
+<h3>ASOF JOIN</h3>
+<p>Many transformations need "the latest value at or before this moment": the price in force at trade time, the exchange rate on the order date, the device calibration at reading time. A range join on timestamps is slow and can multiply rows. <code>ASOF JOIN</code> matches each left row to at most one right row: the closest one in the direction you choose.</p>
+<pre><code>SELECT t.trade_id, t.symbol, t.trade_ts, q.bid, q.ask
+FROM trades t
+ASOF JOIN quotes q
+  MATCH_CONDITION (t.trade_ts &gt;= q.quote_ts)   -- latest quote at or before the trade
+  ON t.symbol = q.symbol;</code></pre>
+<ul>
+<li><code>MATCH_CONDITION</code> is required. It uses <code>&gt;=</code>, <code>&lt;=</code>, <code>&gt;</code> or <code>&lt;</code>, never equality, with the left table's column first. Columns can be date, time, timestamp or NUMBER types.</li>
+<li><code>ON</code> (equality conditions joined by AND) or <code>USING</code> partitions the match, for example by symbol.</li>
+<li>Left rows with no match are kept with NULLs, like a left outer join. Ties on the right side are resolved non-deterministically; deduplicate the right side if that matters.</li>
+<li>Not allowed with LATERAL or as a self-reference in a recursive CTE.</li>
+</ul>
+<h3>Window functions that pipelines use</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Pattern</th></tr></thead><tbody>
+<tr><td>Keep the latest record per key (deduplicate CDC or raw loads)</td><td><code>QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated_at DESC) = 1</code></td></tr>
+<tr><td>Change from previous value</td><td><code>LAG(x) OVER (PARTITION BY id ORDER BY ts)</code>, <code>LEAD</code> for the next</td></tr>
+<tr><td>Fill gaps with last known value</td><td><code>LAG(x) IGNORE NULLS OVER (...)</code>, or <code>LAST_VALUE ... IGNORE NULLS</code> with a frame</td></tr>
+<tr><td>Running totals and moving averages</td><td><code>SUM(x) OVER (PARTITION BY id ORDER BY ts ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)</code></td></tr>
+<tr><td>Sessionize events (new session after 30 minutes idle)</td><td><code>CONDITIONAL_TRUE_EVENT(gap &gt; 1800) OVER (PARTITION BY user_id ORDER BY ts)</code></td></tr>
+<tr><td>Number each run of a repeating state</td><td><code>CONDITIONAL_CHANGE_EVENT(status) OVER (PARTITION BY id ORDER BY ts)</code></td></tr>
+<tr><td>SCD type 2 validity ranges</td><td><code>LEAD(valid_from) OVER (PARTITION BY id ORDER BY valid_from)</code> as valid_to</td></tr>
+</tbody></table></div>
+<pre><code>-- Deduplicate a VARIANT landing table into typed silver rows
+CREATE OR REPLACE TABLE silver.customers_current AS
+SELECT v:id::NUMBER AS id, v:email::STRING AS email, v:updated_at::TIMESTAMP_NTZ AS updated_at
+FROM bronze.raw_customers
+QUALIFY ROW_NUMBER() OVER (PARTITION BY v:id ORDER BY v:updated_at::TIMESTAMP_NTZ DESC) = 1;</code></pre>
+<p>Gap filling with <code>RESAMPLE</code> and the <code>INTERPOLATE_FFILL</code>, <code>INTERPOLATE_BFILL</code> and <code>INTERPOLATE_LINEAR</code> window functions is in preview; linear interpolation works on numeric values only. Window functions in dynamic tables have incremental refresh limits; see "Dynamic tables and declarative pipelines".</p>
+<div class="key"><b>Exam angles</b>"Exchange rate in effect at each order time" with a slow range join or duplicate rows: ASOF JOIN with <code>&gt;=</code>. Duplicate rows from repeated CDC loads: QUALIFY ROW_NUMBER. Group clicks into sessions: CONDITIONAL_TRUE_EVENT on the time gap. An ASOF JOIN returns different matches on reruns: ties on the right; deduplicate.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A transformation flattens order lines with <code>LATERAL FLATTEN(INPUT =&gt; v:lines)</code>. The order count in silver is lower than in bronze. What is the fix?</summary><p>Orders with an empty or missing <code>lines</code> array produce no rows because OUTER defaults to FALSE. Set <code>OUTER =&gt; TRUE</code> so each such order keeps one row with NULL line values.</p></details>
+<details><summary>Queries filtering on <code>v:event_type</code> scan every micro-partition, while filters on other paths prune well. Some records contain <code>"event_type": null</code>. Why, and what helps?</summary><p>A JSON null in an element stops Snowflake from extracting it into its own column, so the path cannot prune. Load with <code>STRIP_NULL_VALUES = TRUE</code> (if null means absent) or project the field into a typed column.</p></details>
+<details><summary>An export builds JSON with OBJECT_CONSTRUCT, and the consumer complains that the <code>middle_name</code> key is sometimes missing. What should change?</summary><p>OBJECT_CONSTRUCT drops pairs whose value is SQL NULL. Use <code>OBJECT_CONSTRUCT_KEEP_NULL</code> so the key appears with a JSON null.</p></details>
+<details><summary>A curated table must expose a typed address column to Snowflake and to Spark through Iceberg, and the team also wants it inside a dynamic table. What applies?</summary><p>Structured <code>OBJECT(...)</code> maps to an Iceberg struct and gives typed access. Structured types are not supported in dynamic tables, so the dynamic table layer must keep VARIANT or the structured column must live in a standard or Iceberg table.</p></details>
+<details><summary>A dashboard tool must display staged product images to users who have no Snowflake login, with links valid for one day. Which function?</summary><p><code>GET_PRESIGNED_URL</code> with <code>expiration_time =&gt; 86400</code>, on a stage with server-side encryption. Scoped URLs work only for the user who generated them, and file URLs need Snowflake authentication. If the stage uses an AWS IAM role, the maximum is one hour.</p></details>
+<details><summary>A provider wants a consumer account to download only its own invoices from a stage, through a share. What is the pattern?</summary><p>A secure view that filters the directory table and returns <code>BUILD_SCOPED_FILE_URL</code> for the matching files. The view owner's stage privileges are used and consumers need only SELECT. File URLs do not work through shared secure views.</p></details>
+<details><summary>A Python UDF using <code>SnowflakeFile.open(path)</code> fails when called with <code>'@raw.docs/a.pdf'</code>. Why, and what are the options?</summary><p>SnowflakeFile requires a scoped URL by default to prevent file injection. Pass <code>BUILD_SCOPED_FILE_URL(@raw.docs, 'a.pdf')</code>, or set <code>require_scoped_url = False</code>, which makes the read use the UDF owner's stage privileges.</p></details>
+<details><summary>A nightly task runs AI_CLASSIFY over the whole tickets table, and AI spend grows every week. Raising the warehouse to XL made it no faster. What do you change?</summary><p>Process only new or changed rows, with a stream plus task, a MERGE on unprocessed keys, or a custom incremental dynamic table, and store results. Return the warehouse to MEDIUM or smaller, because larger warehouses do not speed up AI functions.</p></details>
+<details><summary>Security wants only the pipeline role to call Cortex AI functions. Every user can call them today. What is needed?</summary><p>USE AI FUNCTIONS and the SNOWFLAKE.CORTEX_USER database role are granted to PUBLIC by default. As ACCOUNTADMIN, revoke them from PUBLIC and grant them to the pipeline role. Model RBAC can further limit which models it may use.</p></details>
+<details><summary>Each trade needs the FX rate in force at the trade timestamp. The current BETWEEN join on rate validity is slow and sometimes duplicates trades. Better approach?</summary><p><code>ASOF JOIN rates MATCH_CONDITION (t.trade_ts &gt;= r.rate_ts) ON t.currency = r.currency</code>. It returns at most one rate per trade, the latest at or before the trade, and keeps unmatched trades with NULLs.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/user-guide/semistructured-considerations">Considerations for semi-structured data stored in VARIANT</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/flatten">FLATTEN</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/parse_json">PARSE_JSON</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/try_cast">TRY_CAST</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/strip_null_value">STRIP_NULL_VALUE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/object_construct">OBJECT_CONSTRUCT</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/array_agg">ARRAY_AGG</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/object_agg">OBJECT_AGG</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/data-types-structured">Structured data types</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/unstructured-intro">Introduction to unstructured data</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-dirtables">Directory tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-dirtables-query">Querying directory tables</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/build_scoped_file_url">BUILD_SCOPED_FILE_URL</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/get_presigned_url">GET_PRESIGNED_URL</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/udf/python/udf-python-examples">Python UDF handler examples (reading files)</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowpark/reference/python/latest/snowpark/api/snowflake.snowpark.files.SnowflakeFile">snowflake.snowpark.files.SnowflakeFile</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_parse_document">AI_PARSE_DOCUMENT</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_extract">AI_EXTRACT</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql">Snowflake Cortex AI Functions</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-privileges-and-access">AI Functions privileges and access</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/ai-func-cost-management">AI Functions cost management</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/cortex_ai_functions_usage_history">CORTEX_AI_FUNCTIONS_USAGE_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cross-region-inference">Cross-region inference</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/custom-incrementalization">Custom incremental dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/constructs/asof-join">ASOF JOIN</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/conditional_true_event">CONDITIONAL_TRUE_EVENT</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/governance-and-availability/ai-cost-management-and-governance">AI cost management and governance</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/governance-and-availability/model-access-control">Model access control</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/2026_07/bcr-2378">CORTEX_MODELS_ALLOWLIST no longer controls model access (BCR-2378)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/budgets/budget-shared-resources">Using budgets for AI features (shared resources)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/resource-monitors">Working with resource monitors</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/2026_02/bcr-2184">Cortex AI Function multirow error handling (BCR-2184)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/parse-document">Parsing documents with AI_PARSE_DOCUMENT</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_embed">AI_EMBED</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_complete-single-file">AI_COMPLETE (single file)</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/aisql-migrate-legacy-functions">Migrate legacy SNOWFLAKE.CORTEX functions</a></li>
+<li><a href="https://docs.snowflake.com/en/release-notes/bcr-bundles/un-bundled/bcr-2156">Document AI decommission</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/ai-functions">Use AI functions in dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-dirtables-auto">Automated directory table metadata refreshes</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/constructs/resample">RESAMPLE</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/udfs-procedures/">← 10. UDFs, stored procedures and external access</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/snowpark-devops/">12. Snowpark, notebooks, Git and dbt Projects →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

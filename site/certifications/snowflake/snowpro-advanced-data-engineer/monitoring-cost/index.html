@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitoring pipelines and cost · Data Engineer study guide</title>
+<meta name="description" content="ACCOUNT_USAGE vs INFORMATION_SCHEMA, the views that matter for pipelines, resource monitors and budgets, event tables and logging/tracing, alerts and notifications, and serverless cost of pipeline features.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-data-engineer/monitoring-cost/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-data-engineer/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Data Engineer study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 7 of 12 · Domain 2 · Performance Optimization · 19%</p>
+<h1>Monitoring pipelines and cost</h1>
+<p class="lede">ACCOUNT_USAGE vs INFORMATION_SCHEMA, the views that matter for pipelines, resource monitors and budgets, event tables and logging/tracing, alerts and notifications, and serverless cost of pipeline features.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#usage-schemas">ACCOUNT_USAGE versus INFORMATION_SCHEMA</a><a href="#pipeline-views">The views that matter for pipelines</a><a href="#serverless-cost">Cost of serverless pipeline features</a><a href="#monitors-budgets">Resource monitors and budgets</a><a href="#event-tables">Event tables, logging and tracing</a><a href="#alerts-notifications">Alerts and notification integrations</a><a href="#snowsight-observability">Pipeline observability in Snowsight</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="usage-schemas"><div class="wrap">
+<h2>ACCOUNT_USAGE versus INFORMATION_SCHEMA</h2>
+<p>Snowflake gives you two built-in places to ask "what happened?". Most monitoring questions on the exam come down to picking the right one. The choice turns on three things: how fresh the data must be, how far back you need to look, and whether the object still exists.</p>
+<h3>The mental model</h3>
+<p><code>SNOWFLAKE.ACCOUNT_USAGE</code> is a schema in the shared, read-only <code>SNOWFLAKE</code> database. It is an account-wide history log. Snowflake copies events into it in the background, so it lags behind reality, but it keeps a year of history and remembers dropped objects.</p>
+<p><code>INFORMATION_SCHEMA</code> exists in every database. It is a live view of metadata and recent activity. Its views and table functions answer from current state with no lag, but they keep only a short window (7 days to 6 months, depending on the function), they do not show dropped objects, and results are limited to what your current role can see.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Property</th><th>ACCOUNT_USAGE</th><th>INFORMATION_SCHEMA</th></tr></thead><tbody>
+<tr><td>Latency</td><td>45 minutes to 3 hours, depending on the view (a few views longer)</td><td>None: real time</td></tr>
+<tr><td>Retention</td><td>1 year (365 days)</td><td>7 days to 6 months, depending on the function</td></tr>
+<tr><td>Dropped objects</td><td>Included</td><td>Not included</td></tr>
+<tr><td>Scope</td><td>Whole account</td><td>Per database; account-level functions are still filtered by role privileges</td></tr>
+<tr><td>Access</td><td><code>IMPORTED PRIVILEGES</code> on the SNOWFLAKE database, or SNOWFLAKE database roles</td><td>Current role's privileges; some functions need the global <code>MONITOR USAGE</code> privilege</td></tr>
+<tr><td>Query style</td><td>Ordinary views: <code>SELECT ... FROM snowflake.account_usage.copy_history</code></td><td>Mostly table functions: <code>TABLE(information_schema.copy_history(...))</code></td></tr>
+<tr><td>Failure mode</td><td>Slow but complete</td><td>Fails with "returned too much data" if filters are not selective enough</td></tr>
+</tbody></table></div>
+<h3>Latency and retention of the pipeline views</h3>
+<p>The latencies below are maximums; actual lag is often lower. Memorize the pattern rather than every number: query and task history are fast (45 minutes), load history is around 2 hours, and almost every credit or serverless view is up to 3 hours.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Object</th><th>ACCOUNT_USAGE latency</th><th>INFORMATION_SCHEMA function retention</th></tr></thead><tbody>
+<tr><td>QUERY_HISTORY</td><td>45 minutes</td><td>7 days</td></tr>
+<tr><td>TASK_HISTORY</td><td>45 minutes</td><td>7 days</td></tr>
+<tr><td>LOAD_HISTORY</td><td>90 minutes (can be up to 2 days)</td><td>14 days (view, not function)</td></tr>
+<tr><td>COPY_HISTORY</td><td>2 hours (can be up to 2 days for a quiet table)</td><td>14 days</td></tr>
+<tr><td>PIPE_USAGE_HISTORY</td><td>3 hours</td><td>14 days</td></tr>
+<tr><td>SERVERLESS_TASK_HISTORY</td><td>3 hours</td><td>14 days</td></tr>
+<tr><td>AUTOMATIC_CLUSTERING_HISTORY</td><td>3 hours</td><td>14 days</td></tr>
+<tr><td>DYNAMIC_TABLE_REFRESH_HISTORY</td><td>3 hours</td><td>7 days</td></tr>
+<tr><td>ALERT_HISTORY</td><td>3 hours</td><td>14 days</td></tr>
+<tr><td>WAREHOUSE_METERING_HISTORY</td><td>3 hours (CREDITS_USED_CLOUD_SERVICES and CREDITS_ATTRIBUTED_COMPUTE_QUERIES up to 6 hours)</td><td>6 months</td></tr>
+<tr><td>METERING_HISTORY, METERING_DAILY_HISTORY</td><td>3 hours (cloud services columns up to 6 hours; Snowpipe Streaming up to 12 hours)</td><td>No function equivalent</td></tr>
+<tr><td>MATERIALIZED_VIEW_REFRESH_HISTORY, SEARCH_OPTIMIZATION_HISTORY, QUERY_ACCELERATION_HISTORY</td><td>3 hours</td><td>14 days</td></tr>
+</tbody></table></div>
+<h3>Granting access without ACCOUNTADMIN</h3>
+<p>Granting <code>IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE</code> opens every view, including sensitive ones such as LOGIN_HISTORY. For least privilege, grant a SNOWFLAKE database role instead:</p>
+<ul>
+<li><code>OBJECT_VIEWER</code>: object metadata (TABLES, TASKS, PIPES).</li>
+<li><code>USAGE_VIEWER</code>: usage and cost history (WAREHOUSE_METERING_HISTORY, COPY_HISTORY, TASK_HISTORY). This is the usual role for a pipeline or FinOps team.</li>
+<li><code>GOVERNANCE_VIEWER</code>: ACCESS_HISTORY, QUERY_HISTORY and policy views.</li>
+<li><code>SECURITY_VIEWER</code>: LOGIN_HISTORY, GRANTS_TO_USERS.</li>
+</ul>
+<pre><code>USE ROLE ACCOUNTADMIN;
+GRANT DATABASE ROLE SNOWFLAKE.USAGE_VIEWER TO ROLE pipeline_ops;
+GRANT MONITOR USAGE ON ACCOUNT TO ROLE pipeline_ops;   -- for INFORMATION_SCHEMA usage functions</code></pre>
+<p>Two related schemas: <code>READER_ACCOUNT_USAGE</code> shows usage by reader accounts you created as a data sharing provider, and <code>ORGANIZATION_USAGE</code> (in the organization account) shows cost across all accounts. Set the session time zone to UTC before comparing cost figures between them.</p>
+<div class="key"><b>Exam angles</b>"A COPY failed ten minutes ago, find out why" points to INFORMATION_SCHEMA.COPY_HISTORY, because ACCOUNT_USAGE may not have the row yet. "Report on a pipe that was dropped last month" or "trend over the last 90 days" points to ACCOUNT_USAGE. "Give analysts cost views but not login history" is the USAGE_VIEWER database role, not IMPORTED PRIVILEGES.</div>
+</div></section>
+
+<section class="band" id="pipeline-views"><div class="wrap">
+<h2>The views that matter for pipelines</h2>
+<p>Each pipeline feature has its own history view. Knowing which view answers which question is the core skill here. Feature mechanics belong to other chapters (COPY in "Bulk loading and COPY troubleshooting", pipes in "Snowpipe, Snowpipe Streaming and connectors", tasks in "Streams, tasks and task graphs", dynamic tables in "Dynamic tables and declarative pipelines"). This section is about reading the evidence.</p>
+<div class="tw"><table class="stack"><thead><tr><th>View</th><th>Question it answers</th><th>Useful columns</th></tr></thead><tbody>
+<tr><td>QUERY_HISTORY</td><td>Which statements ran, how long, on which warehouse, did they fail or spill?</td><td>QUERY_TAG, WAREHOUSE_NAME, EXECUTION_STATUS, ERROR_MESSAGE, TOTAL_ELAPSED_TIME, QUEUED_OVERLOAD_TIME, BYTES_SPILLED_TO_REMOTE_STORAGE, CREDITS_USED_CLOUD_SERVICES</td></tr>
+<tr><td>COPY_HISTORY</td><td>Which files loaded, partly loaded or failed, by COPY or by Snowpipe?</td><td>FILE_NAME, STATUS, ROW_COUNT, ERROR_COUNT, FIRST_ERROR_MESSAGE, PIPE_NAME (NULL for COPY statements)</td></tr>
+<tr><td>LOAD_HISTORY</td><td>Older view of COPY INTO loads</td><td>Excludes Snowpipe loads and is limited to 10,000 rows; prefer COPY_HISTORY</td></tr>
+<tr><td>PIPE_USAGE_HISTORY</td><td>What did each pipe cost?</td><td>PIPE_NAME, CREDITS_USED, BYTES_INSERTED, FILES_INSERTED, BYTES_BILLED</td></tr>
+<tr><td>TASK_HISTORY</td><td>Did each task run succeed, fail or skip?</td><td>STATE, ERROR_MESSAGE, SCHEDULED_TIME, ROOT_TASK_ID, GRAPH_RUN_GROUP_ID</td></tr>
+<tr><td>SERVERLESS_TASK_HISTORY</td><td>What did serverless tasks cost?</td><td>TASK_NAME, START_TIME, END_TIME, CREDITS_USED</td></tr>
+<tr><td>DYNAMIC_TABLE_REFRESH_HISTORY</td><td>Did each dynamic table refresh succeed, and was it incremental or full?</td><td>STATE (SUCCEEDED, FAILED, UPSTREAM_FAILED), STATE_MESSAGE, REFRESH_ACTION, REFRESH_TRIGGER</td></tr>
+<tr><td>AUTOMATIC_CLUSTERING_HISTORY</td><td>What does background reclustering cost per table?</td><td>TABLE_NAME, CREDITS_USED, NUM_BYTES_RECLUSTERED, NUM_ROWS_RECLUSTERED</td></tr>
+<tr><td>WAREHOUSE_METERING_HISTORY</td><td>Hourly credits per warehouse, and how much was idle</td><td>CREDITS_USED_COMPUTE, CREDITS_USED_CLOUD_SERVICES, CREDITS_ATTRIBUTED_COMPUTE_QUERIES</td></tr>
+<tr><td>METERING_HISTORY</td><td>Hourly credits by service type and object, for every service</td><td>SERVICE_TYPE, ENTITY_TYPE, NAME, CREDITS_USED_COMPUTE, CREDITS_USED_CLOUD_SERVICES</td></tr>
+<tr><td>METERING_DAILY_HISTORY</td><td>What was actually billed each day, after the cloud services adjustment?</td><td>SERVICE_TYPE, CREDITS_USED, CREDITS_ADJUSTMENT_CLOUD_SERVICES (negative), CREDITS_BILLED</td></tr>
+</tbody></table></div>
+<h3>Billed versus used credits</h3>
+<p>Cloud services (metadata, compilation, change detection) is billed only for the part of each UTC day's cloud services usage that exceeds 10% of that day's warehouse compute. Serverless compute does not count toward the 10% base. Hourly views such as METERING_HISTORY and WAREHOUSE_METERING_HISTORY report <code>CREDITS_USED</code> before this adjustment, so they can overstate cost. Only METERING_DAILY_HISTORY shows the adjustment, as a negative number, and <code>CREDITS_BILLED</code> = compute + cloud services + adjustment. For currency rather than credits, use <code>ORGANIZATION_USAGE.USAGE_IN_CURRENCY_DAILY</code>.</p>
+<h3>SERVICE_TYPE values to recognize</h3>
+<p>METERING_HISTORY tags every row with a service type. The ones a data engineer meets most: <code>WAREHOUSE_METERING</code>, <code>PIPE</code> (Snowpipe), <code>SNOWPIPE_STREAMING</code>, <code>SERVERLESS_TASK</code>, <code>AUTO_CLUSTERING</code>, <code>MATERIALIZED_VIEW</code>, <code>SEARCH_OPTIMIZATION</code>, <code>QUERY_ACCELERATION</code>, <code>SERVERLESS_ALERTS</code>, <code>TELEMETRY_DATA_INGEST</code> (event table ingestion), <code>DATA_QUALITY_MONITORING</code>, <code>REPLICATION</code>, <code>COPY_FILES</code> and <code>AI_FUNCTIONS</code>. There is no dynamic table service type: dynamic table refreshes run on your warehouse and appear under WAREHOUSE_METERING.</p>
+<h3>Queries worth knowing</h3>
+<pre><code>-- 1. Failed or partial loads in the last hour (real time, so INFORMATION_SCHEMA)
+SELECT file_name, status, error_count, first_error_message, pipe_name
+FROM TABLE(raw_db.information_schema.copy_history(
+       table_name =&gt; 'RAW_DB.LANDING.ORDERS',
+       start_time =&gt; DATEADD('hour', -1, CURRENT_TIMESTAMP())))
+WHERE status &lt;&gt; 'Loaded';
+
+-- 2. Idle warehouse cost over 30 days
+SELECT warehouse_name,
+       SUM(credits_used_compute) - SUM(credits_attributed_compute_queries) AS idle_credits
+FROM snowflake.account_usage.warehouse_metering_history
+WHERE start_time &gt;= DATEADD('day', -30, CURRENT_DATE())
+GROUP BY warehouse_name
+ORDER BY idle_credits DESC;
+
+-- 3. Daily billed credits by service, after the cloud services adjustment
+SELECT usage_date, service_type, SUM(credits_billed) AS billed
+FROM snowflake.account_usage.metering_daily_history
+WHERE usage_date &gt;= DATEADD('day', -30, CURRENT_DATE())
+GROUP BY 1, 2
+ORDER BY 1, 3 DESC;
+
+-- 4. Most expensive serverless tasks this month
+SELECT database_name, schema_name, task_name, SUM(credits_used) AS credits
+FROM snowflake.account_usage.serverless_task_history
+WHERE start_time &gt;= DATE_TRUNC('month', CURRENT_DATE())
+GROUP BY 1, 2, 3
+ORDER BY credits DESC
+LIMIT 10;</code></pre>
+<p>Two gotchas from the docs. PIPE_USAGE_HISTORY can show credits with zero bytes and zero files, from background compaction and maintenance. Auto-refresh of external tables and directory tables runs on hidden internal pipes, so those rows show a NULL pipe name.</p>
+<div class="key"><b>Exam angles</b>"Snowpipe loads are missing from LOAD_HISTORY" is expected: use COPY_HISTORY. "Cost dashboard totals are higher than the invoice" usually means someone summed CREDITS_USED from an hourly view; use CREDITS_BILLED in METERING_DAILY_HISTORY. "Find the cost of dynamic table refreshes" is warehouse metering (or QUERY_HISTORY joined to refresh history), not a serverless view. "A warehouse runs one tiny task every five minutes and costs too much" shows up as high idle credits in WAREHOUSE_METERING_HISTORY.</div>
+</div></section>
+
+<section class="band" id="serverless-cost"><div class="wrap">
+<h2>Cost of serverless pipeline features</h2>
+<p>A serverless feature runs on compute Snowflake manages and sizes. You do not choose a warehouse, and you cannot suspend it the way you suspend a warehouse. It is billed in compute-hours metered per second, at a feature-specific multiplier listed in the Serverless Feature Credit Table of the Snowflake Service Consumption Table. Each feature is a separate invoice line that already includes its own cloud services usage. The multipliers change, so learn the billing unit and the monitoring view, not the rates.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Feature</th><th>Billing model</th><th>Edition</th><th>Where to see the spend</th></tr></thead><tbody>
+<tr><td>Snowpipe (file-based)</td><td>Fixed credits per GB loaded. Text formats (CSV, JSON, XML) billed on uncompressed size, binary formats (Parquet, Avro, ORC) on stored size. File count no longer matters for cost. This replaced per-second compute plus a per-1,000-files fee on August 1, 2025 for Business Critical and VPS accounts and on December 8, 2025 for Standard and Enterprise.</td><td>All</td><td>PIPE_USAGE_HISTORY; METERING_HISTORY service type PIPE</td></tr>
+<tr><td>External and directory table auto-refresh</td><td>Runs on Snowpipe internally but billed on compute and per-file overhead, not per GB</td><td>All</td><td>PIPE_USAGE_HISTORY with NULL pipe name</td></tr>
+<tr><td>Snowpipe Streaming, high-performance architecture</td><td>Credits per uncompressed GB ingested</td><td>All</td><td>METERING_HISTORY service type SNOWPIPE_STREAMING; SNOWPIPE_STREAMING_* views</td></tr>
+<tr><td>Snowpipe Streaming Classic</td><td>Serverless compute per second plus per second of active client connection</td><td>All</td><td>SNOWPIPE_STREAMING_CLIENT_HISTORY, METERING_HISTORY</td></tr>
+<tr><td>Serverless tasks</td><td>Compute-hours actually used, capped by SERVERLESS_TASK_MAX_STATEMENT_SIZE</td><td>All</td><td>SERVERLESS_TASK_HISTORY</td></tr>
+<tr><td>Automatic clustering</td><td>Clustering Classic: compute-hours for background reclustering; more DML on a clustered table means more reclustering. Optima Clustering (used by tables newly clustered from September 1, 2026, and by CLUSTER BY AUTO): billed per uncompressed GB ingested times an overlap factor, not compute-hours. Tables already clustered stay on Classic.</td><td>All</td><td>AUTOMATIC_CLUSTERING_HISTORY</td></tr>
+<tr><td>Search optimization (SOS)</td><td>Compute to build and maintain the search access path, plus storage for it</td><td>Enterprise+</td><td>SEARCH_OPTIMIZATION_HISTORY</td></tr>
+<tr><td>Materialized views</td><td>Compute for background maintenance, plus storage for results</td><td>Enterprise+</td><td>MATERIALIZED_VIEW_REFRESH_HISTORY</td></tr>
+<tr><td>Query Acceleration Service (QAS)</td><td>Serverless compute per second, only when queries are accelerated, billed separately from the warehouse; bounded by QUERY_ACCELERATION_MAX_SCALE_FACTOR (default 8, 0 means no limit)</td><td>Enterprise+</td><td>QUERY_ACCELERATION_HISTORY</td></tr>
+<tr><td>Dynamic table refresh</td><td>Not serverless. Refresh runs on the table's WAREHOUSE (or INITIALIZATION_WAREHOUSE for reinitialization), per second with the 60-second minimum. Change detection uses cloud services every cycle, so short target lags add cost even when nothing changed.</td><td>All</td><td>WAREHOUSE_METERING_HISTORY, QUERY_HISTORY, DYNAMIC_TABLE_REFRESH_HISTORY</td></tr>
+<tr><td>Serverless alerts</td><td>Compute-hours, up to XXLARGE-equivalent per run</td><td>All</td><td>SERVERLESS_ALERT_HISTORY; service type SERVERLESS_ALERTS</td></tr>
+<tr><td>Telemetry (event tables)</td><td>Serverless compute and cloud services to ingest events, plus storage of the event table</td><td>All</td><td>METERING_HISTORY service type TELEMETRY_DATA_INGEST</td></tr>
+</tbody></table></div>
+<h3>Cost levers per feature</h3>
+<ul>
+<li><b>Snowpipe:</b> cost follows bytes. Loading CSV as compressed Parquet does not change the bill for text, because text is billed uncompressed. File size still affects latency, so keep files around 100 to 250 MB compressed.</li>
+<li><b>Tasks:</b> a task that runs for seconds on its own warehouse pays a 60-second minimum plus idle time before auto-suspend on every run. A serverless task pays only for compute used. Add <code>WHEN SYSTEM$STREAM_HAS_DATA(...)</code> so empty runs are skipped; the check runs in cloud services and starts no compute.</li>
+<li><b>Clustering:</b> suspend it during a large backfill (<code>ALTER TABLE ... SUSPEND RECLUSTER</code>) and resume afterwards, and avoid clustering keys on tables with constant small updates unless queries need it.</li>
+<li><b>SOS and MVs:</b> both pay for maintenance on every change to the base table. A table with heavy churn and few point lookups is a poor candidate. Use <code>SYSTEM$ESTIMATE_SEARCH_OPTIMIZATION_COSTS</code> before enabling SOS.</li>
+<li><b>QAS:</b> check eligibility with <code>SYSTEM$ESTIMATE_QUERY_ACCELERATION('&lt;query_id&gt;')</code>, and lower the scale factor to cap spend. The docs state QAS is enabled by default in Gen2 standard warehouses and multi-cluster warehouses.</li>
+<li><b>Dynamic tables:</b> use the longest target lag the business accepts, and DOWNSTREAM on intermediate tables. A suspended warehouse with no upstream changes costs nothing for compute.</li>
+</ul>
+<div class="key"><b>Exam angles</b>"Thousands of small files make Snowpipe expensive" was the old answer (batch files). Under per-GB billing the file count does not change cost, so the answer now is about bytes or latency. "Which features need Enterprise?" Materialized views, search optimization and QAS; automatic clustering and serverless tasks do not. "Dynamic table cost is rising and no one changed the warehouse" often means a shorter target lag, more frequent full refreshes, or reinitialization.</div>
+</div></section>
+
+<section class="band" id="monitors-budgets"><div class="wrap">
+<h2>Resource monitors and budgets</h2>
+<p>Snowflake has two spend-control objects. They look similar and are tested together. The rule that settles most questions: <span class="hi">resource monitors can stop warehouses but cannot see serverless; budgets see almost everything but cannot stop anything on their own</span>.</p>
+<h3>Resource monitors</h3>
+<p>A resource monitor counts credits used by user-managed warehouses, including the cloud services those warehouses use, against a credit quota. At thresholds it can notify, suspend or suspend immediately. It cannot track serverless features (Snowpipe, Snowpipe Streaming, serverless tasks, automatic clustering, materialized views, SOS) or AI services, even when set at account level.</p>
+<ul>
+<li>One account-level monitor per account. Each warehouse can also have one warehouse-level monitor. A monitor can cover many warehouses.</li>
+<li>Actions: up to five NOTIFY triggers, one SUSPEND (lets running statements finish), one SUSPEND_IMMEDIATE (cancels them). Thresholds can exceed 100%.</li>
+<li>The quota resets monthly by default, or on a custom FREQUENCY and START_TIMESTAMP, at 12:00 AM UTC.</li>
+<li>The monitor counts all cloud services credits used by warehouses, even the part that the daily 10% adjustment would not bill.</li>
+<li>Only ACCOUNTADMIN can create resource monitors and attach them. Others can be granted MONITOR or MODIFY on one. Up to five non-admin users with verified emails can get notifications, for warehouse monitors only.</li>
+<li>It is not a hard cap: suspension takes time and SUSPEND lets queries finish. Set the suspend trigger below 100% if overshoot matters.</li>
+<li>Available in all editions; replicating them needs Business Critical.</li>
+</ul>
+<pre><code>USE ROLE ACCOUNTADMIN;
+CREATE RESOURCE MONITOR elt_monthly WITH
+  CREDIT_QUOTA = 800
+  FREQUENCY = MONTHLY
+  START_TIMESTAMP = IMMEDIATELY
+  NOTIFY_USERS = (data_eng_lead)
+  TRIGGERS ON 70 PERCENT DO NOTIFY
+           ON 90 PERCENT DO SUSPEND
+           ON 100 PERCENT DO SUSPEND_IMMEDIATE;
+
+ALTER WAREHOUSE elt_wh SET RESOURCE_MONITOR = elt_monthly;</code></pre>
+<h3>Budgets</h3>
+<p>A budget sets a monthly credit spending limit (calendar month, UTC) and notifies when spending is projected to exceed it. It does not enforce a hard stop by itself. It covers warehouses and serverless features: AUTO_CLUSTERING, MATERIALIZED_VIEW, PIPE, QUERY_ACCELERATION, SEARCH_OPTIMIZATION, SERVERLESS_ALERTS, SERVERLESS_TASK, SNOWPIPE_STREAMING, REPLICATION, DATA_QUALITY_MONITORING, SNOWPARK_CONTAINER_SERVICES, WAREHOUSE_METERING and some AI services. Event table ingestion (TELEMETRY_DATA_INGEST) and Openflow can be tracked by custom budgets through tags.</p>
+<ul>
+<li><b>Account budget:</b> all credit usage in the account. It must be activated. Managed through the BUDGET_ADMIN and BUDGET_VIEWER application roles.</li>
+<li><b>Custom budgets:</b> up to 1,000 per account. Track objects you add one by one or every object with a given tag value. Creating one needs the SNOWFLAKE.BUDGET_CREATOR database role, CREATE SNOWFLAKE.CORE.BUDGET on a schema (plus USAGE on its database and schema, and the USAGE_VIEWER database role); adding an object needs APPLYBUDGET on it.</li>
+<li><b>Notifications:</b> email, cloud queue (SNS, Event Grid, Pub/Sub) or webhook (Slack, Teams, PagerDuty) through a notification integration.</li>
+<li><b>Custom actions:</b> up to 10 per budget. Each calls an owner's-rights stored procedure at a percentage threshold, on PROJECTED or ACTUAL spend, for example to suspend a warehouse or a task. Cycle-start actions run a procedure when a new month begins, for example to resume what you suspended.</li>
+<li><b>Latency:</b> budgets refresh periodically, up to 6.5 hours by default. A low-latency tier refreshes about hourly and multiplies the budget's own compute cost by 12.</li>
+<li><b>Limits:</b> budgets are not replicated and do not monitor hybrid tables.</li>
+</ul>
+<pre><code>-- Custom budget for every object tagged cost_center = 'ingest'
+CREATE SNOWFLAKE.CORE.BUDGET finops.budgets.ingest_budget();
+CALL finops.budgets.ingest_budget!SET_SPENDING_LIMIT(1500);
+CALL finops.budgets.ingest_budget!ADD_RESOURCE_TAG(
+  (SELECT SYSTEM$REFERENCE('TAG', 'governance.tags.cost_center', 'SESSION', 'APPLYBUDGET')),
+  'ingest');
+
+-- At 90% of projected spend, call a procedure that suspends serverless tasks
+CALL finops.budgets.ingest_budget!ADD_CUSTOM_ACTION(
+  SYSTEM$REFERENCE('PROCEDURE', 'ops.admin.suspend_ingest_tasks()'),
+  ARRAY_CONSTRUCT(),
+  'PROJECTED',
+  90);</code></pre>
+<p>ADD_RESOURCE_TAG adds one tag value; the newer <code>SET_RESOURCE_TAGS</code> method takes an array of tag/value pairs plus <code>'UNION'</code> or <code>'INTERSECTION'</code>. The custom action procedure must run with owner's rights, must be granted to the SNOWFLAKE application (USAGE on its database, schema and procedure), must finish within 30 minutes and should be idempotent because Snowflake retries a failed action once.</p>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Resource monitor</th><th>Budget</th></tr></thead><tbody>
+<tr><td>Covers</td><td>Warehouses only</td><td>Warehouses, serverless features, tagged objects, some AI</td></tr>
+<tr><td>Can stop spend</td><td>Yes: suspends warehouses</td><td>Only through a stored procedure you write</td></tr>
+<tr><td>Speed</td><td>Near real time</td><td>Hours (6.5 h default, about 1 h on low latency)</td></tr>
+<tr><td>Period</td><td>Monthly by default, or daily, weekly, yearly, never</td><td>Calendar month only</td></tr>
+<tr><td>Who creates</td><td>ACCOUNTADMIN only</td><td>Delegable with BUDGET_CREATOR</td></tr>
+<tr><td>Forecasting</td><td>No</td><td>Yes: notifies on projected overspend</td></tr>
+</tbody></table></div>
+<p>One documentation inconsistency: the budgets page gives up to 6.5 hours of refresh latency, while some AI cost pages say up to 8 hours (about 2 hours with low latency). Either way, a budget reacts hours after the spend.</p>
+<div class="key"><b>Exam angles</b>"An account-level monitor at 100% SUSPEND did not stop rising Snowpipe and clustering costs": monitors cannot see serverless; use a budget. "Hard stop on the ELT warehouse at 500 credits": resource monitor with SUSPEND_IMMEDIATE. "Alert finance when the ingestion team is on track to overspend this month, across pipes, tasks and warehouses": custom budget on a tag. "Automatically suspend serverless tasks when a budget is hit": budget custom action calling a procedure.</div>
+</div></section>
+
+<section class="band" id="event-tables"><div class="wrap">
+<h2>Event tables, logging and tracing</h2>
+<p>History views tell you that a task failed. They do not tell you what happened inside a Python UDF on row 4 million. For that, Snowflake collects telemetry from your code into an <span class="hi">event table</span>. The data follows the OpenTelemetry model, so tools such as Datadog, Grafana and Observe can read it. Snowflake markets this observability stack as Snowflake Trail.</p>
+<h3>Three kinds of telemetry</h3>
+<ul>
+<li><b>Logs:</b> free-text messages your handler emits with a standard logging library, each with a severity. Best for detail about one invocation.</li>
+<li><b>Traces:</b> structured spans, one per UDF or procedure execution, with key-value attributes and span events. Best for timing and finding slow steps. A span can hold at most 128 trace events.</li>
+<li><b>Metrics:</b> CPU and memory figures Snowflake generates automatically for handler code.</li>
+</ul>
+<p>There is also a fourth record type, events, that Snowflake emits on your behalf for pipeline objects: Snowpipe, tasks, dynamic tables, Iceberg automated refresh and others. These are controlled by <code>LOG_EVENT_LEVEL</code>.</p>
+<h3>Setting up the event table</h3>
+<p>Every account has a default event table, <code>SNOWFLAKE.TELEMETRY.EVENTS</code>, active by default, with a view <code>SNOWFLAKE.TELEMETRY.EVENTS_VIEW</code>. Access is through application roles: EVENTS_VIEWER can query the view, EVENTS_ADMIN can also truncate and delete from the table and manage row access policies on the view. You can instead create your own event table (columns are predefined) and make it active for the account or for one database. A database-level event table overrides the account one for objects in that database, and requires Enterprise Edition.</p>
+<pre><code>CREATE EVENT TABLE ops.telemetry.pipeline_events;
+
+-- Needs ACCOUNTADMIN plus OWNERSHIP or INSERT on the event table
+ALTER ACCOUNT SET EVENT_TABLE = ops.telemetry.pipeline_events;
+ALTER DATABASE sales_db SET EVENT_TABLE = ops.telemetry.sales_events;  -- Enterprise
+
+GRANT APPLICATION ROLE SNOWFLAKE.EVENTS_VIEWER TO ROLE pipeline_ops;</code></pre>
+<p>Event tables in a primary database are skipped by replication. To stop collecting entirely, <code>ALTER ACCOUNT SET EVENT_TABLE = NONE</code>.</p>
+<h3>Telemetry levels</h3>
+<p>Having an event table is not enough. Nothing is captured until the relevant level allows it. If LOG_LEVEL is unset everywhere, the effective level is OFF.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Parameter</th><th>Controls</th><th>Values</th></tr></thead><tbody>
+<tr><td><code>LOG_LEVEL</code></td><td>Log messages from handler code</td><td>TRACE, DEBUG, INFO, WARN, ERROR, FATAL, OFF (captures the level and anything more severe)</td></tr>
+<tr><td><code>TRACE_LEVEL</code></td><td>Spans and span events</td><td>ALWAYS, ON_EVENT (only spans that add custom events), OFF</td></tr>
+<tr><td><code>METRIC_LEVEL</code></td><td>CPU and memory metrics</td><td>ALL, NONE</td></tr>
+<tr><td><code>LOG_EVENT_LEVEL</code></td><td>Events from pipes, tasks, dynamic tables, Iceberg refresh and similar objects</td><td>Severity scale, for example INFO, WARN, ERROR</td></tr>
+</tbody></table></div>
+<p>Levels can be set on the account, database, schema, individual function or procedure (and pipeline object for LOG_EVENT_LEVEL), user and session. In the object hierarchy the lowest scope wins (account, then database, schema, object). When both a session level and an object level apply, the <b>more verbose</b> one wins: session DEBUG plus object ERROR gives DEBUG. Setting a level needs <code>MODIFY LOG LEVEL</code> on the account for the account level; for an object, MODIFY LOG LEVEL on the account <b>and</b> MODIFY on the object (plus USAGE on its database and schema); and <code>MODIFY SESSION LOG LEVEL</code> for sessions. TRACE_LEVEL, METRIC_LEVEL and LOG_EVENT_LEVEL follow the same pattern with their own privilege names.</p>
+<pre><code>ALTER ACCOUNT SET LOG_LEVEL = WARN;                       -- production default
+ALTER FUNCTION clean_addr(VARCHAR) SET LOG_LEVEL = DEBUG;  -- one noisy function
+ALTER PROCEDURE load_orders() SET TRACE_LEVEL = ALWAYS;
+ALTER SCHEMA sales_db.marts SET LOG_EVENT_LEVEL = ERROR;  -- DT refresh failure events
+SHOW PARAMETERS LIKE 'LOG_LEVEL' IN FUNCTION clean_addr(VARCHAR);</code></pre>
+<h3>Emitting telemetry from code</h3>
+<pre><code>-- Python handler: use the standard logging module
+CREATE OR REPLACE PROCEDURE load_orders()
+RETURNS STRING LANGUAGE PYTHON RUNTIME_VERSION = '3.11'
+PACKAGES = ('snowflake-snowpark-python') HANDLER = 'run'
+AS $$
+import logging
+logger = logging.getLogger("orders_loader")      # stored in the SCOPE column
+def run(session):
+    logger.info("starting load")
+    n = session.sql("INSERT INTO orders SELECT * FROM orders_stage").collect()[0][0]
+    logger.info("loaded rows", extra={"rows": n})  # extra goes to RECORD_ATTRIBUTES
+    return "OK"
+$$;
+
+-- Snowflake Scripting
+BEGIN
+  SYSTEM$LOG_INFO('nightly merge started');
+  SYSTEM$ADD_EVENT('merge_done', {'rows': 1200});     -- span event
+EXCEPTION
+  WHEN OTHER THEN
+    SYSTEM$LOG_ERROR('merge failed: ' || SQLERRM);
+    RAISE;
+END;</code></pre>
+<p>Java uses SLF4J, JavaScript uses <code>snowflake.log()</code> and <code>snowflake.addEvent()</code>, and Python spans use the <code>snowflake-telemetry-python</code> package. Unhandled exceptions are logged automatically at the highest severity for the runtime (FATAL for Python), provided the log level is ERROR or more verbose (or the trace level is ALWAYS or ON_EVENT for trace entries); <code>ENABLE_UNHANDLED_EXCEPTIONS_REPORTING = FALSE</code> turns this off. Messages from threads you start yourself in free-threaded Python runtimes are not captured.</p>
+<h3>Reading the event table</h3>
+<p>Key columns: <code>TIMESTAMP</code> (UTC), <code>RECORD_TYPE</code> (LOG, SPAN, SPAN_EVENT, METRIC, EVENT), <code>RESOURCE_ATTRIBUTES</code> (database, schema, executable name and type, user, warehouse), <code>SCOPE</code>, <code>RECORD</code> (severity, span name), <code>RECORD_ATTRIBUTES</code> and <code>VALUE</code> (the message or metric value).</p>
+<pre><code>SELECT timestamp,
+       resource_attributes:"snow.executable.name"::STRING AS source,
+       record:"severity_text"::STRING AS severity,
+       value::STRING AS message
+FROM ops.telemetry.pipeline_events
+WHERE record_type = 'LOG'
+  AND record:"severity_text" IN ('ERROR', 'FATAL')
+  AND timestamp &gt; DATEADD('hour', -1, CURRENT_TIMESTAMP())
+ORDER BY timestamp DESC;</code></pre>
+<h3>Cost</h3>
+<p>Telemetry ingestion is serverless, billed as <code>TELEMETRY_DATA_INGEST</code>, and the event table also uses storage. Volume drives cost. A UDF called on every row with INFO logging can write one record per row, so production should run at WARN or ERROR and raise the level only on the object being debugged.</p>
+<div class="key"><b>Exam angles</b>"Logging code was added but the event table is empty": check that an event table is active and that LOG_LEVEL is set (unset means OFF). "Session set to DEBUG, function set to ERROR": DEBUG wins because the more verbose level applies. "Separate telemetry for one database": database-level EVENT_TABLE, Enterprise. "Telemetry bill spiked after a release": a per-row UDF logging at INFO or DEBUG.</div>
+</div></section>
+
+<section class="band" id="alerts-notifications"><div class="wrap">
+<h2>Alerts and notification integrations</h2>
+<p>Monitoring is only useful if someone hears about problems. Snowflake has a native object for "check a condition, then act" (the alert), and integrations that deliver messages outside Snowflake.</p>
+<h3>Alerts</h3>
+<p>An alert is a schema-level object with a condition (a SQL query), an action (a SQL statement or Snowflake Scripting block) and, for scheduled alerts, a schedule. If the condition query returns one or more rows, the action runs.</p>
+<ul>
+<li><b>Scheduled alert:</b> <code>SCHEDULE</code> is a number of minutes or a CRON expression; the condition is evaluated against all data each time.</li>
+<li><b>Alert on new data:</b> omit SCHEDULE. The alert fires when new rows arrive in one table, view or event table, which needs change tracking on. The condition cannot use joins, CTEs, DML or procedure calls, and Iceberg tables are not supported.</li>
+<li><b>Compute:</b> give a WAREHOUSE, or omit it for a serverless alert (billed as SERVERLESS_ALERTS, up to XXLARGE-equivalent). For infrequent alerts serverless is cheaper, because a warehouse charges at least one minute each time it resumes.</li>
+<li><b>Lifecycle:</b> alerts are created <span class="hi">suspended</span>; run <code>ALTER ALERT ... RESUME</code>. <code>SUSPEND_ALERT_AFTER_NUM_FAILURES</code> auto-suspends after repeated failures. You cannot convert a scheduled alert to a new-data alert or back.</li>
+<li><b>Privileges:</b> EXECUTE ALERT on the account (plus EXECUTE MANAGED ALERT for serverless), CREATE ALERT on the schema, USAGE on the warehouse if one is used.</li>
+<li><b>Monitoring:</b> INFORMATION_SCHEMA.ALERT_HISTORY (recent) and ACCOUNT_USAGE.ALERT_HISTORY (a year). Alert runs show in query history under the user SYSTEM.</li>
+</ul>
+<p>To avoid gaps and double counting, filter on the alert's scheduled time window, not the wall clock. <code>SNOWFLAKE.ALERT.SCHEDULED_TIME()</code> and <code>SNOWFLAKE.ALERT.LAST_SUCCESSFUL_SCHEDULED_TIME()</code> give that window. Inside the action, <code>SNOWFLAKE.ALERT.GET_CONDITION_QUERY_UUID()</code> with <code>RESULT_SCAN</code> returns the rows the condition found, so the message can list them.</p>
+<pre><code>CREATE OR REPLACE ALERT ops.monitor.failed_loads_alert
+  SCHEDULE = '15 MINUTE'            -- no WAREHOUSE: serverless alert
+  IF (EXISTS (
+    SELECT 1
+    FROM TABLE(raw_db.information_schema.copy_history(
+           table_name =&gt; 'RAW_DB.LANDING.ORDERS',
+           start_time =&gt; SNOWFLAKE.ALERT.LAST_SUCCESSFUL_SCHEDULED_TIME()))
+    WHERE status IN ('Load failed', 'Partially loaded')))
+  THEN
+    CALL SYSTEM$SEND_EMAIL(
+      'ops_email_int',
+      'oncall@example.com',
+      'Orders load failures',
+      'One or more order files failed to load. Check COPY_HISTORY.');
+
+ALTER ALERT ops.monitor.failed_loads_alert RESUME;</code></pre>
+<h3>Notification integrations</h3>
+<p>A notification integration is an account-level object that lets Snowflake send messages out. Creating one needs CREATE INTEGRATION (or CREATE NOTIFICATION INTEGRATION) on the account; using one needs USAGE on it.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Type</th><th>Destination</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>TYPE = EMAIL</code></td><td>Email to users of the same account</td><td>Recipients must be Snowflake users with verified email addresses. ALLOWED_RECIPIENTS restricts the list; DEFAULT_RECIPIENTS and DEFAULT_SUBJECT apply to SYSTEM$SEND_SNOWFLAKE_NOTIFICATION.</td></tr>
+<tr><td><code>TYPE = WEBHOOK</code></td><td>Slack, Microsoft Teams, PagerDuty, Jira, ServiceNow only</td><td>The secret part of the URL or key is stored in a GENERIC_STRING secret object and referenced by placeholder <code>SNOWFLAKE_WEBHOOK_SECRET</code>; the body template uses <code>SNOWFLAKE_WEBHOOK_MESSAGE</code>. The sender needs READ on the secret.</td></tr>
+<tr><td><code>TYPE = QUEUE, DIRECTION = OUTBOUND</code></td><td>Amazon SNS, Azure Event Grid, Google Pub/Sub</td><td>Must be on the same cloud as the Snowflake account. At-least-once delivery, so deduplicate on messageId.</td></tr>
+</tbody></table></div>
+<pre><code>CREATE NOTIFICATION INTEGRATION ops_email_int
+  TYPE = EMAIL
+  ENABLED = TRUE
+  ALLOWED_RECIPIENTS = ('oncall@example.com', 'lead@example.com');
+
+-- Newer, channel-agnostic procedure
+CALL SYSTEM$SEND_SNOWFLAKE_NOTIFICATION(
+  SNOWFLAKE.NOTIFICATION.TEXT_PLAIN(
+    SNOWFLAKE.NOTIFICATION.SANITIZE_WEBHOOK_CONTENT('Dynamic table refresh failed')),
+  SNOWFLAKE.NOTIFICATION.INTEGRATION('ops_slack_int'));</code></pre>
+<p><code>SYSTEM$SEND_EMAIL(integration, recipients, subject, body [, 'text/html'])</code> sends email only. If any recipient is outside ALLOWED_RECIPIENTS, nothing is sent. <code>SYSTEM$SEND_SNOWFLAKE_NOTIFICATION</code> sends to email, webhook or queue integrations, and can send to several at once. Delivery history is in the INFORMATION_SCHEMA <code>NOTIFICATION_HISTORY</code> table function.</p>
+<h3>Which features can use which integration type</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Feature</th><th>Setting</th><th>Integration types</th></tr></thead><tbody>
+<tr><td>Snowpipe error notifications (auto-ingest, REST insertFiles, Kafka connector with Snowpipe)</td><td><code>ERROR_INTEGRATION</code> on CREATE/ALTER PIPE</td><td>Queue only (SNS standard topic, Event Grid, Pub/Sub). Reports the first error per file; partial loads do not notify.</td></tr>
+<tr><td>Task failure and success</td><td><code>ERROR_INTEGRATION</code> (root task of a graph) and <code>SUCCESS_INTEGRATION</code></td><td>Queue only; email and webhook are not supported here</td></tr>
+<tr><td>Alerts, procedures, task bodies</td><td>Call SYSTEM$SEND_EMAIL or SYSTEM$SEND_SNOWFLAKE_NOTIFICATION</td><td>Email, webhook, queue</td></tr>
+<tr><td>Budgets</td><td>Budget notification methods</td><td>Email, queue, webhook</td></tr>
+<tr><td>Resource monitors</td><td>NOTIFY trigger</td><td>Email to admins and up to five verified users</td></tr>
+</tbody></table></div>
+<p>Snowsight also offers task alerts that send email or webhook messages when a task's error rate crosses a threshold. They need <code>LOG_EVENT_LEVEL = INFO</code> on the monitored tasks; at WARN or ERROR the error rate is overstated, and at OFF the alert never fires.</p>
+<div class="key"><b>Exam angles</b>"Send pipe load errors to Slack" cannot be done with the pipe's ERROR_INTEGRATION (queue only); route through SNS to Slack, or use an alert on COPY_HISTORY with a webhook integration. "The alert was created but never ran" means it is still suspended. "An email integration fails to create" usually means an ALLOWED_RECIPIENTS address is not a verified user. "Check every 5 minutes, cheapest option" is a serverless alert, not a warehouse alert.</div>
+</div></section>
+
+<section class="band" id="snowsight-observability"><div class="wrap">
+<h2>Pipeline observability in Snowsight</h2>
+<p>Snowsight puts the same data on screens, which is often faster for triage. Menu labels move between releases, so learn what each surface shows rather than the exact click path.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Surface</th><th>What it shows</th><th>Backed by</th></tr></thead><tbody>
+<tr><td>Monitoring: Query History</td><td>Every query with status, duration, warehouse and Query Profile. The Query Telemetry tab draws a trace of spans for procedures and UDFs.</td><td>QUERY_HISTORY, event table</td></tr>
+<tr><td>Monitoring: Copy History</td><td>Load activity for COPY and Snowpipe per table, with failed files and errors</td><td>COPY_HISTORY</td></tr>
+<tr><td>Monitoring or Transformation: Task History / Tasks</td><td>Task graph runs filterable by latest status (Succeeded, Failed, Canceled, Skipped), each task's run history, and the graph view. More than 7 days needs extra privileges.</td><td>TASK_HISTORY, COMPLETE_TASK_GRAPHS, CURRENT_TASK_GRAPHS</td></tr>
+<tr><td>Transformation: Dynamic tables</td><td>Scheduling state and last refresh status for all dynamic tables; per table, refresh history and a graph that highlights the upstream table behind an UPSTREAM_FAILED state</td><td>DYNAMIC_TABLE_REFRESH_HISTORY, DYNAMIC_TABLES, DYNAMIC_TABLE_GRAPH_HISTORY</td></tr>
+<tr><td>Monitoring: Traces and Logs</td><td>Trace explorer and log search over the active event table</td><td>Event table</td></tr>
+<tr><td>Admin: Cost Management</td><td>Consumption by service and warehouse, budgets, resource monitors, per-user quotas</td><td>METERING views, budgets</td></tr>
+<tr><td>dbt Projects</td><td>Run history and task graphs for dbt Project objects (see "Snowpark, notebooks, Git and dbt Projects")</td><td>TASK_HISTORY, QUERY_HISTORY</td></tr>
+</tbody></table></div>
+<h3>A failure-alerting pattern for pipelines</h3>
+<div class="flow"><div><b>Step 1</b><span>Set LOG_EVENT_LEVEL on tasks, pipes or dynamic tables</span></div><i>→</i><div class="o"><b>Step 2</b><span>Events land in the active event table</span></div><i>→</i><div><b>Step 3</b><span>Serverless alert queries new ERROR events</span></div><i>→</i><div class="o"><b>Step 4</b><span>Action sends Slack or email via integration</span></div></div>
+<p>Dynamic table refresh events, for example, carry <code>snow.executable.type = 'DYNAMIC_TABLE'</code> in RESOURCE_ATTRIBUTES, <code>refresh.status</code> as the record name, and the state and error message in VALUE. An alert can watch for these with a new-data or scheduled condition.</p>
+<pre><code>CREATE OR REPLACE ALERT ops.monitor.dt_failures
+  SCHEDULE = '5 MINUTE'
+  IF (EXISTS (
+    SELECT 1 FROM ops.telemetry.pipeline_events
+    WHERE resource_attributes:"snow.executable.type" = 'DYNAMIC_TABLE'
+      AND record:"name" = 'refresh.status'
+      AND record:"severity_text" = 'ERROR'
+      AND timestamp BETWEEN SNOWFLAKE.ALERT.LAST_SUCCESSFUL_SCHEDULED_TIME()
+                        AND SNOWFLAKE.ALERT.SCHEDULED_TIME()))
+  THEN
+    CALL SYSTEM$SEND_SNOWFLAKE_NOTIFICATION(
+      SNOWFLAKE.NOTIFICATION.TEXT_PLAIN(
+        SNOWFLAKE.NOTIFICATION.SANITIZE_WEBHOOK_CONTENT('A dynamic table refresh failed')),
+      SNOWFLAKE.NOTIFICATION.INTEGRATION('ops_slack_int'));</code></pre>
+<h3>Freshness, not just failure</h3>
+<p>A pipeline can succeed and still be late. For dynamic tables, the INFORMATION_SCHEMA <code>DYNAMIC_TABLES</code> function reports <code>TIME_WITHIN_TARGET_LAG_RATIO</code> and <code>MAXIMUM_LAG_SEC</code>; a ratio under about 0.9 means the table misses its target most of the time. For tasks, compare SCHEDULED_TIME to COMPLETED_TIME in TASK_HISTORY. For data itself, data metric functions such as FRESHNESS are covered in "Data governance for engineers".</p>
+<div class="key"><b>Exam angles</b>"Which upstream table caused UPSTREAM_FAILED?" is the dynamic table graph in Snowsight. "Find the slow step inside a stored procedure" is the trace (TRACE_LEVEL = ALWAYS, then Query Telemetry or Traces and Logs), not the Query Profile alone. "Real-time notification of each failed dynamic table refresh" is LOG_EVENT_LEVEL plus an event table plus an alert, because ACCOUNT_USAGE lags by hours.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A Snowpipe load failed 20 minutes ago. An engineer queries SNOWFLAKE.ACCOUNT_USAGE.COPY_HISTORY and finds nothing. What should they do?</summary><p>Query the INFORMATION_SCHEMA.COPY_HISTORY table function in the target table's database. ACCOUNT_USAGE.COPY_HISTORY can lag by up to 2 hours, while the table function has no latency and keeps 14 days.</p></details>
+<details><summary>The account has a resource monitor at 100% SUSPEND_IMMEDIATE, yet monthly credits went well past the quota. Usage shows growth in PIPE, SERVERLESS_TASK and AUTO_CLUSTERING. Why, and what fixes the visibility gap?</summary><p>Resource monitors only track warehouses and the cloud services they use; they cannot see serverless features. A budget (account budget or a custom budget on a tag) covers those services and can call a stored procedure as a custom action if something must be suspended.</p></details>
+<details><summary>A FinOps dashboard sums CREDITS_USED from WAREHOUSE_METERING_HISTORY and METERING_HISTORY, and the total is higher than the invoice. What is wrong?</summary><p>Those hourly views report credits before the daily cloud services adjustment, and summing both double counts warehouses. Use CREDITS_BILLED from METERING_DAILY_HISTORY, which includes the negative CREDITS_ADJUSTMENT_CLOUD_SERVICES.</p></details>
+<details><summary>A developer added logger.info() calls to a Python UDF, but the event table has no rows from it. The default event table is active. What is the most likely cause?</summary><p>LOG_LEVEL is not set, and an unset level means OFF, or it is set to WARN or higher so INFO messages are dropped. Set LOG_LEVEL = INFO (or DEBUG) on the function, schema or session.</p></details>
+<details><summary>The team wants a Slack message whenever any file fails in a Snowpipe auto-ingest pipe. They try to set the pipe's ERROR_INTEGRATION to a webhook integration and it fails. What are the options?</summary><p>Pipe error notifications support only outbound queue integrations (SNS, Event Grid, Pub/Sub) on the account's cloud. Either send to the queue and forward to Slack from there, or create an alert on COPY_HISTORY that calls SYSTEM$SEND_SNOWFLAKE_NOTIFICATION with a webhook integration.</p></details>
+<details><summary>An alert that checks a table every 10 minutes was created two days ago but ALERT_HISTORY shows no runs. Why?</summary><p>Alerts are created suspended. Run ALTER ALERT ... RESUME. Also check the owner has EXECUTE ALERT (and EXECUTE MANAGED ALERT if it is serverless).</p></details>
+<details><summary>A cost review finds a dynamic table pipeline with a 1-minute target lag whose cloud services usage is high, even overnight when sources rarely change. Why, and what is the fix?</summary><p>Each refresh cycle runs change detection in cloud services even when nothing changed and the warehouse stays suspended. Lengthen the target lag, or use DOWNSTREAM on intermediate tables, so checks happen less often.</p></details>
+<details><summary>Analysts need to query cost and load history in ACCOUNT_USAGE but must not see LOGIN_HISTORY. What do you grant?</summary><p>The SNOWFLAKE.USAGE_VIEWER database role. IMPORTED PRIVILEGES on the SNOWFLAKE database would open every view, including security views.</p></details>
+<details><summary>A session runs with LOG_LEVEL = DEBUG, and the procedure it calls has LOG_LEVEL = ERROR. Which messages are captured?</summary><p>DEBUG and above. When both session and object levels apply, Snowflake uses the more verbose one.</p></details>
+<details><summary>After a release the TELEMETRY_DATA_INGEST line on the bill jumped. A new UDF called on every row logs at INFO. What should change?</summary><p>Telemetry ingestion is billed serverless by volume, and a per-row UDF can write a record for every row. Raise that function's LOG_LEVEL to WARN or ERROR, log conditionally, and keep the account default at WARN in production.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage">Account Usage</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/info-schema">Snowflake Information Schema</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/metering_history">METERING_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/metering_daily_history">METERING_DAILY_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/warehouse_metering_history">WAREHOUSE_METERING_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/pipe_usage_history">PIPE_USAGE_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/copy_history">COPY_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/cost-understanding-compute">Understanding compute cost</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/query-acceleration-service">Using the Query Acceleration Service</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables-cost">Understanding costs for dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/monitoring">Monitor dynamic tables</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/resource-monitors">Working with resource monitors</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/budgets">Monitor credit usage with budgets</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/budgets/custom-actions">Custom actions for budgets</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/logging-tracing/logging-tracing-overview">Logging, tracing, and metrics</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/logging-tracing/event-table-setting-up">Event table overview and setup</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/logging-tracing/event-table-columns">Event table columns</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/logging-tracing/telemetry-levels">Setting levels for logging, metrics, and tracing</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/logging-tracing/logging-python">Logging messages in Python</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/logging-tracing/logging-tracing-billing">Costs of telemetry data collection</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/builders/observability">Observability in Snowflake apps</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/alerts">Setting up alerts based on data in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/notifications/about-notifications">Notifications in Snowflake</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/notifications/email-notifications">Email notifications</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/notifications/webhook-notifications">Webhook notifications</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/stored-procedures/system_send_email">SYSTEM$SEND_EMAIL</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-errors">Snowpipe error notifications</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-errors">Task error and success notifications</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tasks-errors-integrate">Enabling error notifications for tasks</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/ui-snowsight-tasks">View tasks and task graphs in Snowsight</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-billing">Snowpipe costs</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-high-performance-cost">Snowpipe Streaming high-performance architecture: costs</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/tables-auto-reclustering">Automatic Clustering</a></li>
+<li><a href="https://docs.snowflake.com/en/user-guide/intro-editions">Snowflake editions</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/classes/budget/methods/add_resource_tag">ADD_RESOURCE_TAG (budget method)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/classes/budget/methods/set_resource_tags">SET_RESOURCE_TAGS (budget method)</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/logging-tracing/logging-snowflake-scripting">Logging messages in Snowflake Scripting</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/logging-tracing/tracing-snowflake-scripting">Emitting trace events in Snowflake Scripting</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/logging-tracing/unhandled-exception-messages">Unhandled exception messages</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/stored-procedures/system_send_snowflake_notification">SYSTEM$SEND_SNOWFLAKE_NOTIFICATION</a></li>
+</ul>
+</div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/performance/">← 6. Performance optimization</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/protection/">8. Storage and data protection →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

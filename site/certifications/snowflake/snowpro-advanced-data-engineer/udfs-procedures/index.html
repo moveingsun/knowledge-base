@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UDFs, stored procedures and external access · Data Engineer study guide</title>
+<meta name="description" content="SQL, Python, Java, JavaScript and Scala UDFs, UDTFs and vectorized UDFs, secure UDFs, stored procedures with caller&#x27;s vs owner&#x27;s rights, Snowflake Scripting, external functions and external access integrations.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-data-engineer/udfs-procedures/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-data-engineer/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Data Engineer study guide</a>
+<p class="c" style="margin:0 0 4px;font-weight:500">Chapter 10 of 12 · Domain 5 · Data Transformation · 25%</p>
+<h1>UDFs, stored procedures and external access</h1>
+<p class="lede">SQL, Python, Java, JavaScript and Scala UDFs, UDTFs and vectorized UDFs, secure UDFs, stored procedures with caller&#x27;s vs owner&#x27;s rights, Snowflake Scripting, external functions and external access integrations.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#choosing">UDF or stored procedure, and which language</a><a href="#scalar-udfs">Scalar UDFs, packages, imports and staged files</a><a href="#udtfs">UDTFs, vectorized UDFs and UDAFs</a><a href="#secure-memoizable">Secure UDFs and memoizable functions</a><a href="#procedures-rights">Stored procedures and execution rights</a><a href="#scripting">Snowflake Scripting</a><a href="#external-access">External functions vs external access integrations</a><a href="#quiz">Check yourself</a><a href="#sources">Sources</a><a href="#next">Keep going</a>
+</div></nav>
+
+<section class="band" id="choosing"><div class="wrap">
+<h2>UDF or stored procedure, and which language</h2>
+<p>Snowflake lets you extend SQL with your own code in two kinds of object. A <span class="hi">user-defined function</span> (UDF) computes and returns a value inside a SQL statement. A <span class="hi">stored procedure</span> runs a sequence of operations, including DDL and DML, and is invoked on its own with <code>CALL</code>. Most exam scenarios in this area start with picking the right one.</p>
+
+<div class="tw"><table class="stack"><thead><tr><th>Aspect</th><th>UDF (scalar or table)</th><th>Stored procedure</th></tr></thead><tbody>
+<tr><td>Purpose</td><td>Calculate and return a value</td><td>Perform work: run SQL, DDL, DML, administration, pipeline steps</td></tr>
+<tr><td>How it is called</td><td>Inside an expression: <code>SELECT my_udf(col) FROM t</code></td><td>As its own statement: <code>CALL my_proc(...)</code></td></tr>
+<tr><td>Per statement</td><td>Many UDFs in one statement</td><td>One procedure per statement</td></tr>
+<tr><td>Return value</td><td>Required</td><td>Optional (a RETURNS clause is still required; returns NULL if nothing returned)</td></tr>
+<tr><td>DML and DDL inside</td><td>No. Queries only (and only in some languages)</td><td>Yes, including calling other procedures, even recursively</td></tr>
+<tr><td>Use result in SQL</td><td>Directly</td><td>Not directly. Use a Scripting variable, <code>RESULT_SCAN(LAST_QUERY_ID())</code>, or a tabular procedure in <code>FROM TABLE(...)</code></td></tr>
+<tr><td>Handler languages</td><td>SQL, Python, Java, JavaScript, Scala (plus Snowflake Scripting in SQL UDFs)</td><td>Snowflake Scripting (SQL), Python, Java, JavaScript, Scala</td></tr>
+</tbody></table></div>
+
+<h3>Choosing a handler language</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Language</th><th>Handler location</th><th>Shareable in Secure Data Sharing</th><th>External network access</th><th>Choose it when</th></tr></thead><tbody>
+<tr><td>SQL</td><td>Inline</td><td>Yes</td><td>No</td><td>Logic is an expression or a lookup query. Fastest to write, best optimized, the only kind that can be memoizable.</td></tr>
+<tr><td>JavaScript</td><td>Inline</td><td>Yes</td><td>No</td><td>Procedural logic or string/JSON manipulation with no third-party libraries, and the function must be shared.</td></tr>
+<tr><td>Python</td><td>Inline or staged</td><td>No</td><td>Yes</td><td>You need libraries (Anaconda or PyPI), ML scoring, pandas, file processing, API calls.</td></tr>
+<tr><td>Java</td><td>Inline or staged (JAR)</td><td>No</td><td>Yes</td><td>Existing JVM code or libraries, strong typing, high-throughput parsing.</td></tr>
+<tr><td>Scala</td><td>Inline or staged (JAR)</td><td>No</td><td>Yes</td><td>Existing Scala or Spark-style code.</td></tr>
+</tbody></table></div>
+<p>Python additionally supports user-defined aggregate functions (UDAFs) and vectorized (batch) UDFs and UDTFs. Java, Python and Scala handlers run in a secure sandbox on the warehouse; secure functions in these languages get their own sandbox with no shared resources. Code that runs in a UDF sees <code>CURRENT_DATABASE()</code> and <code>CURRENT_SCHEMA()</code> as the location of the UDF, not the session's.</p>
+
+<h3>Common clauses on every function</h3>
+<ul>
+<li><b>Volatility.</b> <code>VOLATILE</code> (default) or <code>IMMUTABLE</code>. Declare IMMUTABLE only if the same input always gives the same output; it lets the optimizer reuse results.</li>
+<li><b>Null handling.</b> <code>CALLED ON NULL INPUT</code> (default) or <code>RETURNS NULL ON NULL INPUT</code> / <code>STRICT</code>, which skips the call and returns NULL when any argument is NULL.</li>
+<li><b>Overloading.</b> Functions are identified by name plus argument types. Two UDFs can share a name if their argument signatures differ, so <code>DROP FUNCTION</code> and <code>GRANT</code> must include the argument types.</li>
+<li><b>Privileges.</b> <code>CREATE FUNCTION</code> or <code>CREATE PROCEDURE</code> on the schema to create; <code>USAGE</code> on the function or procedure to call it (plus USAGE on database and schema).</li>
+</ul>
+
+<div class="key"><b>Exam angles</b>"Needs to run a MERGE then log a row" means a procedure, never a UDF. "Called per row in a SELECT" means a UDF. "Must be shared to a consumer account" rules out Python, Java and Scala UDFs: use SQL or JavaScript. "Must call an external REST API from handler code" rules out SQL and JavaScript: use Python, Java or Scala with an external access integration.</div>
+</div></section>
+
+<section class="band" id="scalar-udfs"><div class="wrap">
+<h2>Scalar UDFs, packages, imports and staged files</h2>
+<p>A scalar UDF returns one value per input row. SQL UDFs are a single expression (which can include a scalar subquery). Other languages use a <span class="hi">handler</span>: a function or method named in <code>HANDLER</code>, written inline in the <code>AS $$ ... $$</code> body or compiled and uploaded to a stage and referenced in <code>IMPORTS</code>.</p>
+<pre><code>-- SQL UDF: inline expression, shareable, well optimized
+CREATE OR REPLACE FUNCTION util.net_price(gross NUMBER(12,2), vat_pct NUMBER(5,2))
+  RETURNS NUMBER(12,2)
+  IMMUTABLE
+AS 'gross / (1 + vat_pct / 100)';
+
+-- Python UDF with an Anaconda package
+CREATE OR REPLACE FUNCTION util.clean_phone(raw STRING)
+  RETURNS STRING
+  LANGUAGE PYTHON
+  RUNTIME_VERSION = '3.12'
+  PACKAGES = ('phonenumbers')
+  HANDLER = 'clean'
+AS $$
+import phonenumbers
+def clean(raw):
+    if raw is None:
+        return None
+    n = phonenumbers.parse(raw, "US")
+    return phonenumbers.format_number(n, phonenumbers.PhoneNumberFormat.E164)
+$$;</code></pre>
+
+<h3>Inline vs staged handlers</h3>
+<p>Inline code is stored in the function definition and is easy to deploy. Staged code (a <code>.py</code> file, zip, or JAR on a stage, listed in <code>IMPORTS</code>) suits larger code bases, shared modules and compiled Java or Scala. The owner role needs read access to the stage. Treat staged code as a deployment artifact: change it deliberately, because a query fails if staged files it is reading are modified or deleted while it runs.</p>
+
+<h3>Third-party packages</h3>
+<ul>
+<li><b>Anaconda channel.</b> A curated set of packages built by Anaconda, listed in <code>INFORMATION_SCHEMA.PACKAGES</code> (<code>WHERE language = 'python'</code>). Name them in <code>PACKAGES</code>, optionally with a version (<code>'pandas==2.2.3'</code>). Dependencies resolve automatically. In-Snowflake use is governed by your existing Snowflake agreement; the current packages page states that no separate Anaconda terms apply (older material describes a one-time ORGADMIN acknowledgement of the External Offerings Terms, which the current page no longer mentions). No extra charge beyond warehouse compute. Packages are installed on demand and cached on the warehouse; the cache is dropped when the warehouse suspends, so the first call after a resume can add roughly 30 seconds of latency.</li>
+<li><b>Artifact repository (PyPI).</b> Set <code>ARTIFACT_REPOSITORY = snowflake.snowpark.pypi_shared_repository</code> and list PyPI packages in <code>PACKAGES</code>. Access comes from the <code>SNOWFLAKE.PYPI_REPOSITORY_USER</code> database role, granted to PUBLIC by default. Pin versions, because resolution happens once at creation. Packages built only for x86 need an x86 Snowpark-optimized warehouse and <code>RESOURCE_CONSTRAINT = (architecture = 'x86')</code>. Private repositories are not supported, and it cannot be used in anonymous procedures. <code>DEFAULT_PYTHON_ARTIFACT_REPOSITORY</code> can set the default source at account, database or schema level.</li>
+<li><b>Your own code.</b> Upload pure Python modules or zips to a stage and list them in <code>IMPORTS</code>.</li>
+</ul>
+
+<h3>Reading staged files</h3>
+<p>Two patterns exist, and the exam distinguishes them.</p>
+<div class="grid"><div>
+<h3>Static: IMPORTS</h3>
+<p>List the file (a model, a lookup file) in <code>IMPORTS</code>. Snowflake copies it into the import directory, found via <code>sys._xoptions["snowflake_import_directory"]</code>. Read it at module level so it loads once per process, not once per row. The file is fixed at creation.</p>
+</div><div>
+<h3>Dynamic: SnowflakeFile</h3>
+<p><code>snowflake.snowpark.files.SnowflakeFile.open(url, 'rb')</code> opens a file whose location is passed at run time, typically from a directory table. It streams files of any size. By default it accepts only <span class="hi">scoped URLs</span> (<code>BUILD_SCOPED_FILE_URL</code>), which protects against file injection; <code>require_scoped_url=False</code> allows stage paths and file URLs, using the owner's stage privileges.</p>
+</div></div>
+<pre><code>CREATE OR REPLACE FUNCTION util.count_lines(file_url STRING)
+  RETURNS NUMBER
+  LANGUAGE PYTHON
+  RUNTIME_VERSION = '3.12'
+  PACKAGES = ('snowflake-snowpark-python')
+  HANDLER = 'run'
+AS $$
+from snowflake.snowpark.files import SnowflakeFile
+def run(file_url):
+    with SnowflakeFile.open(file_url, 'r') as f:
+        return sum(1 for _ in f)
+$$;
+
+SELECT relative_path,
+       util.count_lines(BUILD_SCOPED_FILE_URL(@raw_docs, relative_path)) AS lines
+FROM DIRECTORY(@raw_docs);</code></pre>
+<p>Processing many files: a scalar UDF processes staged files serially, while a UDTF can process them in parallel across partitions. A query that calls a file-reading UDF fails if it also queries a view that calls any UDF or UDTF. Unstructured-file pipelines in general (directory tables, Cortex document functions) are covered in chapter 11, Semi-structured, unstructured data and Cortex in pipelines.</p>
+
+<h3>Inverse functions</h3>
+<p>For SQL UDFs and external functions (including service functions) you can declare an inverse with <code>ALTER FUNCTION ... SET INVERSE FUNCTION ... RELY</code>, so the optimizer can rewrite a filter such as <code>detok(col) = 'x'</code> into <code>col = tok('x')</code> and prune. Both functions must be non-secure and IMMUTABLE (external functions default to VOLATILE, so declare IMMUTABLE when creating them); temporary, table and zero-argument functions are not allowed. Snowflake does not verify the inverse, so a wrong declaration gives wrong results. Declared pairs appear in <code>INFORMATION_SCHEMA.FUNCTION_INVERSES</code>. This became generally available on 10 December 2026, so it is new relative to most exam material.</p>
+
+<div class="key"><b>Exam angles</b>A Python UDF loads a 200 MB model on every call and is slow: move the load to module level from <code>IMPORTS</code>. A UDF must read whichever file a directory-table row points to: <code>SnowflakeFile</code> with a scoped URL. A package is missing from the Anaconda channel: use the artifact repository or upload it to a stage. First call after a warehouse resume is slow: package cache was dropped on suspend and packages reinstall on first use.</div>
+</div></section>
+
+<section class="band" id="udtfs"><div class="wrap">
+<h2>UDTFs, vectorized UDFs and UDAFs</h2>
+<p>A <span class="hi">user-defined table function</span> (UDTF) returns zero, one or many rows for each input row or each partition. You call it in the <code>FROM</code> clause with <code>TABLE(...)</code>, usually laterally joined to a source table. UDTFs suit exploding a value into rows (parsing a log line into events), per-group calculations that need state (sessionization, running models per customer), and processing files in parallel.</p>
+
+<h3>The handler lifecycle</h3>
+<div class="flow"><div><b>__init__</b><span>Once per partition, set up state. Cannot emit rows.</span></div><i>→</i><div class="o"><b>process</b><span>Once per input row. Yields zero or more output tuples.</span></div><i>→</i><div><b>end_partition</b><span>Once after the last row. Can yield summary rows.</span></div></div>
+<ul>
+<li>Python: a handler <b>class</b> named in <code>HANDLER</code> (the class, not a method). <code>process</code> is required; <code>__init__</code> and <code>end_partition</code> are optional. It yields tuples whose order matches <code>RETURNS TABLE (...)</code>.</li>
+<li>Java and Scala use the same model (<code>process</code>, <code>endPartition</code>). JavaScript uses <code>initialize</code>, <code>processRow</code> (required) and <code>finalize</code>. SQL UDTFs are just a query in <code>RETURNS TABLE</code>.</li>
+<li><code>PARTITION BY</code> in the <code>OVER</code> clause controls which rows share state; <code>ORDER BY</code> inside the partition sets the order <code>process</code> sees. Without <code>PARTITION BY</code>, Snowflake still partitions implicitly, so do not rely on all rows reaching one instance.</li>
+<li>Limits: up to 500 input arguments and 500 output columns.</li>
+</ul>
+<pre><code>CREATE OR REPLACE FUNCTION util.sessionize(ts TIMESTAMP_NTZ, gap_min NUMBER)
+  RETURNS TABLE (event_ts TIMESTAMP_NTZ, session_no NUMBER)
+  LANGUAGE PYTHON
+  RUNTIME_VERSION = '3.12'
+  HANDLER = 'Sessionizer'
+AS $$
+class Sessionizer:
+    def __init__(self):
+        self.last = None
+        self.n = 0
+    def process(self, ts, gap_min):
+        if self.last is None or (ts - self.last).total_seconds() &gt; gap_min * 60:
+            self.n += 1
+        self.last = ts
+        yield (ts, self.n)
+$$;
+
+SELECT c.user_id, s.event_ts, s.session_no
+FROM clicks c,
+     TABLE(util.sessionize(c.click_ts, 30)
+           OVER (PARTITION BY c.user_id ORDER BY c.click_ts)) s;</code></pre>
+
+<h3>Vectorized Python UDFs</h3>
+<p>A normal Python UDF is called once per row, which pays Python call overhead per row. A <span class="hi">vectorized UDF</span> receives a batch of rows as a pandas DataFrame and returns a pandas Series, array or list of the same length. Mark the handler with <code>@vectorized(input=pandas.DataFrame)</code> from the <code>_snowflake</code> module (or set the <code>_sf_vectorized_input</code> attribute). Arguments are read by position (<code>df[0]</code>, <code>df[1]</code>). Use it when the work is naturally columnar: numpy maths, ML <code>predict</code> on a batch.</p>
+<ul>
+<li><code>max_batch_size</code> caps rows per batch but does not guarantee batch size. Set it only if the handler cannot cope with large batches.</li>
+<li>Each batch call must finish within 180 seconds. Batches hold up to a few thousand rows.</li>
+<li>Type mapping gotchas: NULL FLOAT arrives as NaN; non-nullable integer dtypes need NOT NULL inputs; values inside VARIANT such as dates arrive as strings.</li>
+</ul>
+<pre><code>CREATE OR REPLACE FUNCTION ml.score(f1 FLOAT, f2 FLOAT)
+  RETURNS FLOAT
+  LANGUAGE PYTHON
+  RUNTIME_VERSION = '3.12'
+  PACKAGES = ('pandas','scikit-learn')
+  IMPORTS = ('@ml_models/model.joblib')
+  HANDLER = 'score'
+AS $$
+import os, sys, joblib, pandas
+from _snowflake import vectorized
+model = joblib.load(os.path.join(sys._xoptions["snowflake_import_directory"], "model.joblib"))
+@vectorized(input=pandas.DataFrame)
+def score(df):
+    return model.predict_proba(df[[0, 1]])[:, 1]
+$$;</code></pre>
+
+<h3>Vectorized Python UDTFs</h3>
+<p>Two styles; a UDTF can use only one.</p>
+<div class="tw"><table class="stack"><thead><tr><th></th><th>Vectorized <code>end_partition</code></th><th>Vectorized <code>process</code></th></tr></thead><tbody>
+<tr><td>Input</td><td>The whole partition as one DataFrame</td><td>A batch of rows as a DataFrame</td></tr>
+<tr><td>Output rows</td><td>Any number per partition</td><td>Exactly one per input row</td></tr>
+<tr><td>PARTITION BY</td><td>Required (<code>PARTITION BY 1</code> for one partition)</td><td>Not needed</td></tr>
+<tr><td>Typical use</td><td>Train or forecast per group, partition-level statistics</td><td>1-to-1 transforms needing pandas, such as one-hot encoding</td></tr>
+</tbody></table></div>
+<p>Avoid accumulating with <code>pandas.concat</code> inside the handler; yield partial results to avoid timeouts.</p>
+
+<h3>UDAFs</h3>
+<p>Python user-defined aggregate functions use a handler class with <code>aggregate_state</code>, <code>accumulate</code>, <code>merge</code> and <code>finish</code>. Use them when no built-in aggregate fits and the result is one value per group in a <code>GROUP BY</code>.</p>
+
+<div class="key"><b>Exam angles</b>Per-row Python UDF over 500 million rows is slow and costly: convert to a vectorized UDF. Per-customer model training: vectorized UDTF with <code>end_partition</code> and <code>PARTITION BY customer_id</code>. A UDTF gives wrong totals because state spans "all rows": add <code>PARTITION BY</code>, since implicit partitioning splits the data. Memory errors on large partitions or big libraries: run on a Snowpark-optimized warehouse (chapter 6).</div>
+</div></section>
+
+<section class="band" id="secure-memoizable"><div class="wrap">
+<h2>Secure UDFs and memoizable functions</h2>
+<h3>Secure UDFs and procedures</h3>
+<p>Adding <code>SECURE</code> (<code>CREATE SECURE FUNCTION</code>, <code>ALTER FUNCTION ... SET SECURE</code>, <code>CREATE SECURE PROCEDURE</code>) hides the body, handler name, imports and packages from anyone not using a role that owns the object. SHOW, DESCRIBE, Information Schema views and <code>GET_DDL</code> do not reveal them. Signature, return type, language, null handling and volatility stay visible. <code>SHOW FUNCTIONS</code> shows <code>IS_SECURE = Y</code>.</p>
+<ul>
+<li><b>Data protection.</b> The optimizer skips pushdown and similar optimizations that could leak filtered-out rows through clever predicates, and the amount of data scanned is hidden from query statistics. Internals are not shown in Query Profile, even to the owner.</li>
+<li><b>Cost.</b> Secure UDFs can be slower because of those skipped optimizations. Use them for privacy, not by default.</li>
+<li><b>Sharing.</b> SQL and JavaScript secure UDFs can be shared. Inside a shared secure UDF, <code>CURRENT_ROLE()</code> and <code>CURRENT_USER()</code> return NULL in the consumer account; use <code>CURRENT_ACCOUNT()</code> to authorize rows.</li>
+<li><b>Edition.</b> The secure UDF page states no edition requirement.</li>
+</ul>
+
+<h3>Memoizable functions</h3>
+<p>A <span class="hi">memoizable</span> UDF caches its result for the session, so repeated calls with the same arguments return the cached value instead of re-running the body. The main use is speeding up masking and row access policies that call a lookup UDF (for example "is this role authorized?" against a mapping table) on every row.</p>
+<pre><code>CREATE OR REPLACE FUNCTION gov.is_role_authorized(role_name VARCHAR)
+  RETURNS BOOLEAN
+  MEMOIZABLE
+AS $$
+  SELECT ARRAY_CONTAINS(role_name::VARIANT,
+         (SELECT ARRAY_AGG(role) FROM gov.authorized_roles))
+$$;</code></pre>
+<ul>
+<li>Scalar SQL UDFs only. Snowflake Scripting UDFs cannot be memoizable.</li>
+<li>Arguments must be constants of string, numeric, date/timestamp or boolean types (or no arguments). Return BOOLEAN or another scalar type; ARRAY is allowed but use it with caution because of the cache size limit; never OBJECT or VARIANT.</li>
+<li>The session parameter <code>USE_CACHED_RESULT</code> must be TRUE. Each memoizable function has a 10 KB cache limit per session; results over the limit are not cached. A memoizable function must not reference another memoizable function.</li>
+<li>The cache is reused across statements only while the referenced objects are unchanged (no DML) and access control on them is unchanged. It is not reused if the function calls a nondeterministic function, an external function, or a non-SQL UDF.</li>
+<li><code>INFORMATION_SCHEMA.FUNCTIONS</code> has an <code>IS_MEMOIZABLE</code> column.</li>
+</ul>
+<p>Policy design itself is covered in chapter 9, Data governance for engineers.</p>
+
+<div class="key"><b>Exam angles</b>A consumer must not see the logic of a shared function: secure UDF. A secure UDF query became slower after the change: expected, because pushdown is disabled. A masking policy that looks up an entitlement table on every row is slow: wrap the lookup in a memoizable SQL UDF.</div>
+</div></section>
+
+<section class="band" id="procedures-rights"><div class="wrap">
+<h2>Stored procedures and execution rights</h2>
+<p>A stored procedure packages procedural work: run statements in order, branch, loop, handle errors, return a status or a table. Procedures are the classic body of a task (chapter 3, Streams, tasks and task graphs) and the tool for administrative automation. Handlers can be Snowflake Scripting, Python, Java, Scala or JavaScript.</p>
+
+<h3>Caller's, owner's and restricted caller's rights</h3>
+<p>The <code>EXECUTE AS</code> clause decides whose privileges the procedure uses. The default is <span class="hi">owner's rights</span>.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Aspect</th><th>EXECUTE AS OWNER (default)</th><th>EXECUTE AS CALLER</th></tr></thead><tbody>
+<tr><td>Privileges used</td><td>The owning role's</td><td>The caller's</td></tr>
+<tr><td>Default database and schema</td><td>Where the procedure lives</td><td>The caller's session context</td></tr>
+<tr><td>Warehouse</td><td>Caller's current warehouse</td><td>Caller's current warehouse</td></tr>
+<tr><td>Session variables</td><td>Cannot read or set the caller's; pass values as arguments</td><td>Can read, set and unset them</td></tr>
+<tr><td>Session parameters</td><td>Uses a limited subset of caller's; cannot set or unset; cannot change session state</td><td>Can view and change; changes can persist after CALL</td></tr>
+<tr><td>Statements allowed</td><td>SELECT, DML, DDL, GRANT/REVOKE, DESCRIBE/SHOW (with limits), variable assignment. Blocked: <code>SHOW PARAMETERS ... SESSION</code>, <code>SHOW VARIABLES</code>, unqualified <code>SHOW GRANTS</code>, implicit <code>ALTER USER</code> on current user, and others</td><td>Anything the caller could run directly</td></tr>
+<tr><td>Viewing source</td><td>Non-owners cannot see the body (cannot use <code>GET_DDL</code>) or see it in the PROCEDURES view</td><td>Callers can read the source</td></tr>
+<tr><td>Typical use</td><td>Delegate a controlled action (purge old rows from a table) to users with no direct privilege</td><td>Utility procedures that act on whatever the caller can access, or need the caller's session</td></tr>
+</tbody></table></div>
+<p><b>Nesting rule.</b> A procedure behaves as caller's rights only if it and every procedure above it in the call chain are caller's rights. Once an owner's rights procedure appears in the chain, everything it calls runs as owner's rights.</p>
+<p><b>Restricted caller's rights.</b> <code>EXECUTE AS RESTRICTED CALLER</code> runs with the caller's privileges, but only those an administrator has explicitly allowed through <span class="hi">caller grants</span> made to the procedure owner's role, for example <code>GRANT CALLER SELECT ON TABLE sales.orders TO ROLE etl_owner</code>, <code>GRANT INHERITED CALLER ...</code> for all objects of a type in a schema, and <code>SHOW CALLER GRANTS</code>. Caller grants give no privileges by themselves; the caller must also hold the privilege. It sits between owner's rights and full caller's rights, so a procedure written by someone else cannot use everything the caller can do. It also applies to Snowpark Container Services services and Streamlit in Snowflake apps. Status: it first appeared as a preview in December 2024; GA was announced for Native Apps (August 2025) and Streamlit in Snowflake (June 2026). The main docs page carries no preview flag but no release note states GA for stored procedures specifically, so treat it as the newest of the three models.</p>
+<pre><code>-- Owner's rights: analysts can purge old rows without DELETE on the table
+CREATE OR REPLACE PROCEDURE ops.purge_old_events(days NUMBER)
+  RETURNS VARCHAR
+  LANGUAGE SQL
+  EXECUTE AS OWNER
+AS
+BEGIN
+  DELETE FROM raw.events WHERE event_ts &lt; DATEADD(day, -:days, CURRENT_TIMESTAMP());
+  RETURN 'Deleted ' || SQLROWCOUNT || ' rows';
+END;
+
+GRANT USAGE ON PROCEDURE ops.purge_old_events(NUMBER) TO ROLE analyst;</code></pre>
+
+<h3>Python procedures with Snowpark</h3>
+<p>A Python procedure's handler receives a Snowpark <code>Session</code> as its first argument, and <code>PACKAGES</code> must include <code>snowflake-snowpark-python</code>. It uses DataFrames or <code>session.sql()</code> to push work to the warehouse; only the driver code runs in the procedure itself, on a single node. Heavy in-memory pandas or ML training inside the procedure needs a Snowpark-optimized warehouse. Supported runtimes are Python 3.10 to 3.14 (3.9 deprecated). DataFrame details are in chapter 12, Snowpark, notebooks, Git and dbt Projects.</p>
+<pre><code>CREATE OR REPLACE PROCEDURE ops.dedupe(tbl STRING, key_col STRING)
+  RETURNS STRING
+  LANGUAGE PYTHON
+  RUNTIME_VERSION = '3.12'
+  PACKAGES = ('snowflake-snowpark-python')
+  HANDLER = 'run'
+  EXECUTE AS CALLER
+AS $$
+from snowflake.snowpark.functions import col, row_number
+from snowflake.snowpark import Window
+def run(session, tbl, key_col):
+    df = session.table(tbl)
+    w = Window.partition_by(col(key_col)).order_by(col("LOAD_TS").desc())
+    df.with_column("RN", row_number().over(w)) \
+      .filter(col("RN") == 1).drop("RN") \
+      .write.save_as_table(tbl + "_DEDUP", mode="overwrite")
+    return "done"
+$$;</code></pre>
+<p><b>Anonymous procedures.</b> <code>WITH name AS PROCEDURE (...) ... CALL name(...)</code> creates and runs a procedure in one statement without storing it, and needs no CREATE PROCEDURE privilege. An anonymous procedure always runs with caller's rights. Useful for one-off scripts and for Snowpark code run from a client.</p>
+<p><b>Tabular procedures.</b> A procedure declared <code>RETURNS TABLE (...)</code> can be used in <code>SELECT * FROM TABLE(my_proc(...))</code>.</p>
+
+<div class="key"><b>Exam angles</b>Users must run a cleanup on a table they cannot DELETE from: owner's rights procedure plus USAGE grant. A procedure fails with "insufficient privileges" when the owner has access but the caller does not: it is caller's rights. A procedure cannot see a session variable the user set: it is owner's rights; pass the value as an argument or switch to caller's rights. Security wants a third-party procedure to use the caller's identity but only on specific tables: restricted caller's rights with caller grants. A caller's rights procedure called from an owner's rights procedure behaves as owner's rights.</div>
+</div></section>
+
+<section class="band" id="scripting"><div class="wrap">
+<h2>Snowflake Scripting</h2>
+<p><span class="hi">Snowflake Scripting</span> is Snowflake's procedural extension to SQL. It runs as the body of a <code>LANGUAGE SQL</code> procedure, as an anonymous block run directly, or (with restrictions) inside a SQL UDF. No other runtime is involved, so there is no package or sandbox overhead.</p>
+
+<h3>Blocks and variables</h3>
+<pre><code>DECLARE                          -- optional: variables, cursors, RESULTSETs, exceptions
+  v_cnt NUMBER DEFAULT 0;
+  c1 CURSOR FOR SELECT table_name FROM stage_db.information_schema.tables
+                WHERE table_schema = 'LANDING';
+BEGIN                            -- required
+  FOR rec IN c1 DO
+    LET t VARCHAR := rec.table_name;
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE stage_db.landing.' || :t;
+    v_cnt := v_cnt + 1;
+  END FOR;
+  RETURN v_cnt || ' tables truncated';
+EXCEPTION                        -- optional
+  WHEN STATEMENT_ERROR THEN
+    RETURN 'Failed: ' || SQLERRM;
+END;</code></pre>
+<ul>
+<li>Declare in <code>DECLARE</code> or with <code>LET</code> inside <code>BEGIN ... END</code>. Assign with <code>:=</code>. If you omit the type, Snowflake infers a broad type (12.3 becomes FLOAT), so declare numeric and timestamp types explicitly.</li>
+<li>Inside SQL statements, prefix variables with a colon (<code>WHERE id = :v_id</code>). For object names use <code>IDENTIFIER(:tbl)</code>. In expressions and RETURN, no colon.</li>
+<li><code>SELECT col INTO :var FROM ...</code> sets variables from a query that must return exactly one row.</li>
+<li>Scope is lexical; inner blocks can shadow outer names. Exception handlers see only variables from DECLARE or procedure arguments.</li>
+<li>Built-in variables after a DML statement: <code>SQLROWCOUNT</code> (rows affected), <code>SQLFOUND</code> (true if one or more rows affected) and <code>SQLNOTFOUND</code> (true if zero rows affected). <code>SQLID</code> holds the query ID of the last query run in the block (any query, NULL if none); prefer it to <code>LAST_QUERY_ID()</code> inside scripts.</li>
+<li>In Snowflake CLI, the Classic Console and Python connector <code>execute_string</code>, wrap anonymous blocks and procedure bodies in <code>$$ ... $$</code> (or <code>EXECUTE IMMEDIATE $$ ... $$</code>).</li>
+</ul>
+
+<h3>Control flow</h3>
+<p><code>IF ... ELSEIF ... ELSE ... END IF</code>, <code>CASE</code>, and four loops: <code>FOR</code> (counter-based <code>FOR i IN 1 TO 10 DO</code>, or over a cursor or RESULTSET), <code>WHILE ... DO</code>, <code>REPEAT ... UNTIL</code>, and <code>LOOP</code> with an explicit <code>BREAK</code>. <code>CONTINUE</code> skips to the next iteration.</p>
+
+<h3>Cursors and RESULTSETs</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Aspect</th><th>RESULTSET</th><th>CURSOR</th></tr></thead><tbody>
+<tr><td>When the query runs</td><td>At assignment (<code>DEFAULT (...)</code> or <code>:= (...)</code>)</td><td>At <code>OPEN</code> (a FOR loop opens it implicitly)</td></tr>
+<tr><td>Dynamic SQL</td><td><code>rs := (EXECUTE IMMEDIATE :sql USING (...))</code> supported</td><td>Not with EXECUTE IMMEDIATE; bind with <code>?</code> and <code>OPEN c USING (...)</code></td></tr>
+<tr><td>Return as a table</td><td><code>RETURN TABLE(rs)</code></td><td><code>RETURN TABLE(RESULTSET_FROM_CURSOR(c))</code></td></tr>
+<tr><td>Row-by-row access</td><td>Declare a cursor on it: <code>c CURSOR FOR rs</code></td><td><code>FETCH</code> or <code>FOR</code></td></tr>
+</tbody></table></div>
+<p>A RESULTSET cannot be used directly in <code>FROM</code>, cannot be a column, parameter or procedure return type, and points to cached results that stay valid for about 24 hours. A procedure that returns <code>TABLE(rs)</code> must declare <code>RETURNS TABLE(...)</code>.</p>
+
+<h3>Exception handling</h3>
+<ul>
+<li>Declare custom exceptions: <code>bad_input EXCEPTION (-20001, 'Input out of range');</code> and raise with <code>RAISE bad_input;</code>.</li>
+<li>Catch with <code>WHEN name</code>, the built-ins <code>STATEMENT_ERROR</code> (a SQL statement failed) and <code>EXPRESSION_ERROR</code> (an expression failed, such as a type conversion), or the catch-all <code>WHEN OTHER</code>.</li>
+<li>Inside a handler, <code>SQLCODE</code>, <code>SQLERRM</code> and <code>SQLSTATE</code> describe the error. A bare <code>RAISE;</code> re-raises it after logging, so a task still sees the failure.</li>
+<li>Handlers are <code>EXIT</code> by default (leave the block); a <code>CONTINUE</code> handler resumes at the statement after the failure.</li>
+<li>An uncaught exception stops the block and fails the call.</li>
+</ul>
+
+<h3>EXECUTE IMMEDIATE and dynamic SQL</h3>
+<p><code>EXECUTE IMMEDIATE</code> runs one statement (or one block) from a string literal, a Scripting variable, or a session variable (<code>$var</code>, up to 16 KB). Pass values with <code>?</code> placeholders and <code>USING (...)</code> rather than concatenating user input, to avoid SQL injection; use <code>IDENTIFIER()</code> for object names. <code>EXECUTE IMMEDIATE FROM @stage/file.sql</code> runs a SQL file from a stage or Git repository (chapter 12).</p>
+
+<h3>Async child jobs</h3>
+<p>Prefix a statement with <code>ASYNC</code> to run it in the background, then <code>AWAIT rs</code> or <code>AWAIT ALL</code>; <code>CANCEL rs</code> stops one. This parallelizes independent loads inside one procedure (up to 4,000 concurrent child jobs). Completion order is not defined, so <code>LAST_QUERY_ID</code> is non-deterministic.</p>
+<pre><code>BEGIN
+  ASYNC (INSERT INTO sales_east SELECT * FROM staging_east);
+  ASYNC (INSERT INTO sales_west SELECT * FROM staging_west);
+  AWAIT ALL;
+  RETURN 'loaded';
+END;</code></pre>
+
+<h3>Snowflake Scripting UDFs</h3>
+<p>A SQL UDF body can be a Scripting block returning one scalar value, using variables, IF, loops and exceptions. It cannot run any SQL statement (not even SELECT), use cursors, RESULTSETs or async child jobs, call other UDFs, aggregate or window functions, be a table function, be memoizable, log messages, or be used in masking or row access policies, materialized views, column defaults or COPY INTO.</p>
+
+<div class="key"><b>Exam angles</b>A procedure must return query rows to the caller: <code>RETURNS TABLE</code> with <code>RETURN TABLE(rs)</code>. A procedure must loop over tables listed in a query and run DDL on each: cursor FOR loop with <code>EXECUTE IMMEDIATE</code> and <code>IDENTIFIER()</code>. A failed step must be logged but the task must still show failure: catch, insert a log row, then <code>RAISE;</code>. Five independent INSERTs run serially in a procedure and the window is too long: <code>ASYNC</code> plus <code>AWAIT ALL</code>. Dynamic SQL built by concatenating user input: switch to binds with <code>USING</code>.</div>
+</div></section>
+
+<section class="band" id="external-access"><div class="wrap">
+<h2>External functions vs external access integrations</h2>
+<p>Snowflake offers two ways for SQL to reach systems outside Snowflake. They solve the same broad problem with very different architectures, and choosing between them is a frequent exam topic.</p>
+
+<h3>External functions</h3>
+<p>An <span class="hi">external function</span> is a UDF with no code in Snowflake. It points at an HTTPS endpoint behind a cloud <span class="hi">proxy service</span> (Amazon API Gateway, Azure API Management, Google Cloud API Gateway), which forwards to a remote service (AWS Lambda, Azure Functions, a container, any HTTPS server). An <span class="hi">API integration</span> object holds the trust and security details (for AWS, an IAM role and allowed URL prefixes).</p>
+<div class="flow"><div><b>SQL query</b><span>Calls the external function</span></div><i>→</i><div class="o"><b>API integration</b><span>Authenticates to proxy</span></div><i>→</i><div><b>Proxy service</b><span>API Gateway / APIM</span></div><i>→</i><div class="o"><b>Remote service</b><span>Lambda, Functions, any HTTPS</span></div></div>
+<pre><code>CREATE OR REPLACE API INTEGRATION aws_score_api
+  API_PROVIDER = aws_api_gateway
+  API_AWS_ROLE_ARN = 'arn:aws:iam::123456789012:role/snowflake-ext-fn'
+  API_ALLOWED_PREFIXES = ('https://abc123.execute-api.us-west-2.amazonaws.com/prod/')
+  ENABLED = TRUE;
+
+CREATE OR REPLACE SECURE EXTERNAL FUNCTION util.fraud_score(payload VARIANT)
+  RETURNS VARIANT
+  API_INTEGRATION = aws_score_api
+  MAX_BATCH_ROWS = 500
+  COMPRESSION = AUTO
+  AS 'https://abc123.execute-api.us-west-2.amazonaws.com/prod/score';</code></pre>
+<ul>
+<li><b>Batching.</b> Snowflake sends rows in JSON batches with a batch ID; the service returns one result row per input row. <code>MAX_BATCH_ROWS</code> caps batch size (leave unset unless the service has limits). Retries happen per batch, so the remote service should be idempotent. Asynchronous remote services are supported by polling.</li>
+<li><b>Other options.</b> <code>HEADERS</code> (sent as <code>sf-custom-</code>), <code>CONTEXT_HEADERS</code> (for example <code>CURRENT_USER</code>), <code>REQUEST_TRANSLATOR</code>/<code>RESPONSE_TRANSLATOR</code> (JavaScript UDFs that reshape payloads to fit an existing API), <code>COMPRESSION</code>. <code>SECURE</code> hides the URL and headers from non-owners.</li>
+<li><b>Limits.</b> Scalar only (no procedures, no table functions). 10 MB response per batch. Cannot be shared, used in shared views, column defaults or COPY transformations. No future grants. More overhead than internal UDFs.</li>
+<li><b>Privileges.</b> Creating an API integration needs <code>CREATE INTEGRATION</code> (ACCOUNTADMIN by default). Creating the function needs CREATE FUNCTION on the schema and USAGE on the integration.</li>
+<li><b>Cost.</b> Warehouse time while waiting, data transfer, and the cloud provider's charges for the proxy and remote service.</li>
+</ul>
+
+<h3>External access integrations</h3>
+<p><span class="hi">External network access</span> lets Python, Java and Scala handler code in UDFs, UDTFs and procedures open outbound connections directly (with <code>requests</code>, a vendor SDK, JDBC), controlled by three objects:</p>
+<div class="flow"><div><b>Network rule</b><span>MODE = EGRESS, TYPE = HOST_PORT, allowed hosts</span></div><i>→</i><div class="o"><b>Secret</b><span>API key, password or OAuth token</span></div><i>→</i><div><b>External access integration</b><span>Bundles rules and secrets</span></div><i>→</i><div class="o"><b>UDF / procedure</b><span>EXTERNAL_ACCESS_INTEGRATIONS + SECRETS</span></div></div>
+<pre><code>CREATE OR REPLACE NETWORK RULE int_db.net.crm_api_rule
+  MODE = EGRESS
+  TYPE = HOST_PORT
+  VALUE_LIST = ('api.examplecrm.com');          -- port defaults to 443
+
+CREATE OR REPLACE SECRET int_db.net.crm_api_key
+  TYPE = GENERIC_STRING
+  SECRET_STRING = '...';
+
+CREATE OR REPLACE EXTERNAL ACCESS INTEGRATION crm_access
+  ALLOWED_NETWORK_RULES = (int_db.net.crm_api_rule)
+  ALLOWED_AUTHENTICATION_SECRETS = (int_db.net.crm_api_key)
+  ENABLED = TRUE;
+
+CREATE OR REPLACE PROCEDURE ops.pull_crm_accounts()
+  RETURNS STRING
+  LANGUAGE PYTHON
+  RUNTIME_VERSION = '3.12'
+  PACKAGES = ('snowflake-snowpark-python','requests')
+  HANDLER = 'run'
+  EXTERNAL_ACCESS_INTEGRATIONS = (crm_access)
+  SECRETS = ('api_key' = int_db.net.crm_api_key)
+AS $$
+import _snowflake, requests
+def run(session):
+    key = _snowflake.get_generic_secret_string('api_key')
+    rows = requests.get("https://api.examplecrm.com/v1/accounts",
+                        headers={"Authorization": "Bearer " + key}, timeout=60).json()
+    session.create_dataframe(rows).write.save_as_table("raw.crm_accounts", mode="append")
+    return f"{len(rows)} accounts"
+$$;</code></pre>
+<ul>
+<li><b>Secret types.</b> <code>GENERIC_STRING</code> (API keys), <code>PASSWORD</code> (username and password; colons not supported), <code>OAUTH2</code> (with a security integration, client credentials or refresh-token flow), <code>CLOUD_PROVIDER_TOKEN</code>, and others. Handler code reads them through <code>_snowflake</code> functions such as <code>get_generic_secret_string</code>, <code>get_username_password</code> and <code>get_oauth_access_token</code>, never through literals in code.</li>
+<li><b>Privileges.</b> CREATE NETWORK RULE and CREATE SECRET on the schema; <code>CREATE INTEGRATION</code> on the account for the integration (and USAGE on the secrets; the creating role should also have each network rule's owner role in its hierarchy, or the integration fails at use time). The function creator needs USAGE on the integration and READ on each secret.</li>
+<li><b>Network rule wildcards.</b> One asterisk only, matching one label (<code>*.example.com</code> is fine, <code>*.com</code> and <code>*.*.example.com</code> are not).</li>
+<li><b>Limits.</b> JavaScript and SQL handlers cannot use it. Disabled by default on trial accounts. Snowflake limits the total connections from a single UDF, so create the HTTP session once at module level and reuse it.</li>
+<li><b>Private connectivity.</b> <code>TYPE = PRIVATE_HOST_PORT</code> over AWS PrivateLink, Azure Private Link or Google Private Service Connect requires <span class="hi">Business Critical</span> edition or higher and costs extra. Public internet access has no stated edition requirement.</li>
+<li><b>Monitoring and cost.</b> Requests appear in <code>ACCOUNT_USAGE.EXTERNAL_ACCESS_HISTORY</code> (one row per IP reached, 365 days). You pay normal warehouse compute and data transfer for payload egress (shown in <code>DATA_TRANSFER_HISTORY</code> with <code>TRANSFER_TYPE = 'EXTERNAL_ACCESS'</code>), plus any charges from the remote service vendor; there is no proxy to run and no separate feature fee. Disabling the integration (<code>ENABLED = FALSE</code>) cuts off every function using it.</li>
+</ul>
+
+<h3>Which one to use</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Need</th><th>Better fit</th></tr></thead><tbody>
+<tr><td>Call a REST API, SaaS SDK or database from Python/Java/Scala code with minimal infrastructure</td><td>External access integration</td></tr>
+<tr><td>Ingest from an API inside a procedure, with secrets managed in Snowflake</td><td>External access integration</td></tr>
+<tr><td>Logic must run in a language Snowflake does not host (Go, C#) or on existing cloud functions</td><td>External function</td></tr>
+<tr><td>Service already sits behind API Gateway with its own scaling and billing controls</td><td>External function</td></tr>
+<tr><td>Table-valued results or a procedure that reaches out</td><td>External access integration (external functions are scalar only)</td></tr>
+<tr><td>Custom container workload with GPUs or long-running services</td><td>Snowpark Container Services, callable from SQL through a service function</td></tr>
+</tbody></table></div>
+<p><b>Snowpark Container Services</b> in one line: it runs your own OCI containers on Snowflake compute pools, and a <span class="hi">service function</span> (<code>CREATE FUNCTION ... SERVICE = ... ENDPOINT = ...</code>) lets SQL call a container endpoint much as an external function calls a remote service, without leaving Snowflake.</p>
+
+<div class="key"><b>Exam angles</b>A Python UDF fails with a connection or "host not allowed" error: no external access integration, or the host is missing from the network rule. An API key is hardcoded in UDF source: move it to a <code>GENERIC_STRING</code> secret and list it in <code>SECRETS</code>. Compliance requires that API traffic not cross the public internet: <code>PRIVATE_HOST_PORT</code> with private connectivity, Business Critical edition. A JavaScript UDF needs internet access: not possible, rewrite in Python. External function slow or throttled by the API: tune <code>MAX_BATCH_ROWS</code>, check the proxy's throttling, and make the service idempotent for batch retries. External function cannot be included in a share: by design.</div>
+</div></section>
+
+<section class="band" id="quiz"><div class="wrap">
+<h2>Check yourself</h2>
+<details><summary>A data provider wants consumers to call a function through a share without seeing its logic. The function is currently a Python UDF. What must change?</summary><p>Python, Java and Scala UDFs cannot be shared through Secure Data Sharing. Rewrite it as a secure SQL or JavaScript UDF; SECURE hides the body from the consumer.</p></details>
+<details><summary>Analysts need to delete rows older than 90 days from a raw table, but must not be granted DELETE on it. What do you build?</summary><p>An owner's rights stored procedure (the default, EXECUTE AS OWNER) owned by a role with DELETE, with USAGE on the procedure granted to the analyst role. The procedure runs with the owner's privileges, so the analysts never hold DELETE themselves.</p></details>
+<details><summary>A procedure works when its owner calls it but fails with insufficient privileges for other users, even though the owner has all needed grants. Why?</summary><p>It is a caller's rights procedure, so it uses the caller's privileges. Either grant the callers the privileges, or recreate it with EXECUTE AS OWNER if delegation is intended. Also check whether it is nested under another procedure, since the chain affects rights.</p></details>
+<details><summary>A Python UDF scores 400 million rows with scikit-learn one row at a time and the warehouse runs for hours. What is the first fix?</summary><p>Make it a vectorized UDF with @vectorized(input=pandas.DataFrame) and call predict on the whole batch, loading the model once at module level from IMPORTS. This removes per-row Python overhead.</p></details>
+<details><summary>You need a separate forecast per store from daily sales, returning 30 rows per store. Which function type and call pattern?</summary><p>A vectorized Python UDTF with a vectorized end_partition, called with TABLE(fn(...) OVER (PARTITION BY store_id)). end_partition receives the whole store's data as one DataFrame and can return any number of rows; PARTITION BY is required for this style.</p></details>
+<details><summary>A Python procedure must pull JSON from a SaaS REST API nightly using an API key. Which objects are needed, and which language restriction applies?</summary><p>A network rule (EGRESS, HOST_PORT) for the API host, a GENERIC_STRING secret for the key, an external access integration bundling both, and the procedure created with EXTERNAL_ACCESS_INTEGRATIONS and SECRETS. Only Python, Java and Scala handlers can use external network access.</p></details>
+<details><summary>A masking policy calls a SQL UDF that queries an entitlement table, and dashboards slowed badly. What helps without changing the policy logic?</summary><p>Make the lookup UDF MEMOIZABLE (scalar SQL, constant scalar arguments, scalar return such as BOOLEAN). Its result is cached per session, so the entitlement query is not re-run for every row; USE_CACHED_RESULT must be TRUE.</p></details>
+<details><summary>A Snowflake Scripting procedure must log failures to an audit table, but the calling task must still be marked failed. How do you write the handler?</summary><p>In the EXCEPTION block, insert a row with SQLCODE, SQLERRM and SQLSTATE, then use a bare RAISE; to re-raise the original exception. Without RAISE the handler swallows the error and the task reports success.</p></details>
+<details><summary>A regulated company says calls from Snowflake UDFs to an internal API must not traverse the public internet. What is required?</summary><p>An external access integration using a network rule of TYPE = PRIVATE_HOST_PORT over AWS PrivateLink, Azure Private Link or Google Private Service Connect. Private connectivity requires Business Critical edition or higher and incurs extra charges.</p></details>
+<details><summary>A team must call a scoring service written in Go that already runs in AWS Lambda behind API Gateway. External function or external access integration?</summary><p>An external function fits: an API integration with the IAM role and allowed prefixes, then CREATE EXTERNAL FUNCTION pointing at the API Gateway URL. Snowflake cannot host Go handlers, and the existing proxy already provides scaling and auth; remember results are scalar only and retries happen per batch.</p></details>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap"><h2>Sources</h2><ul>
+<li><a href="https://docs.snowflake.com/en/developer-guide/udf/udf-overview">User-defined functions overview</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/stored-procedures-vs-udfs">Function or procedure?</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/udf/python/udf-python-packages">Using third-party packages (Python)</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/udf/python/udf-python-examples">Python UDF handler examples (reading files)</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/udf/python/udf-python-tabular-functions">Writing a UDTF in Python</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/udf/python/udf-python-tabular-vectorized">Vectorized Python UDTFs</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/udf/python/udf-python-batch">Vectorized Python UDFs</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/udf/javascript/udf-javascript-tabular-functions">Tabular JavaScript UDFs</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/secure-udf-procedure">Protecting sensitive information with secure UDFs and stored procedures</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/udf/sql/udf-sql-scalar-functions">Scalar SQL UDFs (memoizable functions)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-function">CREATE FUNCTION</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/udf/sql/udf-sql-procedural-functions">Snowflake Scripting UDFs</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/stored-procedure/stored-procedures-rights">Understanding caller's rights and owner's rights stored procedures</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/restricted-callers-rights">Restricted caller's rights</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/stored-procedure/python/procedure-python-overview">Writing stored procedures in Python</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-scripting/variables">Snowflake Scripting: working with variables</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-scripting/resultsets">Snowflake Scripting: working with RESULTSETs</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-scripting/exceptions">Snowflake Scripting: handling exceptions</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-scripting/asynchronous-child-jobs">Snowflake Scripting: asynchronous child jobs</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/execute-immediate">EXECUTE IMMEDIATE</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/external-functions-introduction">Introduction to external functions</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-external-function">CREATE EXTERNAL FUNCTION</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/external-network-access/external-network-access-overview">External network access overview</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/external-network-access/creating-using-external-network-access">Creating and using an external access integration</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/external-network-access/external-network-access-limitations">Limitations of external network access</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/create-secret">CREATE SECRET</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/external-network-access/external-network-access-billing">Costs of external network access</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/account-usage/external_access_history">EXTERNAL_ACCESS_HISTORY view</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/alter-function">ALTER FUNCTION (inverse functions)</a></li>
+<li><a href="https://docs.snowflake.com/en/sql-reference/sql/call-with">CALL (with anonymous procedure)</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-scripting/dml-status">Snowflake Scripting: DML status</a></li>
+<li><a href="https://docs.snowflake.com/en/developer-guide/snowflake-scripting/query-id">Snowflake Scripting: query ID of the last query (SQLID)</a></li>
+</ul></div></section>
+
+<section class="band" id="next"><div class="wrap"><h2>Keep going</h2><div class="grid"><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/governance/">← 9. Data governance for engineers</a></div><div><a class="back" href="/certifications/snowflake/snowpro-advanced-data-engineer/semi-structured-ai/">11. Semi-structured, unstructured data and Cortex in pipelines →</a></div></div></div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, checked December 2026. Cortex changes fast: confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>
