@@ -206,6 +206,16 @@ ALTER TABLE orders SWAP WITH orders_fixed;</code></pre>
 <tr><td>Dynamic table</td><td><code>DYNAMIC_TABLE_REFRESH_HISTORY</code> with <code>ERROR_ONLY =&gt; TRUE</code></td></tr>
 <tr><td>Data quality</td><td><code>DATA_QUALITY_MONITORING_RESULTS</code></td></tr>
 </tbody></table></div>
+<h3>Changing a task while it runs</h3>
+<p>A run in progress finishes with the old definition. Suspend, alter and resume only affect later runs.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Step</th><th>What happens to the current run</th><th>What happens next</th></tr></thead><tbody>
+<tr><td><code>ALTER TASK ... SUSPEND</code></td><td>Finishes</td><td>Future scheduled runs are canceled</td></tr>
+<tr><td><code>ALTER TASK ... MODIFY AS</code></td><td>Unchanged</td><td>Needs the task, or the graph’s root task, suspended first</td></tr>
+<tr><td><code>ALTER TASK ... RESUME</code></td><td>Unchanged</td><td>Sets the new version for the next run. By default, scheduled times that come up during the current run are skipped</td></tr>
+<tr><td><code>SYSTEM$USER_TASK_CANCEL_ONGOING_EXECUTIONS('my_task')</code></td><td>Canceled</td><td>The way to stop a run early</td></tr>
+</tbody></table></div>
+<p>In a task graph, child tasks still to come in that run also use the old version. The version doesn’t include the code of stored procedures, so a child task that hasn’t started yet calls the changed procedure.</p>
+<p>Sources: <a href="https://docs.snowflake.com/en/sql-reference/sql/alter-task">ALTER TASK</a> · <a href="https://docs.snowflake.com/en/user-guide/tasks-graphs">Task graphs</a></p>
 <h3>Lab</h3>
 <ol>
 <li>Create an internal stage, a raw table and a pipe without auto-ingest. Load a file with <code>ALTER PIPE ... REFRESH</code>.</li>
@@ -220,6 +230,7 @@ ALTER TABLE orders SWAP WITH orders_fixed;</code></pre>
 <details><summary>A row is inserted and then updated before the stream is read. What does a standard stream show?</summary><p>One insert with the final values and <code>METADATA$ISUPDATE = FALSE</code>. Streams show the net change.</p></details>
 <details><summary>In what order do you resume a task graph?</summary><p>Children and the finalizer first, then the root. Or call <code>SYSTEM$TASK_DEPENDENTS_ENABLE</code> on the root. By default a graph suspends after 10 failed runs in a row.</p></details>
 <details><summary>You want an email when a task fails. Can its error integration send one?</summary><p>No. Error integrations support Amazon SNS, Azure Event Grid and Google Pub/Sub, and only on the cloud that hosts your account. Use an alert for email.</p></details>
+<details><summary>A task is running a long query. Someone suspends it, alters its SQL and resumes it. What happens to the running query?</summary><p>It finishes with the old SQL. The next run uses the new version. By default, scheduled times that come up while the query is still running are skipped.</p></details>
 <div class="key"><b>In the study guide</b><a href="/certifications/snowflake/snowpro-advanced-data-engineer/snowpipe-streaming/">Snowpipe, Snowpipe Streaming and connectors</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/streams-tasks/">Streams, tasks and task graphs</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/dynamic-tables/">Dynamic tables and declarative pipelines</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/monitoring-cost/">Monitoring pipelines and cost</a></div>
 </div></section>
 
