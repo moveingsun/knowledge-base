@@ -206,6 +206,30 @@ ALTER TABLE orders SWAP WITH orders_fixed;</code></pre>
 <tr><td>Dynamic table</td><td><code>DYNAMIC_TABLE_REFRESH_HISTORY</code> with <code>ERROR_ONLY =&gt; TRUE</code></td></tr>
 <tr><td>Data quality</td><td><code>DATA_QUALITY_MONITORING_RESULTS</code></td></tr>
 </tbody></table></div>
+<h3>Where did the data land? COPY_HISTORY or LOAD_HISTORY</h3>
+<p>Use <code>COPY_HISTORY</code> for a pipeline, because <code>LOAD_HISTORY</code> leaves out Snowpipe loads.</p>
+<div class="tw"><table class="stack"><thead><tr><th></th><th><code>LOAD_HISTORY</code></th><th><code>COPY_HISTORY</code></th></tr></thead><tbody>
+<tr><td><code>COPY INTO</code> loads</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Snowpipe loads</td><td>No</td><td>Yes, with the pipe name</td></tr>
+<tr><td>Information Schema</td><td>View, last 14 days, up to 10,000 rows</td><td>Table function, last 14 days, no 10,000-row limit</td></tr>
+<tr><td>Account Usage</td><td>View, last 365 days, usually up to 90 minutes behind</td><td>View, last 365 days, usually up to 2 hours behind</td></tr>
+</tbody></table></div>
+<p>This lists the files loaded into one table in the last day:</p>
+<pre tabindex="0"><code>SELECT file_name, table_name, pipe_name, status, row_count
+FROM TABLE(information_schema.copy_history(
+  TABLE_NAME =&gt; 'MY_TABLE',
+  START_TIME =&gt; DATEADD(hours, -24, CURRENT_TIMESTAMP())));</code></pre>
+<p>Sources: <a href="https://docs.snowflake.com/en/sql-reference/functions/copy_history">COPY_HISTORY function</a> · <a href="https://docs.snowflake.com/en/sql-reference/account-usage/copy_history">COPY_HISTORY view</a> · <a href="https://docs.snowflake.com/en/sql-reference/info-schema/load_history">LOAD_HISTORY in Information Schema</a> · <a href="https://docs.snowflake.com/en/sql-reference/account-usage/load_history">LOAD_HISTORY in Account Usage</a></p>
+<h3>How an unread stream stretches retention</h3>
+<p>A table’s history can outlast its own retention setting, because Snowflake extends it to keep an unread stream from going stale.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Setting</th><th>Example</th><th>Effect</th></tr></thead><tbody>
+<tr><td><code>DATA_RETENTION_TIME_IN_DAYS</code> on the table</td><td>1</td><td>The table’s own setting</td></tr>
+<tr><td><code>MIN_DATA_RETENTION_TIME_IN_DAYS</code> on the account</td><td>5</td><td>The higher value wins, so the real retention is 5 days</td></tr>
+<tr><td><code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code></td><td>15</td><td>While a stream is unread, retention extends back to its offset, up to 15 days</td></tr>
+</tbody></table></div>
+<p>With these values, a stream left unread for 20 days is stale, because its offset is older than 15 days. The last 15 days of table history are still kept, so Time Travel should be able to reach back that far. Once a stream is consumed, retention returns to the table’s normal period.</p>
+<p>Snowflake’s docs confirm the settings but don’t state outright that Time Travel can use the extended days. That part is inferred.</p>
+<p>Sources: <a href="https://docs.snowflake.com/en/user-guide/streams-intro">Streams</a> · <a href="https://docs.snowflake.com/en/user-guide/data-time-travel">Time Travel</a></p>
 <h3>Changing a task while it runs</h3>
 <p>A run in progress finishes with the old definition. Suspend, alter and resume only affect later runs.</p>
 <div class="tw"><table class="stack"><thead><tr><th>Step</th><th>What happens to the current run</th><th>What happens next</th></tr></thead><tbody>
@@ -227,10 +251,12 @@ ALTER TABLE orders SWAP WITH orders_fixed;</code></pre>
 <h3>Self-check</h3>
 <details><summary>You SELECT from a stream every hour, but the same rows keep coming back. Why?</summary><p>Reading doesn’t move the offset. Only a DML statement that uses the stream does, including <code>CREATE TABLE AS SELECT</code> and <code>COPY INTO</code> a location.</p></details>
 <details><summary>A table has 1-day retention and default settings. How long can its stream wait before it goes stale?</summary><p>14 days. Snowflake extends retention for an unconsumed stream up to <code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code>, which defaults to 14.</p></details>
+<details><summary>A table has 1-day retention, the account minimum is 5 days and the maximum extension is 15. Its stream is unread for 20 days. Why is the stream stale while Time Travel still reaches back 15 days?</summary><p>The unread stream extended the table’s retention up to the 15-day maximum. The stream’s offset is older than that, so it’s stale, but the last 15 days of history are still kept. Without the stream, retention would be 5 days. That Time Travel can use the extended days is inferred; the docs don’t say so outright.</p></details>
 <details><summary>A row is inserted and then updated before the stream is read. What does a standard stream show?</summary><p>One insert with the final values and <code>METADATA$ISUPDATE = FALSE</code>. Streams show the net change.</p></details>
 <details><summary>In what order do you resume a task graph?</summary><p>Children and the finalizer first, then the root. Or call <code>SYSTEM$TASK_DEPENDENTS_ENABLE</code> on the root. By default a graph suspends after 10 failed runs in a row.</p></details>
 <details><summary>You want an email when a task fails. Can its error integration send one?</summary><p>No. Error integrations support Amazon SNS, Azure Event Grid and Google Pub/Sub, and only on the cloud that hosts your account. Use an alert for email.</p></details>
 <details><summary>A task is running a long query. Someone suspends it, alters its SQL and resumes it. What happens to the running query?</summary><p>It finishes with the old SQL. The next run uses the new version. By default, scheduled times that come up while the query is still running are skipped.</p></details>
+<details><summary>You need to see which files a Snowpipe loaded into a table. Do you query LOAD_HISTORY?</summary><p>No. <code>LOAD_HISTORY</code> covers only <code>COPY INTO</code>. Use <code>COPY_HISTORY</code>, which covers both and shows the file, table, pipe, status and row count.</p></details>
 <div class="key"><b>In the study guide</b><a href="/certifications/snowflake/snowpro-advanced-data-engineer/snowpipe-streaming/">Snowpipe, Snowpipe Streaming and connectors</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/streams-tasks/">Streams, tasks and task graphs</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/dynamic-tables/">Dynamic tables and declarative pipelines</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/monitoring-cost/">Monitoring pipelines and cost</a></div>
 </div></section>
 
@@ -306,6 +332,19 @@ FROM parts_whole, LATERAL FLATTEN(INPUT =&gt; src:"$") p;</code></pre>
 <tr><td>Spark</td><td>Internal transfer is the recommended mode. Use external when a transfer may take 36 hours or more. Spark UDFs can’t be pushed down</td></tr>
 <tr><td>Python</td><td><code>qmark</code> binds on the server and <code>pyformat</code> on the client. <code>executemany</code> for batches, <code>execute_async</code> for long queries</td></tr>
 </tbody></table></div>
+<h3>Reading one cell from a ResultSet</h3>
+<p>In a JavaScript procedure, call <code>next()</code> once per row, then <code>getColumnValue()</code>. This reads row 2, column 2:</p>
+<pre tabindex="0"><code>var rs = stmt.execute();
+rs.next();                        // row 1
+rs.next();                        // row 2
+var value = rs.getColumnValue(2); // column 2</code></pre>
+<ul>
+<li>The first row needs a <code>next()</code> too. Reading a value before that throws an error.</li>
+<li>Columns count from 1. The column name also works, in capitals: <code>rs.getColumnValue("MY_COL")</code> or <code>rs.MY_COL</code>.</li>
+<li><code>next()</code> returns <code>false</code> when no rows are left.</li>
+<li>Snowpark Python counts from 0, so the same cell is <code>df.collect()[1][1]</code>.</li>
+</ul>
+<p>Source: <a href="https://docs.snowflake.com/en/developer-guide/stored-procedure/stored-procedures-api">JavaScript stored procedures API</a></p>
 <h3>Joining DataFrames that share column names</h3>
 <div class="tw"><table class="stack"><thead><tr><th>You write</th><th>You get</th></tr></thead><tbody>
 <tr><td>A join on an expression, such as <code>a["id"] == b["id"]</code></td><td>Both copies of each shared column, with random prefixes on their names</td></tr>
@@ -339,6 +378,7 @@ a.join(b, a["id"] == b["id"]).select(
 <details><summary>Which of these run a query: filter, select, count, show, save_as_table?</summary><p><code>count</code>, <code>show</code> and <code>save_as_table</code>. <code>filter</code> and <code>select</code> only build the SQL.</p></details>
 <details><summary>Two Kafka connector instances read the same topic. What is the risk?</summary><p>Duplicate rows. Run one instance per topic. For new setups Snowflake recommends the v4 connector.</p></details>
 <details><summary>In Snowpark, what happens to columns that share a name when you join two DataFrames?</summary><p>The join works, but Snowpark adds a randomly generated prefix to the overlapping columns in the result. To keep readable names, pass <code>lsuffix</code> and <code>rsuffix</code>, or rename the columns with <code>alias</code>. For a self-join, make a copy first with Python’s <code>copy(df)</code>.</p></details>
+<details><summary>In a JavaScript procedure, how do you read row 2, column 2 of a ResultSet?</summary><p>Call <code>next()</code> twice, then <code>getColumnValue(2)</code>. The cursor starts before the first row, and columns count from 1.</p></details>
 <div class="key"><b>In the study guide</b><a href="/certifications/snowflake/snowpro-advanced-data-engineer/udfs-procedures/">UDFs, stored procedures and external access</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/snowpark-devops/">Snowpark, notebooks, Git and dbt Projects</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/snowpipe-streaming/">Snowpipe, Snowpipe Streaming and connectors</a></div>
 </div></section>
 
