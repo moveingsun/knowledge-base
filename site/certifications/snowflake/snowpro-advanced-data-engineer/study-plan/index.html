@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnowPro Advanced: Data Engineer six-day study plan (DEA-C02)</title>
+<meta name="description" content="A six-day DEA-C02 review plan: goals, reading links, rules tables, labs and self-check questions, plus 14 areas to focus on with their exam weight.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/certifications/snowflake/snowpro-advanced-data-engineer/study-plan/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#ff4f00;--ort:light-dark(#b53800,#ff7a3d);
+--ors:light-dark(#fff0e8,#2a1c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+ol{margin:6px 0;padding-left:1.4em}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<a href="/certifications/snowflake/snowpro-advanced-data-engineer/" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← Data Engineer study guide</a>
+<h1>Six-day study plan (DEA-C02)</h1>
+<p class="lede">Six focused days on rules and scenarios you can practise. Each day has a goal, reading links, rules tables, a lab and self-check questions with answers.</p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#focus">Focus areas</a><a href="#labs">Labs</a><a href="#day1">Day 1</a><a href="#day2">Day 2</a><a href="#day3">Day 3</a><a href="#day4">Day 4</a><a href="#day5">Day 5</a><a href="#day6">Day 6</a><a href="#sources">Sources</a>
+</div></nav>
+
+<section class="band" id="focus"><div class="wrap">
+<h2>14 areas to focus on</h2>
+<p>Put pipelines and connectors first, then code and transformation. Those two domains are 53% of the exam and hold 7 of these 14 areas. The table is in priority order.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Area</th><th>Exam domain (weight)</th><th>Study day</th></tr></thead><tbody>
+<tr><td>1.4 Continuous data pipelines</td><td>Data Movement (28%)</td><td><a href="#day2">Day 2</a></td></tr>
+<tr><td>1.5 Connectors</td><td>Data Movement (28%)</td><td><a href="#day4">Day 4</a></td></tr>
+<tr><td>1.2 Ingesting various formats, with XML</td><td>Data Movement (28%)</td><td><a href="#day3">Day 3</a></td></tr>
+<tr><td>1.7 Data sharing</td><td>Data Movement (28%)</td><td><a href="#day1">Day 1</a></td></tr>
+<tr><td>5.3 Stored procedures</td><td>Transformation (25%)</td><td><a href="#day4">Day 4</a></td></tr>
+<tr><td>5.4 Semi-structured data</td><td>Transformation (25%)</td><td><a href="#day3">Day 3</a></td></tr>
+<tr><td>5.7 Snowpark</td><td>Transformation (25%)</td><td><a href="#day4">Day 4</a></td></tr>
+<tr><td>3.1 Data recovery</td><td>Storage and Protection (14%)</td><td><a href="#day1">Day 1</a></td></tr>
+<tr><td>3.3 Time Travel and cloning for dev</td><td>Storage and Protection (14%)</td><td><a href="#day1">Day 1</a></td></tr>
+<tr><td>2.1 Underperforming queries</td><td>Performance (19%)</td><td><a href="#day5">Day 5</a></td></tr>
+<tr><td>2.2 Configuring for performance</td><td>Performance (19%)</td><td><a href="#day5">Day 5</a></td></tr>
+<tr><td>2.3 Monitoring pipelines</td><td>Performance (19%)</td><td><a href="#day2">Day 2</a></td></tr>
+<tr><td>4.1 Monitoring data</td><td>Governance (14%)</td><td><a href="#day6">Day 6</a></td></tr>
+<tr><td>4.2 Data protection</td><td>Governance (14%)</td><td><a href="#day6">Day 6</a></td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="labs"><div class="wrap">
+<h2>Before you start the labs</h2>
+<div class="key"><b>The lab SQL hasn&#x27;t been run</b>The SQL and Python in the labs follow Snowflake&#x27;s docs but haven&#x27;t been run, so expect to fix the odd detail.</div>
+<p><b>Where to run them:</b> a personal Snowflake account on Enterprise edition, with an extra-small warehouse. Trial accounts can’t run data metric functions or listing auto-fulfillment, so read those two.</p>
+<p>If a day runs over, cut lab steps before self-checks. Start each day by redoing the questions you missed the day before.</p>
+</div></section>
+
+<section class="band" id="day1"><div class="wrap">
+<h2>Day 1: Time Travel, recovery, cloning and sharing</h2>
+<div class="key"><b>Goal</b>Given a mistake or a clone request, say at once whether Time Travel can do it and which command to use.</div>
+<p><b>Read:</b> <a href="https://docs.snowflake.com/en/user-guide/data-time-travel">Time Travel</a> · <a href="https://docs.snowflake.com/en/sql-reference/constructs/at-before">AT and BEFORE</a> · <a href="https://docs.snowflake.com/en/sql-reference/sql/create-clone">CREATE ... CLONE</a> · <a href="https://docs.snowflake.com/en/user-guide/object-clone">Cloning considerations</a> · <a href="https://docs.snowflake.com/en/user-guide/tables-temp-transient">Table types</a> · <a href="https://docs.snowflake.com/en/user-guide/data-failsafe">Fail-safe</a> · <a href="https://docs.snowflake.com/en/user-guide/account-replication-intro">Replication</a></p>
+<h3>Can you clone it at a past point?</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Situation</th><th>Allowed?</th><th>What to know</th></tr></thead><tbody>
+<tr><td>Permanent or transient table, inside retention</td><td>Yes</td><td>Use <code>AT</code> or <code>BEFORE</code> with a timestamp, offset or query ID</td></tr>
+<tr><td>Point is at or before the table was created</td><td>No</td><td>The statement fails; pick a later point</td></tr>
+<tr><td>Point is older than the retention period</td><td>No</td><td>One expired child table fails a whole schema or database clone</td></tr>
+<tr><td>Same, but you can lose those tables</td><td>Yes</td><td>Add <code>IGNORE TABLES WITH INSUFFICIENT DATA RETENTION</code></td></tr>
+<tr><td>Child table created after the point</td><td>Skipped</td><td>It is left out with no error</td></tr>
+<tr><td>Query ID older than 14 days</td><td>No</td><td>Use a timestamp instead</td></tr>
+<tr><td>Timestamp passed as plain text</td><td>Don’t rely on it</td><td>It is read as UTC and may fail. Cast it, for example <code>::TIMESTAMP_LTZ</code></td></tr>
+<tr><td>Temporary table</td><td>No</td><td>Cloning from the past covers non-temporary tables only</td></tr>
+<tr><td>Transient table into a permanent one</td><td>No</td><td>Transient clones only to transient or temporary</td></tr>
+<tr><td>Hybrid table</td><td>Database clone only</td><td>Not by query ID; <code>IGNORE HYBRID TABLES</code> skips them</td></tr>
+<tr><td>External table</td><td>Never</td><td>Left out of schema and database clones</td></tr>
+</tbody></table></div>
+<h3>What a clone does to everything else</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Object</th><th>In the clone</th></tr></thead><tbody>
+<tr><td>Tasks and alerts</td><td>Suspended until you resume them. Tasks are left out of a schema cloned at a past point</td></tr>
+<tr><td>Streams</td><td>Copied, but unconsumed records can’t be read</td></tr>
+<tr><td>Pipes</td><td>Kept only if they use an external stage, and paused or stopped</td></tr>
+<tr><td>Internal named stages</td><td>Left out unless you add <code>INCLUDE INTERNAL STAGES</code></td></tr>
+<tr><td>Automatic clustering</td><td>Suspended on the new table</td></tr>
+<tr><td>Load history</td><td>Not copied, so the same files can load again</td></tr>
+<tr><td>Privileges</td><td>Child objects keep their grants. The cloned database or schema itself doesn’t</td></tr>
+</tbody></table></div>
+<h3>Which recovery tool fits?</h3>
+<div class="tw"><table class="stack"><thead><tr><th>What happened</th><th>Fix</th></tr></thead><tbody>
+<tr><td>Bad <code>UPDATE</code>, <code>DELETE</code> or <code>MERGE</code></td><td>Clone the table <code>BEFORE</code> that query ID, check it, then swap the two tables</td></tr>
+<tr><td>Table, schema or database dropped</td><td><code>UNDROP</code>, inside retention</td></tr>
+<tr><td>A new table already has the name</td><td>Rename the new one first, then <code>UNDROP</code></td></tr>
+<tr><td>Same name dropped several times</td><td><code>UNDROP TABLE IDENTIFIER(&lt;table_id&gt;)</code>, with the ID from <code>ACCOUNT_USAGE.TABLES</code></td></tr>
+<tr><td>Time Travel has run out</td><td>Fail-safe: 7 more days, permanent tables only, through Snowflake Support</td></tr>
+<tr><td>A region is down</td><td>Failover group, Business Critical edition</td></tr>
+</tbody></table></div>
+<p><b>Retention limits:</b> Standard edition allows 0 or 1 day. Enterprise allows up to 90 days for permanent tables. Transient and temporary tables get 0 or 1 day on any edition and no Fail-safe.</p>
+<h3>Lab</h3>
+<pre tabindex="0"><code>CREATE OR REPLACE DATABASE tt_lab DATA_RETENTION_TIME_IN_DAYS = 1;
+CREATE TABLE orders (id INT, amount NUMBER(10,2));
+INSERT INTO orders VALUES (1, 10), (2, 20), (3, 30);
+-- wait two minutes, then make the mistake
+UPDATE orders SET amount = 0;
+SELECT LAST_QUERY_ID();   -- copy this ID into the next statements
+
+SELECT * FROM orders BEFORE (STATEMENT =&gt; '&lt;query_id&gt;');
+CREATE TABLE orders_fixed CLONE orders BEFORE (STATEMENT =&gt; '&lt;query_id&gt;');
+ALTER TABLE orders SWAP WITH orders_fixed;</code></pre>
+<ol>
+<li>Clone <code>orders</code> with <code>AT (OFFSET =&gt; -86400)</code> and read the error.</li>
+<li>Make a transient copy, then try to clone it into a permanent table.</li>
+<li>Drop <code>orders</code>, create a new <code>orders</code>, and get the old one back.</li>
+<li>Add a stream, a task and a pipe on an internal stage. Clone the database and see what arrived.</li>
+<li>Add a table with zero-day retention, wait at least three minutes, update it, and clone the schema two minutes back. Repeat with the <code>IGNORE TABLES</code> option and compare.</li>
+</ol>
+<h3>Self-check</h3>
+<details><summary>A database has 90-day retention, but one schema in it is set to 10 days. You drop the database. How long is the schema kept?</summary><p>90 days, the same as the database. A child’s own setting isn’t honored when its parent is dropped. To keep 10 days, drop the schema first.</p></details>
+<details><summary>You need a table as it was 20 days ago, and you have the query ID from that day. Retention is 30 days. What do you use?</summary><p>A timestamp. Query IDs only work for the last 14 days, even when the data is still there.</p></details>
+<details><summary>You raise retention from 1 day to 30 today. Can you now query last week?</summary><p>No. Data already in Fail-safe doesn’t come back. Only data still in Time Travel is kept longer.</p></details>
+<details><summary>A database clone runs, but a developer can't open the new database, though they could use the old one. Why?</summary><p>Grants on child objects carry over, but grants on the database itself don’t. Grant <code>USAGE</code> on the clone.</p></details>
+<details><summary>What is the difference between AT and BEFORE with a query ID?</summary><p><code>AT</code> includes that statement’s changes. <code>BEFORE</code> stops just before it finishes, so it is the one to use when undoing a mistake.</p></details>
+<h3>Data sharing, about an hour</h3>
+<p><b>Read:</b> <a href="https://docs.snowflake.com/en/user-guide/data-sharing-intro">Data sharing</a> · <a href="https://docs.snowflake.com/en/user-guide/data-sharing-multiple-db">Multi-database shares</a> · <a href="https://docs.snowflake.com/en/collaboration/provider-listings-auto-fulfillment">Auto-fulfillment</a></p>
+<div class="tw"><table class="stack"><thead><tr><th>Sharing need</th><th>Use</th></tr></thead><tbody>
+<tr><td>A separate copy that people can change</td><td>A clone (same account), not a share. Shared data is read-only, and a consumer can’t clone it</td></tr>
+<tr><td>Same region, consumer has Snowflake</td><td>Direct share or listing</td></tr>
+<tr><td>Another region or cloud</td><td>Listing with auto-fulfillment, or replication</td></tr>
+<tr><td>Consumer has no Snowflake account</td><td>Reader account, which you pay for</td></tr>
+<tr><td>Each consumer sees only its own rows</td><td>Secure view that filters on <code>CURRENT_ACCOUNT()</code></td></tr>
+<tr><td>The view reads a second database</td><td><code>REFERENCE_USAGE</code> on that database, before granting the view</td></tr>
+</tbody></table></div>
+<p><b>Lab:</b> build a share with a secure view over two databases, then test the view with the <code>SIMULATED_DATA_SHARING_CONSUMER</code> session parameter.</p>
+<details><summary>A consumer wants a stream on your shared table. What do you have to do?</summary><p>Turn on <code>CHANGE_TRACKING</code> and set a long enough retention yourself. A consumer’s stream doesn’t extend your retention.</p></details>
+<details><summary>Can you use a database role to share a view that reads two databases?</summary><p>No. Grant directly to the share, with <code>REFERENCE_USAGE</code> on the second database.</p></details>
+<div class="key"><b>In the study guide</b><a href="/certifications/snowflake/snowpro-advanced-data-engineer/protection/">Storage and data protection</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/table-types-sharing/">Iceberg, external and hybrid tables, and sharing</a></div>
+</div></section>
+
+<section class="band" id="day2"><div class="wrap">
+<h2>Day 2: Continuous pipelines and monitoring</h2>
+<div class="key"><b>Goal</b>Pick the right pipeline tool for a scenario, and know where to look when it stops.</div>
+<p><b>Read:</b> <a href="https://docs.snowflake.com/en/user-guide/streams-intro">Streams</a> · <a href="https://docs.snowflake.com/en/user-guide/tasks-intro">Tasks</a> · <a href="https://docs.snowflake.com/en/user-guide/tasks-graphs">Task graphs</a> · <a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/decision-guide">Dynamic table decision guide</a> · <a href="https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro">Snowpipe</a> · <a href="https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview">Snowpipe Streaming</a> · <a href="https://docs.snowflake.com/en/user-guide/alerts">Alerts</a></p>
+<div class="tw"><table class="stack"><thead><tr><th>The scenario says</th><th>Choose</th></tr></thead><tbody>
+<tr><td>Joins and aggregations, a minute or more of lag is fine</td><td>Dynamic table</td></tr>
+<tr><td>Procedure calls, external calls, or a fixed cron time</td><td>Streams and tasks</td></tr>
+<tr><td>Faster repeated reads on one table, no joins</td><td>Materialized view</td></tr>
+<tr><td>Files landing in cloud storage</td><td>Snowpipe with auto-ingest</td></tr>
+<tr><td>Your app decides when to load a file</td><td>Snowpipe REST API</td></tr>
+<tr><td>Rows from apps or devices, seconds of latency</td><td>Snowpipe Streaming</td></tr>
+<tr><td>Ordered, exactly-once rows</td><td>Snowpipe Streaming with named channels</td></tr>
+</tbody></table></div>
+<div class="tw"><table class="stack"><thead><tr><th>When this breaks</th><th>Look here</th></tr></thead><tbody>
+<tr><td>Snowpipe</td><td><code>SYSTEM$PIPE_STATUS</code>, <code>COPY_HISTORY</code>, <code>VALIDATE_PIPE_LOAD</code></td></tr>
+<tr><td>Stream</td><td><code>STALE_AFTER</code> in <code>SHOW STREAMS</code></td></tr>
+<tr><td>Task</td><td><code>TASK_HISTORY</code>, then <code>EXECUTE TASK ... RETRY LAST</code></td></tr>
+<tr><td>Dynamic table</td><td><code>DYNAMIC_TABLE_REFRESH_HISTORY</code> with <code>ERROR_ONLY =&gt; TRUE</code></td></tr>
+<tr><td>Data quality</td><td><code>DATA_QUALITY_MONITORING_RESULTS</code></td></tr>
+</tbody></table></div>
+<h3>Lab</h3>
+<ol>
+<li>Create an internal stage, a raw table and a pipe without auto-ingest. Load a file with <code>ALTER PIPE ... REFRESH</code>.</li>
+<li>Change the file, keep its name, refresh again, and explain why nothing loads.</li>
+<li>Put a standard and an append-only stream on the raw table. Insert, update and delete, then compare the two.</li>
+<li>Merge the stream into a target with a task that runs <code>WHEN SYSTEM$STREAM_HAS_DATA(...)</code>. Break it and find the error.</li>
+<li>Rebuild the same result as a dynamic table and check which refresh mode it got.</li>
+</ol>
+<h3>Self-check</h3>
+<details><summary>You SELECT from a stream every hour, but the same rows keep coming back. Why?</summary><p>Reading doesn’t move the offset. Only a DML statement that uses the stream does, including <code>CREATE TABLE AS SELECT</code> and <code>COPY INTO</code> a location.</p></details>
+<details><summary>A table has 1-day retention and default settings. How long can its stream wait before it goes stale?</summary><p>14 days. Snowflake extends retention for an unconsumed stream up to <code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code>, which defaults to 14.</p></details>
+<details><summary>A row is inserted and then updated before the stream is read. What does a standard stream show?</summary><p>One insert with the final values and <code>METADATA$ISUPDATE = FALSE</code>. Streams show the net change.</p></details>
+<details><summary>In what order do you resume a task graph?</summary><p>Children and the finalizer first, then the root. Or call <code>SYSTEM$TASK_DEPENDENTS_ENABLE</code> on the root. By default a graph suspends after 10 failed runs in a row.</p></details>
+<details><summary>You want an email when a task fails. Can its error integration send one?</summary><p>No. Error integrations support Amazon SNS, Azure Event Grid and Google Pub/Sub, and only on the cloud that hosts your account. Use an alert for email.</p></details>
+<div class="key"><b>In the study guide</b><a href="/certifications/snowflake/snowpro-advanced-data-engineer/snowpipe-streaming/">Snowpipe, Snowpipe Streaming and connectors</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/streams-tasks/">Streams, tasks and task graphs</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/dynamic-tables/">Dynamic tables and declarative pipelines</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/monitoring-cost/">Monitoring pipelines and cost</a></div>
+</div></section>
+
+<section class="band" id="day3"><div class="wrap">
+<h2>Day 3: File formats, XML and semi-structured data</h2>
+<div class="key"><b>Goal</b>Load any supported format, and turn nested data into rows and back.</div>
+<p><b>Read:</b> <a href="https://docs.snowflake.com/en/user-guide/semistructured-data-formats">Semi-structured formats, with an XML example</a> · <a href="https://docs.snowflake.com/en/sql-reference/functions/xmlget">XMLGET</a> · <a href="https://docs.snowflake.com/en/sql-reference/sql/create-file-format">File format options</a> · <a href="https://docs.snowflake.com/en/user-guide/data-load-transform">Transforming during a load</a> · <a href="https://docs.snowflake.com/en/sql-reference/functions/infer_schema">INFER_SCHEMA</a> · <a href="https://docs.snowflake.com/en/sql-reference/functions/flatten">FLATTEN</a> · <a href="https://docs.snowflake.com/en/user-guide/querying-semistructured">Querying semi-structured data</a></p>
+<h3>XML: what works and what doesn’t</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody>
+<tr><td>Where does it load?</td><td>One <code>VARIANT</code> column, with <code>TYPE = XML</code></td></tr>
+<tr><td>How do you get one row per child element?</td><td><code>STRIP_OUTER_ELEMENT = TRUE</code></td></tr>
+<tr><td>How do you read it?</td><td><code>"@"</code> tag name, <code>"@id"</code> attribute, <code>"$"</code> content, <code>XMLGET</code> for a named child</td></tr>
+<tr><td>Can a <code>COPY</code> transform it while loading?</td><td>Yes, with <code>XMLGET</code>. <code>FLATTEN</code> isn’t allowed in a <code>COPY</code> transformation</td></tr>
+<tr><td><code>MATCH_BY_COLUMN_NAME</code> or <code>INFER_SCHEMA</code>?</td><td>Neither lists XML as a supported format</td></tr>
+<tr><td>Can you unload to XML?</td><td>No</td></tr>
+</tbody></table></div>
+<h3>XML lab</h3>
+<p>Save this as <code>parts.xml</code> and upload it to the stage in Snowsight.</p>
+<pre tabindex="0"><code>&lt;catalog&gt;
+  &lt;part id="p1"&gt;&lt;name&gt;Rotor&lt;/name&gt;&lt;price currency="USD"&gt;42.50&lt;/price&gt;&lt;/part&gt;
+  &lt;part id="p2"&gt;&lt;name&gt;Pad&lt;/name&gt;&lt;price currency="EUR"&gt;18.00&lt;/price&gt;&lt;/part&gt;
+&lt;/catalog&gt;</code></pre>
+<pre tabindex="0"><code>CREATE OR REPLACE STAGE xml_stage;
+-- upload parts.xml now
+
+-- A: one row per part
+CREATE OR REPLACE TABLE parts_split (src VARIANT);
+COPY INTO parts_split FROM @xml_stage/parts.xml
+  FILE_FORMAT = (TYPE = XML STRIP_OUTER_ELEMENT = TRUE);
+
+SELECT src:"@id"::STRING                        AS part_id,
+       XMLGET(src, 'name'):"$"::STRING          AS name,
+       XMLGET(src, 'price'):"$"::NUMBER(10,2)   AS price,
+       XMLGET(src, 'price'):"@currency"::STRING AS currency
+FROM parts_split;
+
+-- B: the whole file in one row, split afterwards
+CREATE OR REPLACE TABLE parts_whole (src VARIANT);
+COPY INTO parts_whole FROM @xml_stage/parts.xml
+  FILE_FORMAT = (TYPE = XML);
+
+SELECT p.value:"@id"::STRING                 AS part_id,
+       XMLGET(p.value, 'name'):"$"::STRING   AS name
+FROM parts_whole, LATERAL FLATTEN(INPUT =&gt; src:"$") p;</code></pre>
+<ol>
+<li>Load straight into typed columns with a <code>COPY</code> that uses <code>STRIP_OUTER_ELEMENT = TRUE</code> and selects <code>XMLGET($1, 'name'):"$"::STRING</code> and the others.</li>
+<li>Add <code>METADATA$FILENAME</code> and <code>METADATA$FILE_ROW_NUMBER</code> to that load.</li>
+<li>Add a second <code>&lt;name&gt;</code> to one part and fetch it with <code>XMLGET(src, 'name', 1)</code>.</li>
+<li>For a JSON file, build the table with <code>INFER_SCHEMA</code> and <code>USING TEMPLATE</code>, then load it by column name.</li>
+<li>Flatten a nested array, then rebuild the JSON with <code>OBJECT_CONSTRUCT</code> and <code>ARRAY_AGG</code>.</li>
+</ol>
+<h3>Self-check</h3>
+<details><summary>XMLGET fails on a text column that holds valid XML. What is missing?</summary><p><code>PARSE_XML</code>. <code>XMLGET</code> needs parsed XML, not a string. Its instance number starts at 0.</p></details>
+<details><summary>FLATTEN drops the customers who have no orders. How do you keep them?</summary><p><code>OUTER =&gt; TRUE</code>. It returns one row with nulls where there is nothing to expand.</p></details>
+<details><summary>Why does src:Customer.Name return null when the JSON key is customer.name?</summary><p>Keys in a path are case-sensitive. The column name isn’t.</p></details>
+<details><summary>You want to dry-run a COPY that casts columns with a SELECT. Can you use VALIDATION_MODE?</summary><p>No. <code>VALIDATION_MODE</code> doesn’t support loads that transform data. <code>MATCH_BY_COLUMN_NAME</code> can’t be combined with either one.</p></details>
+<details><summary>What happens to a bad row by default in a bulk COPY, and in Snowpipe?</summary><p>Bulk <code>COPY</code> stops (<code>ABORT_STATEMENT</code>). Snowpipe skips the file (<code>SKIP_FILE</code>).</p></details>
+<div class="key"><b>In the study guide</b><a href="/certifications/snowflake/snowpro-advanced-data-engineer/loading-copy/">Bulk loading and COPY troubleshooting</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/semi-structured-ai/">Semi-structured, unstructured data and Cortex in pipelines</a></div>
+</div></section>
+
+<section class="band" id="day4"><div class="wrap">
+<h2>Day 4: Stored procedures, Snowpark and connectors</h2>
+<div class="key"><b>Goal</b>Predict what a procedure can see, when Snowpark code runs, and which connector setting fits.</div>
+<p><b>Read:</b> <a href="https://docs.snowflake.com/en/developer-guide/stored-procedure/stored-procedures-rights">Caller’s and owner’s rights</a> · <a href="https://docs.snowflake.com/en/sql-reference/transactions">Transactions</a> · <a href="https://docs.snowflake.com/en/developer-guide/snowflake-scripting/exceptions">Handling exceptions</a> · <a href="https://docs.snowflake.com/en/developer-guide/snowpark/python/working-with-dataframes">Snowpark DataFrames</a> · <a href="https://docs.snowflake.com/en/developer-guide/snowpark/python/creating-sprocs">Snowpark procedures</a> · <a href="https://docs.snowflake.com/en/user-guide/kafka-connector-overview">Kafka connector</a> · <a href="https://docs.snowflake.com/en/user-guide/spark-connector-overview">Spark connector</a> · <a href="https://docs.snowflake.com/en/developer-guide/python-connector/python-connector-example">Python connector</a></p>
+<div class="tw"><table class="stack"><thead><tr><th>Question</th><th>Owner’s rights (default)</th><th>Caller’s rights</th></tr></thead><tbody>
+<tr><td>Runs with</td><td>The owner’s privileges</td><td>The caller’s privileges</td></tr>
+<tr><td>Unqualified names resolve in</td><td>The procedure’s own schema</td><td>The caller’s current schema</td></tr>
+<tr><td>Session variables</td><td>Can’t read or set them</td><td>Can read and set them</td></tr>
+<tr><td>Good for</td><td>Letting people do one task without wider access</td><td>Admin helpers that act as the user</td></tr>
+</tbody></table></div>
+<div class="tw"><table class="stack"><thead><tr><th>Connector</th><th>Remember</th></tr></thead><tbody>
+<tr><td>Kafka (v3)</td><td>One table per topic, with <code>RECORD_CONTENT</code> and <code>RECORD_METADATA</code>. Key pair sign-in. In Snowpipe mode the default flush is 120 seconds, 10,000 records or 5 MB (streaming mode: 10 seconds, 10,000 records or 20 MB)</td></tr>
+<tr><td>Spark</td><td>Internal transfer is the recommended mode. Use external when a transfer may take 36 hours or more. Spark UDFs can’t be pushed down</td></tr>
+<tr><td>Python</td><td><code>qmark</code> binds on the server and <code>pyformat</code> on the client. <code>executemany</code> for batches, <code>execute_async</code> for long queries</td></tr>
+</tbody></table></div>
+<h3>Joining DataFrames that share column names</h3>
+<div class="tw"><table class="stack"><thead><tr><th>You write</th><th>You get</th></tr></thead><tbody>
+<tr><td>A join on an expression, such as <code>a["id"] == b["id"]</code></td><td>Both copies of each shared column, with random prefixes on their names</td></tr>
+<tr><td>A join on the name, <code>a.join(b, ["id"])</code></td><td>One <code>ID</code> column. Other shared columns, such as <code>val</code>, still get random prefixes</td></tr>
+<tr><td><code>lsuffix</code> and <code>rsuffix</code></td><td>Your own endings instead of random prefixes</td></tr>
+<tr><td><code>select</code> with <code>a["val"].alias("a_val")</code></td><td>The side you chose, under the name you chose</td></tr>
+<tr><td>A DataFrame joined to itself</td><td>An error. Join it to <code>copy(df)</code> instead (<code>from copy import copy</code>)</td></tr>
+</tbody></table></div>
+<p>Guess the column names of each result before you run it:</p>
+<pre tabindex="0"><code>a = session.create_dataframe([[1, "x"], [2, "y"]], schema=["id", "val"])
+b = session.create_dataframe([[1, "z"], [3, "w"]], schema=["id", "val"])
+
+a.join(b, a["id"] == b["id"]).show()
+a.join(b, ["id"]).show()
+a.join(b, a["id"] == b["id"], lsuffix="_a", rsuffix="_b").show()
+a.join(b, a["id"] == b["id"]).select(
+    a["id"].alias("id"), a["val"].alias("a_val"), b["val"].alias("b_val")
+).show()</code></pre>
+<h3>Lab</h3>
+<ol>
+<li>Write one procedure twice, with owner’s and caller’s rights. Call both from a role that can’t read the table.</li>
+<li>Write a procedure that opens a transaction, fails halfway, rolls back, logs <code>SQLERRM</code> and raises the error again.</li>
+<li>In Snowpark, filter, join two DataFrames that share a column name, and aggregate, then <code>save_as_table</code>. Check query history to see when SQL first ran.</li>
+<li>Register a Snowpark procedure with <code>is_permanent=True</code> and a <code>stage_location</code>, then call it from SQL.</li>
+<li>From Python, batch insert with <code>executemany</code>, then run a query with <code>execute_async</code> and fetch it by query ID.</li>
+</ol>
+<h3>Self-check</h3>
+<details><summary>An owner's-rights procedure calls a caller's-rights one. Whose rights does the inner one use?</summary><p>The owner’s. Everything called under an owner’s-rights procedure runs with owner’s rights.</p></details>
+<details><summary>A procedure begins a transaction and ends without a commit. What happens?</summary><p>Snowflake reports an error and rolls it back. A transaction must start and end in the same procedure.</p></details>
+<details><summary>An inner procedure commits, then the outer one rolls back. Is the inner work undone?</summary><p>No. They are separate transactions, not nested ones.</p></details>
+<details><summary>Which of these run a query: filter, select, count, show, save_as_table?</summary><p><code>count</code>, <code>show</code> and <code>save_as_table</code>. <code>filter</code> and <code>select</code> only build the SQL.</p></details>
+<details><summary>Two Kafka connector instances read the same topic. What is the risk?</summary><p>Duplicate rows. Run one instance per topic. For new setups Snowflake recommends the v4 connector.</p></details>
+<details><summary>In Snowpark, what happens to columns that share a name when you join two DataFrames?</summary><p>The join works, but Snowpark adds a randomly generated prefix to the overlapping columns in the result. To keep readable names, pass <code>lsuffix</code> and <code>rsuffix</code>, or rename the columns with <code>alias</code>. For a self-join, make a copy first with Python’s <code>copy(df)</code>.</p></details>
+<div class="key"><b>In the study guide</b><a href="/certifications/snowflake/snowpro-advanced-data-engineer/udfs-procedures/">UDFs, stored procedures and external access</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/snowpark-devops/">Snowpark, notebooks, Git and dbt Projects</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/snowpipe-streaming/">Snowpipe, Snowpipe Streaming and connectors</a></div>
+</div></section>
+
+<section class="band" id="day5"><div class="wrap">
+<h2>Day 5: Performance</h2>
+<div class="key"><b>Goal</b>Go from a symptom to one fix. Start with the table and self-check, and do as much of the lab as you have time for.</div>
+<p><b>Read:</b> <a href="https://docs.snowflake.com/en/user-guide/ui-query-profile">Query Profile</a> · <a href="https://docs.snowflake.com/en/user-guide/performance-query-options">Choosing an optimization</a> · <a href="https://docs.snowflake.com/en/user-guide/warehouses-multicluster">Multi-cluster warehouses</a> · <a href="https://docs.snowflake.com/en/user-guide/tables-clustering-keys">Clustering keys</a> · <a href="https://docs.snowflake.com/en/user-guide/query-acceleration-service">Query acceleration</a></p>
+<div class="tw"><table class="stack"><thead><tr><th>Symptom</th><th>First fix</th></tr></thead><tbody>
+<tr><td>Bytes spilled to remote storage</td><td>A larger warehouse, or smaller batches</td></tr>
+<tr><td>Many queries waiting in a queue</td><td>More clusters, not a bigger size</td></tr>
+<tr><td>Most partitions scanned on a multi-terabyte table with range filters</td><td>A clustering key</td></tr>
+<tr><td>Finding a few rows by ID or substring</td><td>Search optimization</td></tr>
+<tr><td>An occasional huge scan with a selective filter</td><td>Query acceleration</td></tr>
+<tr><td>The same aggregate on one table, over and over</td><td>A materialized view</td></tr>
+<tr><td>A join returns far more rows than it reads</td><td>Fix the join condition</td></tr>
+<tr><td>Memory-heavy Python</td><td>A Snowpark-optimized warehouse</td></tr>
+</tbody></table></div>
+<h3>Lab</h3>
+<ol>
+<li>Run a large join on the sample data with an extra-small warehouse. Find spilling and pruning in the profile.</li>
+<li>Read the same numbers with <code>GET_QUERY_OPERATOR_STATS</code>.</li>
+<li>Run <code>SYSTEM$ESTIMATE_QUERY_ACCELERATION</code> on that query and read why it is or isn’t eligible.</li>
+</ol>
+<h3>Self-check</h3>
+<details><summary>When does the Economy scaling policy add a cluster?</summary><p>Only when there is enough work to keep it busy for at least 6 minutes. Standard adds one when queries queue.</p></details>
+<details><summary>In a clustering key, which column goes first?</summary><p>The one with the fewest distinct values. Reduce high-cardinality columns with an expression such as <code>TO_DATE(ts)</code>.</p></details>
+<details><summary>How long can a result stay in the result cache?</summary><p>24 hours, reset each time it is reused, up to 31 days from the first run.</p></details>
+<div class="key"><b>In the study guide</b><a href="/certifications/snowflake/snowpro-advanced-data-engineer/performance/">Performance optimization</a></div>
+</div></section>
+
+<section class="band" id="day6"><div class="wrap">
+<h2>Day 6: Governance</h2>
+<div class="key"><b>Goal</b>Tell the policy types apart, and know what each monitoring tool answers. Start with the table and self-check, then lab steps 1 to 3.</div>
+<p><b>Read:</b> <a href="https://docs.snowflake.com/en/user-guide/security-column-ddm-intro">Dynamic masking</a> · <a href="https://docs.snowflake.com/en/user-guide/tag-based-masking-policies">Tag-based masking</a> · <a href="https://docs.snowflake.com/en/user-guide/security-row-intro">Row access policies</a> · <a href="https://docs.snowflake.com/en/user-guide/projection-policies">Projection policies</a> · <a href="https://docs.snowflake.com/en/user-guide/aggregation-policies">Aggregation policies</a> · <a href="https://docs.snowflake.com/en/user-guide/object-tagging">Tagging</a> · <a href="https://docs.snowflake.com/en/user-guide/data-quality-intro">Data quality</a> · <a href="https://docs.snowflake.com/en/user-guide/object-dependencies">Object dependencies</a></p>
+<div class="tw"><table class="stack"><thead><tr><th>You need to</th><th>Use</th></tr></thead><tbody>
+<tr><td>Hide or alter a column’s values by role</td><td>Masking policy</td></tr>
+<tr><td>Cover every tagged column, now and later</td><td>Masking policy on a tag, one per data type</td></tr>
+<tr><td>Hide whole rows</td><td>Row access policy, often with a mapping table</td></tr>
+<tr><td>Let people filter on a column but not output it</td><td>Projection policy</td></tr>
+<tr><td>Allow only grouped results of a minimum size</td><td>Aggregation policy</td></tr>
+<tr><td>See what breaks if a table changes</td><td><code>OBJECT_DEPENDENCIES</code> or the lineage graph</td></tr>
+<tr><td>See who read which columns</td><td><code>ACCESS_HISTORY</code></td></tr>
+<tr><td>Catch nulls, duplicates or stale data on a schedule</td><td>Data metric functions</td></tr>
+</tbody></table></div>
+<p>The policies in this table need Enterprise edition, and so do data metric functions, <code>ACCESS_HISTORY</code> and the lineage graph.</p>
+<h3>Lab</h3>
+<ol>
+<li>Put a string masking policy on a tag, set the tag on a table, add a new column and check that it is masked.</li>
+<li>Put a different policy directly on one tagged column and see which one wins.</li>
+<li>Add a row access policy with a mapping table. Copy the table with <code>CLONE</code> and with <code>CREATE TABLE AS SELECT</code>, and compare.</li>
+<li>Add a projection policy, then try the column in <code>WHERE</code> and in <code>SELECT</code>.</li>
+<li>Read through setting <code>DATA_METRIC_SCHEDULE</code> to minutes, cron and <code>TRIGGER_ON_CHANGES</code>.</li>
+</ol>
+<h3>Self-check</h3>
+<details><summary>A table has a row access policy and a masking policy. Which runs first?</summary><p>The row access policy. The same column can’t be in both policies’ signatures.</p></details>
+<details><summary>A column has its own masking policy and a tag with another. Which applies?</summary><p>The one set directly on the column.</p></details>
+<details><summary>You run CREATE TABLE AS SELECT on a table with a row access policy. What does the copy contain?</summary><p>Only the rows your role can see, with no policy attached. A clone keeps the policy.</p></details>
+<details><summary>What happens to groups below the minimum size in an aggregation policy?</summary><p>They are merged into one remainder group, where the grouping column is null.</p></details>
+<details><summary>What is the difference between tag inheritance and tag propagation?</summary><p>Inheritance goes down the hierarchy, such as table to column. Propagation follows dependencies and data movement, such as table to view, and needs Enterprise edition.</p></details>
+<div class="key"><b>In the study guide</b><a href="/certifications/snowflake/snowpro-advanced-data-engineer/governance/">Data governance for engineers</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/monitoring-cost/">Monitoring pipelines and cost</a></div>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap">
+<h2>Sources</h2>
+<ul>
+<li>Snowflake documentation, linked under each day, read December 2026.</li>
+<li><a href="https://ravikirans.com/snowpro-advanced-data-engineer-study-guide/">Exam topics by area</a> (third party): what sits under each area.</li>
+<li><a href="https://nicheelab.com/en/articles/snowflake/data-engineer-exam/">Domain weights</a> (third party): from the March 2026 study guide.</li>
+</ul>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Written from Snowflake documentation, December 2026. Confirm names and limits in the docs before the exam. <a href="/">Knowledge base home</a></p></div></footer>
+</body>
+</html>

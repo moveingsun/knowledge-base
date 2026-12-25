@@ -107,7 +107,7 @@ footer a{color:var(--ort)}
 <ul>
 <li><code>TIMESTAMP =&gt;</code> a timestamp. Cast it explicitly (for example <code>::TIMESTAMP_LTZ</code>) so the session time zone does not shift it.</li>
 <li><code>OFFSET =&gt;</code> seconds relative to now, as a negative number.</li>
-<li><code>STATEMENT =&gt;</code> a query ID. <code>AT</code> includes that statement's changes; <code>BEFORE</code> shows the data just before it ran. <code>BEFORE(STATEMENT =&gt; ...)</code> is the standard way to undo one bad statement. Only query IDs from the last 14 days work.</li>
+<li><code>STATEMENT =&gt;</code> a query ID. <code>AT</code> includes that statement's changes; <code>BEFORE</code> shows the data just before it finished. <code>BEFORE(STATEMENT =&gt; ...)</code> is the standard way to undo one bad statement. Only query IDs from the last 14 days work.</li>
 </ul>
 <pre><code>-- State 30 minutes ago
 SELECT * FROM sales.orders AT(OFFSET =&gt; -60*30);
@@ -230,7 +230,7 @@ CREATE SCHEMA dev.raw CLONE prod.raw INCLUDE INTERNAL STAGES;</code></pre>
 <tr><td>Internal named stages</td><td>Not cloned unless you add <code>INCLUDE INTERNAL STAGES</code>.</td></tr>
 <tr><td>Table stages</td><td>Cloned empty; files are not copied.</td></tr>
 <tr><td>External tables</td><td>Not cloned.</td></tr>
-<tr><td>Hybrid tables</td><td>Cloned with a database clone, not with a schema clone: cloning a schema that contains hybrid tables fails unless you add <code>IGNORE HYBRID TABLES</code> (which skips them). A Time Travel database or schema clone also fails if hybrid tables exist, unless you add <code>IGNORE HYBRID TABLES</code>.</td></tr>
+<tr><td>Hybrid tables</td><td>Cloned with a database clone, not with a schema clone: cloning a schema that contains hybrid tables fails unless you add <code>IGNORE HYBRID TABLES</code> (which skips them). A database clone at a past point works with <code>TIMESTAMP</code> or <code>OFFSET</code> but not with a query ID, according to the hybrid table page. The general cloning page says any past-point clone needs <code>IGNORE HYBRID TABLES</code>.</td></tr>
 <tr><td>Sequences, foreign keys</td><td>The clone points to cloned counterparts only if they were inside the cloned container. Otherwise a cloned table's default still points to the source sequence.</td></tr>
 <tr><td>Policies and tags</td><td>Policies in the cloned schema are cloned with it; individual masking or row access policy objects cannot be cloned alone. Tag associations carry over.</td></tr>
 <tr><td>Backup sets and policies</td><td>Not cloned.</td></tr>

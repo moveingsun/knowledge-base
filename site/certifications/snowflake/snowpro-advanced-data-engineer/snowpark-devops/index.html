@@ -122,7 +122,7 @@ daily.write.save_as_table("analytics.daily_revenue", mode="overwrite")  # one qu
 <h3>Gotchas the docs state plainly</h3>
 <ul>
 <li>Unquoted identifiers become uppercase. Quoted names are case-sensitive.</li>
-<li>A self-join on one DataFrame object fails; use <code>df.copy()</code> or aliases for the second side.</li>
+<li>A self-join on one DataFrame object fails; make the second side with Python's <code>copy.copy(df)</code>.</li>
 <li>DataFrames built with <code>session.sql()</code> only accept transformations if the SQL is a SELECT. <code>session.sql("LS @stage").filter(...)</code> errors.</li>
 <li>Code that is not pushdown-friendly, such as a Python loop over <code>collect()</code> rows, moves data to the client and is slow. Express logic as DataFrame operations or UDFs instead.</li>
 </ul>
