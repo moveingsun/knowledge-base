@@ -461,6 +461,22 @@ EXECUTE IMMEDIATE FROM @my_repo/tags/0.2.1/deploy.sql;</code></pre>
 <tr><td>Catch nulls, duplicates or stale data on a schedule</td><td>Data metric functions</td></tr>
 </tbody></table></div>
 <p>The policies in this table need Enterprise edition, and so do data metric functions, <code>ACCESS_HISTORY</code> and the lineage graph.</p>
+<h3>Who can run a data metric function (DMF)?</h3>
+<p>Running a DMF by hand takes <code>USAGE</code> on it. Attaching it to a table, so it runs on a schedule, also takes <code>EXECUTE DATA METRIC FUNCTION</code>.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Privilege</th><th>Call it by hand</th><th>Attach it to a table</th></tr></thead><tbody>
+<tr><td><code>USAGE</code> on the function</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>On the table</td><td><code>SELECT</code></td><td><code>OWNERSHIP</code>, or <code>SELECT</code> for a role named in <code>EXECUTE AS ROLE</code></td></tr>
+<tr><td><code>EXECUTE DATA METRIC FUNCTION</code> on the account</td><td>No</td><td>Yes</td></tr>
+</tbody></table></div>
+<pre tabindex="0"><code>GRANT USAGE ON FUNCTION
+  governance.dmfs.count_positive_numbers(TABLE(NUMBER, NUMBER, NUMBER))
+  TO ROLE data_engineer;</code></pre>
+<ul>
+<li>The role also needs <code>USAGE</code> on the function’s database and schema.</li>
+<li>Everyone has <code>USAGE</code> on system DMFs such as <code>NULL_COUNT</code> by default. Custom ones need a grant.</li>
+<li>The docs now say everyone gets <code>EXECUTE DATA METRIC FUNCTION</code> by default, unless an admin removes it. An exam question may still expect a grant.</li>
+</ul>
+<p>Source: <a href="https://docs.snowflake.com/en/user-guide/data-quality-access-control">Access control for data quality</a></p>
 <h3>Lab</h3>
 <ol>
 <li>Put a string masking policy on a tag, set the tag on a table, add a new column and check that it is masked.</li>
@@ -475,6 +491,7 @@ EXECUTE IMMEDIATE FROM @my_repo/tags/0.2.1/deploy.sql;</code></pre>
 <details><summary>You run CREATE TABLE AS SELECT on a table with a row access policy. What does the copy contain?</summary><p>Only the rows your role can see, with no policy attached. A clone keeps the policy.</p></details>
 <details><summary>What happens to groups below the minimum size in an aggregation policy?</summary><p>They are merged into one remainder group, where the grouping column is null.</p></details>
 <details><summary>What is the difference between tag inheritance and tag propagation?</summary><p>Inheritance goes down the hierarchy, such as table to column. Propagation follows dependencies and data movement, such as table to view, and needs Enterprise edition.</p></details>
+<details><summary>A user needs to call a custom data metric function by hand. USAGE or EXECUTE DATA METRIC FUNCTION?</summary><p><code>USAGE</code> on the function, plus <code>SELECT</code> on the table. <code>EXECUTE DATA METRIC FUNCTION</code> is for attaching a DMF to a table so it runs on a schedule.</p></details>
 <div class="key"><b>In the study guide</b><a href="/certifications/snowflake/snowpro-advanced-data-engineer/governance/">Data governance for engineers</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/monitoring-cost/">Monitoring pipelines and cost</a></div>
 </div></section>
 
