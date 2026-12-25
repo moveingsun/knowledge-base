@@ -220,6 +220,17 @@ FROM TABLE(information_schema.copy_history(
   TABLE_NAME =&gt; 'MY_TABLE',
   START_TIME =&gt; DATEADD(hours, -24, CURRENT_TIMESTAMP())));</code></pre>
 <p>Sources: <a href="https://docs.snowflake.com/en/sql-reference/functions/copy_history">COPY_HISTORY function</a> · <a href="https://docs.snowflake.com/en/sql-reference/account-usage/copy_history">COPY_HISTORY view</a> · <a href="https://docs.snowflake.com/en/sql-reference/info-schema/load_history">LOAD_HISTORY in Information Schema</a> · <a href="https://docs.snowflake.com/en/sql-reference/account-usage/load_history">LOAD_HISTORY in Account Usage</a></p>
+<h3>Starting a stream in the past</h3>
+<p>A stream with a past start date uses Time Travel, so it fails when the change history for that date isn’t there.</p>
+<pre tabindex="0"><code>CREATE STREAM my_stream ON TABLE my_table
+  AT (TIMESTAMP =&gt; '2024-06-01 00:00:00'::TIMESTAMP_LTZ);</code></pre>
+<div class="tw"><table class="stack"><thead><tr><th>Why it fails</th><th>What to check</th></tr></thead><tbody>
+<tr><td>The date is past the table’s retention</td><td>1 day by default, 90 at most, so a date years back always fails</td></tr>
+<tr><td>Change tracking wasn’t on yet</td><td>The table’s first stream or <code>CHANGE_TRACKING = TRUE</code> turns it on</td></tr>
+<tr><td>The date is at or before the table’s creation</td><td>The table’s creation time</td></tr>
+</tbody></table></div>
+<p>To recreate a stream without losing its place, use <code>CREATE OR REPLACE STREAM my_stream ON TABLE my_table AT (STREAM =&gt; 'my_stream')</code>.</p>
+<p>Sources: <a href="https://docs.snowflake.com/en/sql-reference/sql/create-stream">CREATE STREAM</a> · <a href="https://docs.snowflake.com/en/sql-reference/constructs/at-before">AT and BEFORE</a></p>
 <h3>How an unread stream stretches retention</h3>
 <p>A table’s history can outlast its own retention setting, because Snowflake extends it to keep an unread stream from going stale.</p>
 <div class="tw"><table class="stack"><thead><tr><th>Setting</th><th>Example</th><th>Effect</th></tr></thead><tbody>
@@ -252,6 +263,7 @@ FROM TABLE(information_schema.copy_history(
 <details><summary>You SELECT from a stream every hour, but the same rows keep coming back. Why?</summary><p>Reading doesn’t move the offset. Only a DML statement that uses the stream does, including <code>CREATE TABLE AS SELECT</code> and <code>COPY INTO</code> a location.</p></details>
 <details><summary>A table has 1-day retention and default settings. How long can its stream wait before it goes stale?</summary><p>14 days. Snowflake extends retention for an unconsumed stream up to <code>MAX_DATA_EXTENSION_TIME_IN_DAYS</code>, which defaults to 14.</p></details>
 <details><summary>A table has 1-day retention, the account minimum is 5 days and the maximum extension is 15. Its stream is unread for 20 days. Why is the stream stale while Time Travel still reaches back 15 days?</summary><p>The unread stream extended the table’s retention up to the 15-day maximum. The stream’s offset is older than that, so it’s stale, but the last 15 days of history are still kept. Without the stream, retention would be 5 days. That Time Travel can use the extended days is inferred; the docs don’t say so outright.</p></details>
+<details><summary>CREATE STREAM with an AT timestamp from 2024 fails. Why?</summary><p>The date is older than the table’s Time Travel retention, which is 90 days at most. Inside retention, it can still fail if change tracking wasn’t on yet or the table didn’t exist at that time.</p></details>
 <details><summary>A row is inserted and then updated before the stream is read. What does a standard stream show?</summary><p>One insert with the final values and <code>METADATA$ISUPDATE = FALSE</code>. Streams show the net change.</p></details>
 <details><summary>In what order do you resume a task graph?</summary><p>Children and the finalizer first, then the root. Or call <code>SYSTEM$TASK_DEPENDENTS_ENABLE</code> on the root. By default a graph suspends after 10 failed runs in a row.</p></details>
 <details><summary>You want an email when a task fails. Can its error integration send one?</summary><p>No. Error integrations support Amazon SNS, Azure Event Grid and Google Pub/Sub, and only on the cloud that hosts your account. Use an alert for email.</p></details>
@@ -308,12 +320,25 @@ FROM parts_whole, LATERAL FLATTEN(INPUT =&gt; src:"$") p;</code></pre>
 <li>For a JSON file, build the table with <code>INFER_SCHEMA</code> and <code>USING TEMPLATE</code>, then load it by column name.</li>
 <li>Flatten a nested array, then rebuild the JSON with <code>OBJECT_CONSTRUCT</code> and <code>ARRAY_AGG</code>.</li>
 </ol>
+<h3>Pointing at one file on a stage</h3>
+<p>The function name says what you get back, not what you pass in. These examples use a stage that points to <code>s3://my-bucket/</code>:</p>
+<div class="tw"><table class="stack"><thead><tr><th>You want</th><th>You write</th><th>You get</th></tr></thead><tbody>
+<tr><td>The full cloud path</td><td><code>GET_ABSOLUTE_PATH(@my_stage, 'us/ma/file.csv')</code></td><td><code>s3://my-bucket/us/ma/file.csv</code></td></tr>
+<tr><td>The path inside the stage</td><td><code>GET_RELATIVE_PATH(@my_stage, 's3://my-bucket/us/ma/file.csv')</code></td><td><code>us/ma/file.csv</code></td></tr>
+<tr><td>The stage’s own location</td><td><code>GET_STAGE_LOCATION(@my_stage)</code></td><td><code>s3://my-bucket/</code></td></tr>
+</tbody></table></div>
+<p>The stage already stores the bucket URL. <code>GET_ABSOLUTE_PATH</code> adds that URL to the short path, so you don’t pass it. <code>GET_RELATIVE_PATH</code> removes it from the full path, so the bucket has to be in what you pass.</p>
+<p>None of these reads the file. To query its rows, select from the path:</p>
+<pre tabindex="0"><code>SELECT t.$1, t.$2
+FROM @my_stage/us/ma/file.csv (FILE_FORMAT =&gt; 'my_format') t;</code></pre>
+<p>Sources: <a href="https://docs.snowflake.com/en/sql-reference/functions/get_absolute_path">GET_ABSOLUTE_PATH</a> · <a href="https://docs.snowflake.com/en/sql-reference/functions/get_relative_path">GET_RELATIVE_PATH</a> · <a href="https://docs.snowflake.com/en/sql-reference/functions/get_stage_location">GET_STAGE_LOCATION</a> · <a href="https://docs.snowflake.com/en/user-guide/querying-stage">Querying staged files</a></p>
 <h3>Self-check</h3>
 <details><summary>XMLGET fails on a text column that holds valid XML. What is missing?</summary><p><code>PARSE_XML</code>. <code>XMLGET</code> needs parsed XML, not a string. Its instance number starts at 0.</p></details>
 <details><summary>FLATTEN drops the customers who have no orders. How do you keep them?</summary><p><code>OUTER =&gt; TRUE</code>. It returns one row with nulls where there is nothing to expand.</p></details>
 <details><summary>Why does src:Customer.Name return null when the JSON key is customer.name?</summary><p>Keys in a path are case-sensitive. The column name isn’t.</p></details>
 <details><summary>You want to dry-run a COPY that casts columns with a SELECT. Can you use VALIDATION_MODE?</summary><p>No. <code>VALIDATION_MODE</code> doesn’t support loads that transform data. <code>MATCH_BY_COLUMN_NAME</code> can’t be combined with either one.</p></details>
 <details><summary>What happens to a bad row by default in a bulk COPY, and in Snowpipe?</summary><p>Bulk <code>COPY</code> stops (<code>ABORT_STATEMENT</code>). Snowpipe skips the file (<code>SKIP_FILE</code>).</p></details>
+<details><summary>You know a file's path inside an S3 stage and need its full S3 path. Which function do you call?</summary><p><code>GET_ABSOLUTE_PATH(@stage, 'relative/path')</code>. <code>GET_RELATIVE_PATH</code> goes the other way. To read the rows, select from <code>@stage/path</code> with a file format.</p></details>
 <div class="key"><b>In the study guide</b><a href="/certifications/snowflake/snowpro-advanced-data-engineer/loading-copy/">Bulk loading and COPY troubleshooting</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/semi-structured-ai/">Semi-structured, unstructured data and Cortex in pipelines</a></div>
 </div></section>
 
@@ -363,6 +388,17 @@ a.join(b, a["id"] == b["id"], lsuffix="_a", rsuffix="_b").show()
 a.join(b, a["id"] == b["id"]).select(
     a["id"].alias("id"), a["val"].alias("a_val"), b["val"].alias("b_val")
 ).show()</code></pre>
+<h3>Releasing a Git tag</h3>
+<p>Fetch the repository, then run the file from the tag’s path. This releases tag 0.2.1:</p>
+<pre tabindex="0"><code>ALTER GIT REPOSITORY my_repo FETCH;
+
+EXECUTE IMMEDIATE FROM @my_repo/tags/0.2.1/deploy.sql;</code></pre>
+<ul>
+<li>A new tag isn’t visible in Snowflake until you run <code>FETCH</code>.</li>
+<li>The path sets the version: <code>/tags/&lt;tag&gt;/</code>, <code>/branches/&lt;branch&gt;/</code> or <code>/commits/&lt;hash&gt;/</code>.</li>
+<li><code>SHOW GIT TAGS IN my_repo</code> lists the tags, and <code>LS @my_repo/tags/0.2.1/</code> lists the files in one.</li>
+</ul>
+<p>Source: <a href="https://docs.snowflake.com/en/developer-guide/git/git-operations">Git operations</a></p>
 <h3>Lab</h3>
 <ol>
 <li>Write one procedure twice, with owner’s and caller’s rights. Call both from a role that can’t read the table.</li>
@@ -379,6 +415,7 @@ a.join(b, a["id"] == b["id"]).select(
 <details><summary>Two Kafka connector instances read the same topic. What is the risk?</summary><p>Duplicate rows. Run one instance per topic. For new setups Snowflake recommends the v4 connector.</p></details>
 <details><summary>In Snowpark, what happens to columns that share a name when you join two DataFrames?</summary><p>The join works, but Snowpark adds a randomly generated prefix to the overlapping columns in the result. To keep readable names, pass <code>lsuffix</code> and <code>rsuffix</code>, or rename the columns with <code>alias</code>. For a self-join, make a copy first with Python’s <code>copy(df)</code>.</p></details>
 <details><summary>In a JavaScript procedure, how do you read row 2, column 2 of a ResultSet?</summary><p>Call <code>next()</code> twice, then <code>getColumnValue(2)</code>. The cursor starts before the first row, and columns count from 1.</p></details>
+<details><summary>Tag 0.2.1 was just pushed to GitHub. How do you run its deploy script in Snowflake?</summary><p>Run <code>ALTER GIT REPOSITORY my_repo FETCH</code>, then <code>EXECUTE IMMEDIATE FROM @my_repo/tags/0.2.1/deploy.sql</code>. Without the fetch, Snowflake doesn’t see the new tag.</p></details>
 <div class="key"><b>In the study guide</b><a href="/certifications/snowflake/snowpro-advanced-data-engineer/udfs-procedures/">UDFs, stored procedures and external access</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/snowpark-devops/">Snowpark, notebooks, Git and dbt Projects</a> · <a href="/certifications/snowflake/snowpro-advanced-data-engineer/snowpipe-streaming/">Snowpipe, Snowpipe Streaming and connectors</a></div>
 </div></section>
 
