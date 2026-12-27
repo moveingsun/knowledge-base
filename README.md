@@ -2,6 +2,8 @@
 
 Source for [knowledge.kurt-wang.com](https://knowledge.kurt-wang.com): study guides, cheat sheets and explainers.
 
+The site is behind a Cloudflare Access login, for Kurt only. This repository is public, so the pages can still be read here.
+
 Plain static HTML with no build step. Everything under `site/` is served as is.
 
 ## Layout
