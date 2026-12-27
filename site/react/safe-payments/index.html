@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments and other actions that must not run twice · React interview prep</title>
+<meta name="description" content="Double clicks, idempotency keys, timeouts, review steps, and when optimistic updates are a bad idea.">
+<link rel="canonical" href="https://knowledge.kurt-wang.com/react/safe-payments/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0d,#ececee);--mut:light-dark(#4a4d52,#a5a8ad);
+--pan:light-dark(#ffffff,#1d1f22);--line:light-dark(#cfd1d5,#2e3135);--or:#087ea4;--ort:light-dark(#0a6a8a,#58c4dc);
+--ors:light-dark(#e3f4f9,#13262c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h3{font-size:18px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0;max-width:75ch}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.back{display:inline-block;margin-top:14px;color:var(--ort);font-weight:500}
+section.band:nth-of-type(even){background:var(--pan)}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar .wrap{display:flex;overflow-x:auto;gap:4px;padding:8px max(5vw,16px);scrollbar-width:none}
+.bar a{flex:none;color:var(--bg);text-decoration:none;font-size:14px;padding:10px;border-radius:4px;font-weight:500}
+.bar a:hover{background:rgba(127,127,127,.25)}
+.bar a:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:4px 36px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px;border-bottom:2px solid var(--line)}
+td:first-child{font-weight:500}
+ul{margin:6px 0;padding-left:1.15em}
+li{margin:5px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--ors);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--pan);border:2px solid var(--ink);border-radius:6px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:10px 0}
+section.band:nth-of-type(even) pre{background:var(--bg)}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--mut)}
+.hi{color:var(--ort);font-weight:700}
+.big{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:500;max-width:40ch;margin:4px 0 12px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow div{flex:1 1 150px;border:2px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--pan)}
+section.band:nth-of-type(even) .flow div{background:var(--bg)}
+.flow div.o,section.band:nth-of-type(even) .flow div.o{background:var(--or);color:#0d0d0d;border-color:var(--or)}
+.flow b{display:block;font-size:13px;color:inherit;opacity:.75;font-weight:500}
+.flow span{font-weight:700}
+.flow i{flex:0 0 auto;align-self:center;font-style:normal;font-weight:700;font-size:20px;color:var(--ort)}
+.key{border-left:3px solid var(--or);padding:4px 0 4px 12px;margin:12px 0}
+.key b{display:block}
+details{border:2px solid var(--line);border-radius:6px;padding:0 14px;margin:10px 0;background:var(--pan)}
+section.band:nth-of-type(even) details{background:var(--bg)}
+summary{cursor:pointer;font-weight:500;padding:12px 0;min-height:44px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details p{margin:10px 0 12px}
+p,li,td,a,.flow span,summary{overflow-wrap:break-word}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:var(--ort)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:400}.stack td:empty{display:none}.flow i{transform:rotate(90deg);flex-basis:100%;text-align:center}}
+
+.flow div.o,section.band:nth-of-type(even) .flow div.o{color:#fff}
+.meta{color:var(--mut);font-size:14px;font-weight:500;margin:0 0 6px}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:420px;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--or);transition:width .3s}
+.lv{font-size:13px;color:var(--mut)}
+.donebox{border:2px solid var(--ink);border-radius:8px;padding:18px;background:var(--pan);display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+section.band:nth-of-type(even) .donebox{background:var(--bg)}
+.btn{font:500 16px Geist,system-ui,sans-serif;min-height:48px;padding:0 20px;border-radius:6px;border:2px solid var(--or);background:var(--or);color:#fff;cursor:pointer}
+.btn.is-done{background:transparent;color:var(--ort)}
+.btn:focus-visible{outline:3px solid var(--ort);outline-offset:2px}
+.pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+.pn a{color:var(--ort);font-weight:500;text-decoration:none;padding:10px 0}
+.pn a.next-hi{background:var(--or);color:#fff;padding:10px 16px;border-radius:6px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+
+<body data-level-slugs="money,real-time-data,safe-payments">
+
+<header class="band"><div class="wrap">
+<a href="/#react" style="font-size:14px;color:var(--mut);text-decoration:none;display:inline-block;margin-bottom:14px">← React track</a>
+<p class="meta">React in finance · lesson 3 of 3 · about 7 min</p>
+<h1>Payments and other actions that must not run twice</h1>
+<p class="lede">Double clicks, idempotency keys, timeouts, review steps, and when optimistic updates are a bad idea.</p>
+<div class="pbar" id="lvbar" role="progressbar" aria-label="Progress in this level" aria-valuemin="0"><i></i></div><p class="lv" id="lvprog"></p>
+</div></header>
+
+<nav class="bar" aria-label="Sections"><div class="wrap">
+<a href="#goals">In this lesson</a><a href="#twice">How things run twice</a><a href="#keys">Idempotency keys</a><a href="#flow">A safe flow: edit, review, send</a><a href="#timeouts">Timeouts and optimistic updates</a><a href="#mistakes">Common mistakes</a><a href="#interview">Interview questions</a><a href="#try">Try it</a><a href="#recap">Key takeaways</a><a href="#complete">Mark complete</a>
+</div></nav>
+
+<section class="band" id="goals"><div class="wrap"><h2>In this lesson</h2>
+<ul>
+<li>Stop a payment from being sent twice.</li>
+<li>Explain what an idempotency key is, and when to make a new one.</li>
+<li>Handle a timeout without guessing what happened.</li>
+<li>Decide when an optimistic update is safe.</li>
+</ul>
+</div></section>
+
+<section class="band" id="twice"><div class="wrap"><h2>How things run twice</h2>
+<p>Most requests are safe to repeat: loading a balance twice changes nothing. A transfer is different. It can be sent twice in more ways than a double click:</p><ul>
+<li>The person clicks again because nothing seemed to happen.</li>
+<li>The network drops after the server did the work but before the answer arrives, and the app retries.</li>
+<li>The person refreshes the page or opens a second tab.</li>
+</ul><p>Disabling the button fixes only the first one, so you need two layers: the interface prevents accidents, and the server refuses duplicates.</p><div class="key"><b>Remember</b>The frontend can make a duplicate unlikely. Only the server can make it impossible.</div>
+</div></section>
+
+<section class="band" id="keys"><div class="wrap"><h2>Idempotency keys</h2>
+<p>An operation is <strong>idempotent</strong> when doing it twice has the same effect as doing it once. To make a payment behave that way, send a unique <strong>idempotency key</strong> with it. The server remembers the key, and if it sees the same key again it returns the first result and does not pay again.</p><pre><code>async function sendTransfer({ payeeId, cents, key }) {
+  const res = await fetch('/api/transfers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+    body: JSON.stringify({ payeeId, cents }),
+  });
+  if (!res.ok) throw new Error('Transfer failed: ' + res.status);
+  return res.json();
+}</code></pre><p>The important part is <em>when</em> you create the key. One key belongs to one attempt by the person, not to one request.</p><div class="tw"><table class="stack"><thead><tr><th>Situation</th><th>Key</th></tr></thead><tbody>
+<tr><td>The person reaches the review step</td><td>Make a new key</td></tr>
+<tr><td>The request fails and they press Try again</td><td>Keep the same key</td></tr>
+<tr><td>They go back and change the amount or payee</td><td>Make a new key</td></tr>
+<tr><td>They start another transfer</td><td>Make a new key</td></tr>
+</tbody></table></div><p>If you create the key inside the submit function, every retry gets a new one and the protection is gone.</p>
+</div></section>
+
+<section class="band" id="flow"><div class="wrap"><h2>A safe flow: edit, review, send</h2>
+<p>A reducer makes each step explicit, so an impossible state, such as sending while editing, cannot happen. The key is created on the way into review.</p><div class="flow"><div><b>Step 1</b><span>Edit</span></div><i>→</i><div><b>Step 2, new key</b><span>Review</span></div><i>→</i><div class="o"><b>Step 3</b><span>Sending</span></div><i>→</i><div><b>Server confirmed</b><span>Done</span></div></div><pre><code>const initial = { step: 'edit', key: null, error: null, result: null };
+
+function reducer(state, action) {
+  switch (action.type) {
+    case 'review':
+      return { ...state, step: 'review', key: action.key, error: null };
+    case 'edit':
+      return { ...state, step: 'edit', key: null, error: null };
+    case 'send':
+      return { ...state, step: 'sending', error: null };
+    case 'done':
+      return { ...state, step: 'done', result: action.result };
+    case 'fail':
+      return { ...state, step: 'review', error: action.error }; // same key
+    default:
+      return state;
+  }
+}
+
+function TransferReview({ transfer, state, dispatch }) {
+  const sending = useRef(false);
+
+  async function confirm() {
+    if (sending.current) return; // a second click before React re-renders
+    sending.current = true;
+    dispatch({ type: 'send' });
+    try {
+      const result = await sendTransfer({ ...transfer, key: state.key });
+      dispatch({ type: 'done', result });
+    } catch {
+      dispatch({ type: 'fail', error: 'We could not confirm the transfer.' });
+    } finally {
+      sending.current = false;
+    }
+  }
+
+  const busy = state.step === 'sending';
+  return (
+    &lt;div&gt;
+      {state.error &amp;&amp; &lt;p role="alert"&gt;{state.error}&lt;/p&gt;}
+      &lt;button onClick={() =&gt; dispatch({ type: 'edit' })} disabled={busy}&gt;Back&lt;/button&gt;
+      &lt;button onClick={confirm} disabled={busy}&gt;{busy ? 'Sending…' : 'Confirm'}&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+
+// Going to review, in the parent's event handler:
+// dispatch({ type: 'review', key: crypto.randomUUID() });</code></pre><p>The random key is created in the event handler and passed in, because a reducer must be pure.</p>
+</div></section>
+
+<section class="band" id="timeouts"><div class="wrap"><h2>Timeouts and optimistic updates</h2>
+<h3>A timeout is not a failure</h3><p>If a request times out, the payment may or may not have gone through. Saying "Payment failed" invites the person to pay again. Say that you are checking, ask the server for the status, and retry only with the same key.</p><pre><code>// Ask what happened to this attempt before offering anything else.
+const res = await fetch('/api/transfers/by-key/' + encodeURIComponent(key));
+if (res.status === 404) {
+  // The server never saw it: safe to try again with the same key.
+}</code></pre><h3>When optimistic updates are safe</h3><p>An <strong>optimistic update</strong> shows the result before the server confirms it, and undoes it on failure. It feels fast, but it can show something untrue.</p><div class="tw"><table class="stack"><thead><tr><th>Action</th><th>Optimistic?</th><th>Why</th></tr></thead><tbody>
+<tr><td>Star a stock, rename an account</td><td>Yes</td><td>Low risk, and easy to undo</td></tr>
+<tr><td>Dismiss a notification</td><td>Yes</td><td>A mistake costs nothing</td></tr>
+<tr><td>Transfer, trade, bill payment</td><td>No</td><td>People act on what they see; show "Pending"</td></tr>
+<tr><td>Account balance</td><td>No</td><td>It must match the server</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="mistakes"><div class="wrap"><h2>Common mistakes</h2>
+<ul>
+<li><strong>Relying only on a disabled button.</strong> Fix: also send an idempotency key that the server checks.</li>
+<li><strong>Creating a new key for each retry.</strong> Fix: one key for one attempt, kept until the person changes something.</li>
+<li><strong>Showing "Payment sent" before the server confirms.</strong> Fix: show "Sending" or "Pending".</li>
+<li><strong>Automatic retries on payments without a key.</strong> Fix: turn retries off for that request, or send the same key.</li>
+</ul>
+</div></section>
+
+<section class="band" id="interview"><div class="wrap"><h2>Interview questions</h2>
+<details><summary>How do you prevent a payment from being submitted twice?</summary><p>In two layers. In the interface I disable the button, show a sending state and add a review step. For retries and network problems I send an idempotency key, created once per attempt, so the server returns the first result and does not pay again. The server is what really guarantees it.</p></details>
+<details><summary>The payment request times out. What do you show?</summary><p>I do not say it failed, because it may have worked. I tell the person we are checking, then ask the server for the status of that attempt. If it never arrived, I offer to try again with the same key. If it went through, I show the confirmation.</p></details>
+<details><summary>When would you avoid optimistic updates?</summary><p>For anything where being wrong costs money or trust: transfers, trades and balances. There I show a pending state until the server confirms. I use optimistic updates for small actions that are easy to undo, such as starring an item.</p></details>
+</div></section>
+
+<section class="band" id="try"><div class="wrap"><h2>Try it</h2>
+<p>Build a transfer form with Edit, Review and Done steps. Use a fake <code>sendTransfer</code> that remembers keys, waits one second and fails half of the time <em>after</em> recording the payment. Prove that pressing Confirm again never creates a second payment.</p>
+<details><summary>Show a solution</summary>
+<pre><code>import { useReducer, useRef, useState } from 'react';
+
+const payments = new Map(); // stands in for the server
+
+async function sendTransfer({ cents, key }) {
+  await new Promise((resolve) =&gt; setTimeout(resolve, 1000));
+  if (!payments.has(key)) payments.set(key, { id: payments.size + 1, cents });
+  if (Math.random() &lt; 0.5) throw new Error('The answer was lost');
+  return payments.get(key);
+}
+
+export default function Transfer() {
+  const [state, dispatch] = useReducer(reducer, initial);
+  const [cents] = useState(2500);
+  const sending = useRef(false);
+
+  async function confirm() {
+    if (sending.current) return;
+    sending.current = true;
+    dispatch({ type: 'send' });
+    try {
+      dispatch({ type: 'done', result: await sendTransfer({ cents, key: state.key }) });
+    } catch {
+      dispatch({ type: 'fail', error: 'We could not confirm it. You can safely try again.' });
+    } finally {
+      sending.current = false;
+    }
+  }
+
+  if (state.step === 'edit') {
+    return (
+      &lt;button onClick={() =&gt; dispatch({ type: 'review', key: crypto.randomUUID() })}&gt;
+        Review $25.00
+      &lt;/button&gt;
+    );
+  }
+  if (state.step === 'done') {
+    return &lt;p role="status"&gt;Payment {state.result.id} confirmed. Payments made: {payments.size}&lt;/p&gt;;
+  }
+  return (
+    &lt;div&gt;
+      {state.error &amp;&amp; &lt;p role="alert"&gt;{state.error}&lt;/p&gt;}
+      &lt;button onClick={confirm} disabled={state.step === 'sending'}&gt;
+        {state.step === 'sending' ? 'Sending…' : 'Confirm $25.00'}
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre><p>It reuses <code>reducer</code> and <code>initial</code> from this lesson. However many times the answer is lost, the count stays at one, because every retry carries the same key.</p>
+</details>
+</div></section>
+
+<section class="band" id="recap"><div class="wrap"><h2>Key takeaways</h2>
+<ul>
+<li>Disabling the button is not enough.</li>
+<li>One idempotency key per attempt, reused on every retry.</li>
+<li>A timeout means "unknown", so check before retrying.</li>
+<li>Show pending until the server confirms money has moved.</li>
+<li>Keep optimistic updates for small actions that are easy to undo.</li>
+</ul>
+</div></section>
+
+
+<section class="band" id="complete" data-slug="safe-payments"><div class="wrap">
+<h2>Done with this lesson?</h2>
+<div class="donebox"><button class="btn" id="donebtn" type="button" aria-pressed="false">Mark as complete</button><p id="donemsg" style="margin:0"></p></div>
+<div class="pn"><a class="prev" href="/react/real-time-data/">← Real-time data</a><a class="next" href="/#react">Back to the React track →</a></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>Part of the React interview-prep track. Written December 2026. Progress is saved in this browser only. <a href="/">Knowledge base home</a></p></div></footer>
+<script src="/react/progress.js"></script>
+</body>
+</html>
